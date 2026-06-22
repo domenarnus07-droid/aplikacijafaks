@@ -1786,10 +1786,15 @@ body.temno .gumb-ikona.aktiven {
   .stran-glava { flex-wrap: wrap; }
   .stran-glava > div { flex-wrap: wrap; }
 
-  /* Nastavitve: vrstice navpično (polja/gumbi čez celo širino) */
-  .nastavitve-vrstica { flex-direction: column; align-items: stretch; }
-  .nastavitve-vrstica > * { width: 100%; min-width: 0; }
-  .nastavitve-vrstica .vhod { width: 100%; }
+  /* Nastavitve: vrstice navpično (polja/gumbi čez celo širino).
+     Razred ima inline stil, zato !important. */
+  .nastavitve-vrstica,
+  ._nastavitve-vrstica {
+    flex-direction: column !important;
+    align-items: stretch !important;
+  }
+  ._nastavitve-vrstica > div { width: 100%; min-width: 0; }
+  ._nastavitve-vrstica .vhod { width: 100%; }
   .glavna-vsebina.brez-odmika { padding: 0; }
 
   .stat-mrezica    { grid-template-columns: repeat(2, 1fr); gap: 12px; }
