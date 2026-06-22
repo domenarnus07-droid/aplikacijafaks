@@ -109,6 +109,7 @@ input, textarea, select { font-family: inherit; color: var(--besedilo1); }
 .glavna-vsebina {
   margin-left: var(--sidebar-w);
   flex: 1;
+  min-width: 0; /* prepreči, da bi vsebina (mreže) razširila flex-otroka čez zaslon */
   min-height: 100vh;
   padding: 36px 40px;
   max-width: 1120px;
@@ -717,6 +718,7 @@ body.temno .oznaka-rumena { background: #451a03; color: #FCD34D; }
   display: flex;
   flex-direction: column;
   gap: 2px;
+  min-width: 0; /* dovoli krčenje v mreži (brez prelivanja) */
   transition: var(--prehod);
   position: relative;
   overflow: hidden;
