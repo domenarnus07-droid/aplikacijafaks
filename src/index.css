@@ -1769,15 +1769,27 @@ body.temno .gumb-ikona.aktiven {
     transform: translateX(-110%);
     transition: transform 0.28s cubic-bezier(.4,0,.2,1),
                 background 0.25s ease, border-color 0.25s ease;
-    width: 260px;
+    width: 100%;            /* čez celo širino zaslona */
+    max-width: 100%;
     z-index: 100;
+    overflow-y: auto;       /* dolg meni se znotraj lepo pomika */
   }
   .sidebar.mobilni-odprt { transform: translateX(0); }
 
   .glavna-vsebina {
     margin-left: 0;
     padding: 60px 16px 32px;
+    overflow-x: hidden;     /* prepreči vodoravno prelivanje strani (brez oddaljevanja) */
   }
+
+  /* Glava strani in orodne vrstice se zložijo (gumbi ne segajo čez rob) */
+  .stran-glava { flex-wrap: wrap; }
+  .stran-glava > div { flex-wrap: wrap; }
+
+  /* Nastavitve: vrstice navpično (polja/gumbi čez celo širino) */
+  .nastavitve-vrstica { flex-direction: column; align-items: stretch; }
+  .nastavitve-vrstica > * { width: 100%; min-width: 0; }
+  .nastavitve-vrstica .vhod { width: 100%; }
   .glavna-vsebina.brez-odmika { padding: 0; }
 
   .stat-mrezica    { grid-template-columns: repeat(2, 1fr); gap: 12px; }
@@ -1785,11 +1797,11 @@ body.temno .gumb-ikona.aktiven {
 
   .zapiski-okvir {
     grid-template-columns: 1fr;
-    grid-template-rows: 260px 1fr;
-    height: 100vh;
+    grid-template-rows: auto 1fr;
+    height: auto;
   }
-  .zapiski-levo  { max-height: 260px; }
-  .zapiski-desno { height: calc(100vh - 260px); }
+  .zapiski-levo  { max-height: 46vh; overflow-y: auto; }
+  .zapiski-desno { height: auto; min-height: 55vh; }
 
   .urednik-orodna-vrstica { flex-wrap: wrap; gap: 6px; padding: 10px 12px; }
 
