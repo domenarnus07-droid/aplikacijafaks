@@ -1,6 +1,7 @@
 import { prikaziObvestilo } from './toast.js'
 
-const BASE = 'http://localhost:5000/api'
+// Relativna pot — server streže frontend in API na istem izvoru (deluje na Renderju).
+const BASE = '/api'
 
 // ── localStorage keys ─────────────────────────────────────────────────────────
 const KLJUCI = {

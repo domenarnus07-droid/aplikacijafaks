@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { prikaziObvestilo } from '../toast.js'
 
-const BASE = 'http://localhost:5000/api/auth'
+// Relativna pot (isti izvor kot server) — deluje na Renderju in lokalno.
+const BASE = '/api/auth'
 
 function veljavenEmail(e) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(e).trim()) }
 
