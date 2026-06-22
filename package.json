@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "node --no-deprecation dev.js",
     "build": "vite build",
+    "start": "node server/index.js",
     "preview": "vite preview"
   },
   "dependencies": {
