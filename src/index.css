@@ -174,7 +174,8 @@ input, textarea, select { font-family: inherit; color: var(--besedilo1); }
 .povez-indikator {
   width: 8px; height: 8px;
   border-radius: 50%;
-  margin-left: auto;
+  margin-left: 8px;        /* ob naslov StudyOS, ne na skrajno desno */
+  flex-shrink: 0;
   flex-shrink: 0;
   transition: background 0.4s;
   box-shadow: 0 0 0 2px var(--kartica);
@@ -1733,6 +1734,7 @@ body.temno .gumb-ikona.aktiven {
 
 .sidebar-zapri-mobilni {
   display: none;
+  margin-left: auto;       /* gumb za zapiranje ostane skrajno desno */
   background: none;
   border: none;
   color: var(--besedilo3);
@@ -1795,6 +1797,13 @@ body.temno .gumb-ikona.aktiven {
   }
   ._nastavitve-vrstica > div { width: 100%; min-width: 0; }
   ._nastavitve-vrstica .vhod { width: 100%; }
+
+  /* Naloge: dodajalna vrstica se ovije (gumb Dodaj ni odrezan) */
+  .naloge-dodaj { flex-wrap: wrap; }
+  .naloge-dodaj-vhod { flex: 1 1 100%; min-width: 0; }
+
+  /* Inline večstolpčne mreže (Pregled ipd.) na telefonu v 1 stolpec */
+  .glavna-vsebina [style*="1fr 1fr"] { grid-template-columns: 1fr !important; }
   .glavna-vsebina.brez-odmika { padding: 0; }
 
   .stat-mrezica    { grid-template-columns: repeat(2, 1fr); gap: 12px; }
