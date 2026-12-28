@@ -1,3 +1,4 @@
+import Ikona from '../components/Ikona.jsx'
 import React, { useState, useEffect, useRef } from 'react'
 import {
   pridobiNaloge, ustvariNalogo, preklopiOpravljenost, posodobiNalogo, izbrisiNalogo
@@ -158,9 +159,9 @@ function KomentarjiPanel({ nalogaId }) {
 }
 
 const PRIORITETE = [
-  { vrednost: 'visoka',  oznaka: '🔴 Visoka' },
-  { vrednost: 'srednja', oznaka: '🟡 Srednja' },
-  { vrednost: 'nizka',   oznaka: '🟢 Nizka'  },
+  { vrednost: 'visoka',  oznaka: 'Visoka' },
+  { vrednost: 'srednja', oznaka: 'Srednja' },
+  { vrednost: 'nizka',   oznaka: 'Nizka'  },
 ]
 
 const VRSTNI_RED = { visoka: 0, srednja: 1, nizka: 2 }
@@ -233,7 +234,7 @@ function UrejanjeModal({ naloga, onZapri, onShrani, predmeti = [] }) {
             <label className="vnosna-oznaka">Predmet</label>
             <select className="vhod izbira" value={obrazec.predmet} onChange={e => set('predmet', e.target.value)}>
               <option value="">Brez predmeta</option>
-              {predmeti.map(p => <option key={p.id} value={p.id}>{p.ikona} {p.ime}</option>)}
+              {predmeti.map(p => <option key={p.id} value={p.id}>{p.ime}</option>)}
             </select>
           </div>
           <div className="vnosna-vrstica" style={{ marginTop: 14 }}>
@@ -272,9 +273,9 @@ function KanbanPogled({ naloge, predmeti, onPremakni, onUredi, onIzbrisi }) {
   const [nadKolono, setNadKolono] = useState(null)
 
   const kolone = [
-    { id: 'caka',        naslov: '📋 Čaka',       barva: 'var(--besedilo3)', filter: n => !n.opravljeno && !n.vTeku },
+    { id: 'caka',        naslov: 'Čaka',       barva: 'var(--besedilo3)', filter: n => !n.opravljeno && !n.vTeku },
     { id: 'vteku',       naslov: '▶️ V teku',       barva: 'var(--modra)',     filter: n => !!n.vTeku && !n.opravljeno },
-    { id: 'opravljeno',  naslov: '✅ Opravljeno',  barva: 'var(--zelena)',    filter: n => !!n.opravljeno },
+    { id: 'opravljeno',  naslov: 'Opravljeno',  barva: 'var(--zelena)',    filter: n => !!n.opravljeno },
   ]
 
   function onDrop(kolId) {
@@ -325,7 +326,7 @@ function KanbanPogled({ naloge, predmeti, onPremakni, onUredi, onIzbrisi }) {
                         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 5 }}>
                           {p && (
                             <span style={{ fontSize: '0.68rem', color: 'var(--besedilo3)' }}>
-                              {p.ikona} {p.ime}
+                              <Ikona e={p.ikona} /> {p.ime}
                             </span>
                           )}
                           {rokInfo && (
@@ -505,7 +506,7 @@ function EisenhowerMatrika({ naloge, predmeti, onUredi, onIzbrisi, onPreklopi })
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <div style={{ fontSize: '0.82rem', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{n.besedilo}</div>
                         <div style={{ display: 'flex', gap: 5, marginTop: 2 }}>
-                          {p && <span style={{ fontSize: '0.65rem', color: 'var(--besedilo3)' }}>{p.ikona} {p.ime}</span>}
+                          {p && <span style={{ fontSize: '0.65rem', color: 'var(--besedilo3)' }}><Ikona e={p.ikona} /> {p.ime}</span>}
                           {rokInfo && <span style={{ fontSize: '0.65rem', color: rokInfo.barva, fontWeight: 600 }}>{rokInfo.besedilo}</span>}
                         </div>
                       </div>
@@ -530,7 +531,7 @@ function EisenhowerMatrika({ naloge, predmeti, onUredi, onIzbrisi, onPreklopi })
         })}
       </div>
       <div style={{ marginTop: 10, fontSize: '0.72rem', color: 'var(--besedilo3)', textAlign: 'center' }}>
-        💡 Nujnost = rok v naslednjih 3 dneh · Pomembnost = visoka prioriteta
+        Nujnost = rok v naslednjih 3 dneh · Pomembnost = visoka prioriteta
       </div>
     </div>
   )
@@ -638,7 +639,7 @@ export default function Naloge() {
         })
         if (nova) {
           seznam = [nova, ...seznam]
-          prikaziObvestilo(`🔄 Ponavljajoča naloga obnovljena`, 'info')
+          prikaziObvestilo(`Ponavljajoča naloga obnovljena`, 'info')
         }
       }
       setNaloge(seznam)
@@ -653,7 +654,7 @@ export default function Naloge() {
       const seznam = naloge.map(n => n._id === pos._id ? pos : n)
       setNaloge(seznam)
       posodobiZnacko(seznam)
-      prikaziObvestilo(novVal ? 'Naloga pripenjena 📌' : 'Naloga odpipenjena', 'uspeh')
+      prikaziObvestilo(novVal ? 'Naloga pripenjena' : 'Naloga odpipenjena', 'uspeh')
     }
   }
 
@@ -729,7 +730,7 @@ export default function Naloge() {
     setNaloge(seznam)
     posodobiZnacko(seznam)
     setIzbrani(new Set())
-    prikaziObvestilo(`${ids.length} nalog opravljenih ✓`, 'uspeh')
+    prikaziObvestilo(`${ids.length} nalog opravljenih`, 'uspeh')
   }
 
   async function bulkSpremenPrioritet(prioriteta) {
@@ -1004,7 +1005,7 @@ export default function Naloge() {
                     <div className="naloga-meta">
                       {n.predmet && (
                         <span>
-                          {predmeti.find(p => p.id === n.predmet)?.ikona}{' '}
+                          <Ikona e={predmeti.find(p => p.id === n.predmet)?.ikona} />{' '}
                           {predmeti.find(p => p.id === n.predmet)?.ime ?? n.predmet}
                         </span>
                       )}

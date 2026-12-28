@@ -5,20 +5,20 @@
 
 /* ── CSS spremenljivke: svetli način ── */
 :root {
-  --ozadje0:      #F0F4FF;
+  --ozadje0:      #F5F6F8;
   --ozadje1:      #FFFFFF;
-  --ozadje2:      #E8EEFF;
-  --ozadje3:      #D6E0FF;
+  --ozadje2:      #EFF1F5;
+  --ozadje3:      #E2E6ED;
   --modra:        #2563EB;
   --modra2:       #1D4ED8;
   --modra3:       #3B82F6;
   --modra-svetla: #BFDBFE;
-  --besedilo1:    #0F172A;
-  --besedilo2:    #1E3A8A;
-  --besedilo3:    #475569;
-  --rob:          #C7D7FE;
-  --senca:        0 4px 24px rgba(37, 99, 235, 0.10);
-  --senca-lg:     0 8px 40px rgba(37, 99, 235, 0.16);
+  --besedilo1:    #0E1A33;
+  --besedilo2:    #24365A;
+  --besedilo3:    #5A6478;
+  --rob:          #E3E7EE;
+  --senca:        0 1px 2px rgba(14,26,51,.06), 0 6px 20px rgba(14,26,51,.04);
+  --senca-lg:     0 2px 4px rgba(14,26,51,.06), 0 14px 36px rgba(14,26,51,.10);
 
   --rdeca:        #EF4444;
   --rumena:       #F59E0B;
@@ -29,30 +29,30 @@
   --zelena-bg:    #DCFCE7;
   --vijolicna-bg: #EDE9FE;
 
-  --polmer:    12px;
+  --polmer:    10px;
   --polmer-m:  8px;
   --polmer-s:  6px;
   --prehod:    all 0.2s ease;
-  --sidebar-w: 220px;
+  --sidebar-w: 216px;
   --mono:      'JetBrains Mono', 'Courier New', monospace;
 }
 
 /* ── CSS spremenljivke: temni način ── */
 body.temno {
-  --ozadje0:      #020817;
-  --ozadje1:      #0D1526;
-  --ozadje2:      #111B35;
-  --ozadje3:      #172345;
+  --ozadje0:      #0B1220;
+  --ozadje1:      #121B2C;
+  --ozadje2:      #1A2538;
+  --ozadje3:      #24314A;
   --modra:        #3B82F6;
   --modra2:       #60A5FA;
   --modra3:       #93C5FD;
   --modra-svetla: #1e3a5f;
-  --besedilo1:    #F0F6FF;
-  --besedilo2:    #93C5FD;
-  --besedilo3:    #94A3B8;
-  --rob:          #1E3A8A;
-  --senca:        0 4px 32px rgba(0, 0, 20, 0.60);
-  --senca-lg:     0 8px 48px rgba(0, 0, 30, 0.80);
+  --besedilo1:    #E9EEF7;
+  --besedilo2:    #B7C6E0;
+  --besedilo3:    #8F9DB4;
+  --rob:          #243149;
+  --senca:        0 1px 2px rgba(0,0,0,.3);
+  --senca-lg:     0 14px 36px rgba(0,0,0,.45);
 
   --rdeca:        #F87171;
   --rumena:       #FCD34D;

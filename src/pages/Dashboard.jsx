@@ -1,3 +1,4 @@
+import Ikona from '../components/Ikona.jsx'
 import { useState, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import {
@@ -11,9 +12,9 @@ const DNEVI = ['ponedeljek', 'torek', 'sreda', 'četrtek', 'petek', 'sobota', 'n
 function pozdrav() {
   const ura = new Date().getHours()
   const ime = localStorage.getItem('studyos-ime') || 'Študent'
-  if (ura < 12) return `Dobro jutro, ${ime}! ☀️`
-  if (ura < 18) return `Dober dan, ${ime}! 👋`
-  return `Dober večer, ${ime}! 🌙`
+  if (ura < 12) return `Dobro jutro, ${ime}!`
+  if (ura < 18) return `Dober dan, ${ime}!`
+  return `Dober večer, ${ime}!`
 }
 
 function slovenskiDatum() {
@@ -30,11 +31,11 @@ const WIDGETI_PRIVZETI = {
   fokus_seznam: true, napredek_predmetov: true, navade: true,
 }
 const WIDGET_IMENA = {
-  rok: '⏰ Naslednji rok', nadaljuj: '📝 Nadaljuj zapisek', cilji: '🎯 Cilji + Opomba',
-  pomo_graf: '🍅 Fokus timer graf', urnik: '📅 Današnji urnik', naloge: '✅ Aktivne naloge',
-  statistike: '📊 Statistike po predmetih', aktivnost: '🟩 Aktivnost heatmap',
-  fokus_seznam: '📋 Danes naredim', napredek_predmetov: '🔵 Napredek predmetov',
-  navade: '✅ Dnevne navade',
+  rok: 'Naslednji rok', nadaljuj: 'Nadaljuj zapisek', cilji: 'Cilji + Opomba',
+  pomo_graf: 'Fokus timer graf', urnik: 'Današnji urnik', naloge: 'Aktivne naloge',
+  statistike: 'Statistike po predmetih', aktivnost: 'Aktivnost heatmap',
+  fokus_seznam: 'Danes naredim', napredek_predmetov: 'Napredek predmetov',
+  navade: 'Dnevne navade',
 }
 
 function beriWidgete() {
@@ -272,7 +273,7 @@ function CiljiWidget() {
             }
           </span>
           <span style={{ fontSize: '0.75rem', fontFamily: 'var(--mono)', color: pct >= 100 ? 'var(--zelena)' : 'var(--besedilo3)', fontWeight: pct >= 100 ? 700 : 400 }}>
-            {pct}%{pct >= 100 ? ' 🎉' : ''}
+            {pct}%
           </span>
         </div>
         <div style={{ height: 7, background: 'var(--ozadje3)', borderRadius: 4, overflow: 'hidden' }}>
@@ -517,7 +518,7 @@ function NapredekPredmetov({ predmeti, zapiski, naloge }) {
                 </text>
               </svg>
               <div style={{ fontSize: '0.7rem', fontWeight: 600, textAlign: 'center', color: 'var(--besedilo2)', marginTop: 4 }}>
-                {p.ikona} {p.ime.split(' ')[0]}
+                <Ikona e={p.ikona} /> {p.ime.split(' ')[0]}
               </div>
               <div style={{ fontSize: '0.62rem', color: 'var(--besedilo3)', textAlign: 'center' }}>
                 {pZ > 0 && `${pZ} zap.`}{pZ > 0 && pN.length > 0 && ' · '}{pN.length > 0 && `${pO.length}/${pN.length} nal.`}
@@ -631,7 +632,7 @@ function HabitTracker() {
                 transition: 'all 0.18s ease',
               }}
             >
-              <span style={{ fontSize: '1.1rem', flexShrink: 0 }}>{n.ikona}</span>
+              <span style={{ fontSize: '1.1rem', flexShrink: 0 }}><Ikona e={n.ikona} /></span>
               <span style={{
                 flex: 1, fontSize: '0.85rem', color: 'var(--besedilo1)',
                 textDecoration: done ? 'line-through' : 'none',
@@ -658,7 +659,7 @@ function HabitTracker() {
           textAlign: 'center', padding: '10px 0 2px',
           fontSize: '0.85rem', color: 'var(--zelena)', fontWeight: 600,
         }}>
-          🎉 Odličen dan — vse navade opravljene!
+          Odličen dan — vse navade opravljene!
         </div>
       )}
     </div>
@@ -868,7 +869,7 @@ export default function Dashboard() {
         if (diff === 0 || diff === 1) {
           localStorage.setItem(kljuc, '1')
           const kdaj = diff === 0 ? 'danes' : 'jutri'
-          new Notification('📚 Rok za nalogo!', { body: `"${n.besedilo}" — rok je ${kdaj}!` })
+          new Notification('Rok za nalogo!', { body: `"${n.besedilo}" — rok je ${kdaj}!` })
         }
       })
   }, [naloge])
@@ -990,11 +991,11 @@ export default function Dashboard() {
                 {streak === 0 ? 'Odpri aplikacijo vsak dan' :
                  streak < 7  ? `${7 - streak} dni do tedenskega streaka` :
                  streak < 30 ? `${30 - streak} dni do mesečnega streaka` :
-                 'Odlično! Vztrajaj! 💪'}
+                 'Odlično! Vztrajaj!'}
               </div>
             </div>
             <div className="dash-streak-plamen">
-              {streak === 0 ? '💤' : streak < 7 ? '🔥' : streak < 30 ? '🔥🔥' : '🏆'}
+              <Ikona e={streak === 0 ? '💤' : streak < 30 ? '🔥' : '🏆'} />
             </div>
           </div>
 
@@ -1122,7 +1123,7 @@ export default function Dashboard() {
               </div>
               {danasnjiDogodki.length === 0 ? (
                 <p style={{ color: 'var(--besedilo3)', fontSize: '0.85rem' }}>
-                  {danesDan <= 4 ? 'Danes ni predavanj.' : 'Vikend — uživaj! 🎉'}
+                  {danesDan <= 4 ? 'Danes ni predavanj.' : 'Vikend — uživaj!'}
                 </p>
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -1178,7 +1179,7 @@ export default function Dashboard() {
             <div className="predmet-stat-seznam">
               {predmetStatistike.map(p => (
                 <div key={p.id} className="predmet-stat-vrstica">
-                  <div className="predmet-stat-ikona" style={{ background: p.barva + '22' }}>{p.ikona}</div>
+                  <div className="predmet-stat-ikona" style={{ background: p.barva + '22' }}><Ikona e={p.ikona} /></div>
                   <span className="predmet-stat-ime">{p.ime}</span>
                   <div className="predmet-stat-numeri">
                     {p.zapiskov > 0 && <span className="predmet-stat-n" title="Zapiski"><i className="ti ti-notebook" style={{ fontSize: '0.7rem' }} /> {p.zapiskov}</span>}

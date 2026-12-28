@@ -4,6 +4,7 @@ import App from './App.jsx'
 import './pisave.css'
 import './ikone/ikone.css'
 import './index.css'
+import './videz.css'
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

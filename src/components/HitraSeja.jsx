@@ -1,13 +1,14 @@
+import Ikona from './Ikona.jsx'
 import { useState, useEffect } from 'react'
 import { pridobiNaloge } from '../api.js'
 import { useApp } from '../App.jsx'
 
 function pozdrav() {
   const h = new Date().getHours()
-  if (h < 6)  return 'Pozna noč 🌙'
-  if (h < 12) return 'Dobro jutro ☀️'
-  if (h < 18) return 'Dober dan 👋'
-  return 'Dober večer 🌙'
+  if (h < 6)  return 'Pozna noč'
+  if (h < 12) return 'Dobro jutro'
+  if (h < 18) return 'Dober dan'
+  return 'Dober večer'
 }
 
 function priporoceniPredmet(predmeti) {
@@ -97,7 +98,7 @@ export default function HitraSeja({ onZapri, onZacniPomo, onOdpriZapiske }) {
               Priporočeno za danes
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <span style={{ fontSize: '1.8rem' }}>{priporocen.ikona}</span>
+              <span style={{ fontSize: '1.8rem' }}><Ikona e={priporocen.ikona} /></span>
               <div>
                 <div style={{ fontWeight: 700, fontSize: '1rem' }}>{priporocen.ime}</div>
                 <div style={{ fontSize: '0.75rem', color: 'var(--besedilo3)' }}>Najmanj učenja ta teden</div>

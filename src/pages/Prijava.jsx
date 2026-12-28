@@ -1,3 +1,4 @@
+import Ikona from '../components/Ikona.jsx'
 import { useState } from 'react'
 import { prikaziObvestilo } from '../toast.js'
 
@@ -18,7 +19,7 @@ function PozabljenoGeslo({ onNazaj }) {
         borderRadius: 20, padding: '40px 36px', width: '100%', maxWidth: 400,
         boxShadow: 'var(--senca-lg)', textAlign: 'center',
       }}>
-        <div style={{ fontSize: '2rem', marginBottom: 12 }}>🔑</div>
+        <div style={{ fontSize: '2rem', marginBottom: 12 }}><Ikona e="🔑" /></div>
         <h2 style={{ fontSize: '1.3rem', fontWeight: 800 }}>Pozabljeno geslo</h2>
         <p style={{ color: 'var(--besedilo3)', fontSize: '0.88rem', margin: '8px 0 22px', lineHeight: 1.6 }}>
           Ponastavitev po e-pošti še ni na voljo. Piši skrbniku StudyOS, da ti nastavi novo geslo.
@@ -83,7 +84,7 @@ export default function Prijava({ onPrijava }) {
       localStorage.setItem('studyos-jwt',      d.zeton)
       localStorage.setItem('studyos-username', d.username)
       localStorage.setItem('studyos-vloga',    d.vloga)
-      prikaziObvestilo(`Dobrodošel, ${d.username}! 👋`, 'uspeh')
+      prikaziObvestilo(`Dobrodošel, ${d.username}!`, 'uspeh')
       onPrijava({ username: d.username, vloga: d.vloga })
     } catch (err) {
       if (err.name === 'TimeoutError' || err.name === 'AbortError') {
@@ -116,7 +117,7 @@ export default function Prijava({ onPrijava }) {
             width: 56, height: 56, background: 'var(--modra)', borderRadius: 14,
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             fontSize: '1.8rem', margin: '0 auto 12px',
-          }}>🎓</div>
+          }}><Ikona e="🎓" /></div>
           <h1 style={{ fontSize: '1.5rem', fontWeight: 800, letterSpacing: '-0.03em' }}>
             Study<span style={{ color: 'var(--modra)' }}>OS</span>
           </h1>

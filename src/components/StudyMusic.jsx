@@ -1,3 +1,4 @@
+import Ikona from './Ikona.jsx'
 import { useState, useRef, useEffect } from 'react'
 
 // Each sound = white-noise source + BiquadFilter(s) for colour
@@ -213,6 +214,14 @@ export default function StudyMusic() {
 
   const karksoIgra = aktivni.size > 0 || !!ytViden
 
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent('studyos:glasba-stanje', { detail: karksoIgra }))
+  }, [karksoIgra])
+  useEffect(() => {
+    window.addEventListener('studyos:odpri-glasba', odpriPanel)
+    return () => window.removeEventListener('studyos:odpri-glasba', odpriPanel)
+  })
+
   function odpriPanel() {
     const nov = !odprt
     if (nov) window.dispatchEvent(new CustomEvent('studyos:fab-odprt', { detail: 'glasba' }))
@@ -223,20 +232,12 @@ export default function StudyMusic() {
 
   return (
     <>
-      <button
-        className={`music-fab ${karksoIgra ? 'igra' : ''}`}
-        onClick={odpriPanel}
-        title="Glasba za učenje"
-      >
-        <i className={`ti ${karksoIgra ? 'ti-player-pause' : 'ti-music'}`} />
-      </button>
-
       {odprt && (
         <div className="music-panel" style={{ width: 280 }}>
 
           {/* Naslov + zapri */}
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-            <span style={{ fontWeight: 700, fontSize: '0.9rem' }}>🎵 Glasba za učenje</span>
+            <span style={{ fontWeight: 700, fontSize: '0.9rem' }}><Ikona e="🎵" /> Glasba za učenje</span>
             <button className="gumb-ikona" style={{ width: 24, height: 24 }} onClick={() => setOdprt(false)}>
               <i className="ti ti-x" style={{ fontSize: '0.75rem' }} />
             </button>
@@ -266,7 +267,7 @@ export default function StudyMusic() {
                 className={`music-zvok-gumb ${aktivni.has(z.id) ? 'aktiven' : ''}`}
                 onClick={() => toggle(z)}
               >
-                <span>{z.ikona}</span>
+                <span><Ikona e={z.ikona} /></span>
                 <span style={{ flex: 1 }}>{z.ime}</span>
                 {aktivni.has(z.id) && (
                   <span style={{ fontSize: '0.65rem', opacity: 0.8 }}>▶ predvaja</span>

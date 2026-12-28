@@ -1,3 +1,4 @@
+import Ikona from '../components/Ikona.jsx'
 import { useState, useEffect } from 'react'
 import { pridobiZapiske, pridobiNaloge, pridobiUrnik } from '../api.js'
 import { useApp } from '../App.jsx'
@@ -98,7 +99,7 @@ export default function Statistike() {
       {/* Napredek po predmetih */}
       <div className="kartica" style={{ marginBottom: 24 }}>
         <div className="dash-kartica-naslov">
-          <i className="ti ti-chart-dots" style={{ color: 'var(--modra)' }} /> 📊 Napredek po predmetih
+          <i className="ti ti-chart-dots" style={{ color: 'var(--modra)' }} /> Napredek po predmetih
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 12 }}>
           {napredekPoP.map(p => {
@@ -111,13 +112,13 @@ export default function Statistike() {
                 border: `1.5px solid ${p.barva}33`,
               }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-                  <span style={{ fontSize: '1.4rem' }}>{p.ikona}</span>
+                  <span style={{ fontSize: '1.4rem' }}><Ikona e={p.ikona} /></span>
                   <div>
                     <div style={{ fontWeight: 700, fontSize: '0.875rem' }}>{p.ime}</div>
                     <div style={{ display: 'flex', gap: 8, fontSize: '0.7rem', color: 'var(--besedilo3)', marginTop: 2 }}>
-                      <span title="Zapiski">📝 {p.zapiskov}</span>
+                      <span title="Zapiski"><Ikona e="📝" /> {p.zapiskov}</span>
                       {p.nalogStevilo > 0 && <span title="Opravljene naloge">✓ {p.opravljenih}/{p.nalogStevilo}</span>}
-                      {p.pomoMin > 0 && <span title="Fokus minute">🍅 {Math.round(p.pomoMin / 60 * 10) / 10}h</span>}
+                      {p.pomoMin > 0 && <span title="Fokus minute"><Ikona e="🍅" /> {Math.round(p.pomoMin / 60 * 10) / 10}h</span>}
                     </div>
                   </div>
                 </div>
@@ -158,7 +159,7 @@ export default function Statistike() {
               return (
                 <div key={p.id} className="stat-predmet-vrstica">
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
-                    <span style={{ fontSize: '1.2rem' }}>{p.ikona}</span>
+                    <span style={{ fontSize: '1.2rem' }}><Ikona e={p.ikona} /></span>
                     <span style={{ fontWeight: 600, flex: 1 }}>{p.ime}</span>
                     <div style={{ display: 'flex', gap: 14, fontSize: '0.75rem', color: 'var(--besedilo3)', fontFamily: 'var(--mono)' }}>
                       {p.zapiskov > 0 && <span title="Zapiski"><i className="ti ti-notebook" style={{ fontSize: '0.7rem' }} /> {p.zapiskov}</span>}

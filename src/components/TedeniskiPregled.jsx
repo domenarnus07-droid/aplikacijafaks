@@ -1,3 +1,4 @@
+import Ikona from './Ikona.jsx'
 import { useState, useEffect } from 'react'
 import { pridobiZapiske, pridobiNaloge } from '../api.js'
 import { useApp } from '../App.jsx'
@@ -140,7 +141,7 @@ export default function TedeniskiPregled({ onZapri }) {
                   { ikona: '🍅', vrednost: pomoSeje.length,         oznaka: `Fokus timer (${pomoCasMin} min)` },
                 ].map((s, i) => (
                   <div key={i} style={{ textAlign: 'center', padding: '14px 10px', background: 'var(--ozadje2)', borderRadius: 12, border: '1px solid var(--rob)' }}>
-                    <div style={{ fontSize: '1.4rem' }}>{s.ikona}</div>
+                    <div style={{ fontSize: '1.4rem' }}><Ikona e={s.ikona} /></div>
                     <div style={{ fontWeight: 800, fontSize: '1.4rem', fontFamily: 'var(--mono)', marginTop: 4 }}>{s.vrednost}</div>
                     <div style={{ fontSize: '0.65rem', color: 'var(--besedilo3)', marginTop: 2 }}>{s.oznaka}</div>
                   </div>
@@ -215,7 +216,7 @@ export default function TedeniskiPregled({ onZapri }) {
               </div>
               {nalogeNaslednji.length === 0 ? (
                 <div className="prazno-stanje" style={{ padding: '30px 0' }}>
-                  <div className="prazno-ikona" style={{ fontSize: '2rem' }}>🎉</div>
+                  <div className="prazno-ikona" style={{ fontSize: '2rem' }}><Ikona e="🎉" /></div>
                   <p>Naslednji teden ni rokov!</p>
                 </div>
               ) : (
@@ -227,7 +228,7 @@ export default function TedeniskiPregled({ onZapri }) {
                         <span className={`prioriteta-pika prioriteta-${n.prioriteta}`} />
                         <div style={{ flex: 1 }}>
                           <div style={{ fontSize: '0.85rem', fontWeight: 500 }}>{n.besedilo}</div>
-                          {predmet && <div style={{ fontSize: '0.7rem', color: 'var(--besedilo3)' }}>{predmet.ikona} {predmet.ime}</div>}
+                          {predmet && <div style={{ fontSize: '0.7rem', color: 'var(--besedilo3)' }}><Ikona e={predmet.ikona} /> {predmet.ime}</div>}
                         </div>
                         <span style={{ fontSize: '0.75rem', fontFamily: 'var(--mono)', color: 'var(--besedilo3)' }}>
                           {new Date(n.rok).toLocaleDateString('sl-SI', { weekday: 'short', day: 'numeric', month: 'short' })}
@@ -241,7 +242,7 @@ export default function TedeniskiPregled({ onZapri }) {
               {/* Nasveti za prihodnji teden */}
               <div style={{ marginTop: 20, padding: 16, background: 'var(--modra)10', borderRadius: 12, border: '1px solid var(--modra)30' }}>
                 <div style={{ fontWeight: 700, fontSize: '0.85rem', marginBottom: 8, color: 'var(--modra)' }}>
-                  💡 Cilji za prihodnji teden
+                  Cilji za prihodnji teden
                 </div>
                 <div style={{ fontSize: '0.82rem', color: 'var(--besedilo2)', lineHeight: 1.7 }}>
                   {nalogeNaslednji.length > 0 && <div>• Opravi {Math.min(nalogeNaslednji.length, 3)} prednostnih nalog z rokom</div>}

@@ -1,3 +1,4 @@
+import Ikona from './Ikona.jsx'
 import { useState, useEffect, useRef } from 'react'
 import { pridobiZapiske, pridobiNaloge, ustvariZapisek, ustvariNalogo } from '../api.js'
 import { prikaziObvestilo } from '../toast.js'
@@ -127,7 +128,7 @@ export default function GlobalnoIskanje({ onZapri, onIzberiZapisek, onNavigiraj 
                   style={{ background: 'var(--modra-svetla)', borderRadius: 8 }}
                   onClick={() => izvediUkaz(aktivniUkaz)}
                 >
-                  <span style={{ fontSize: '1.1rem' }}>{aktivniUkaz.ikona}</span>
+                  <span style={{ fontSize: '1.1rem' }}><Ikona e={aktivniUkaz.ikona} /></span>
                   <div className="gi-element-vsebina">
                     <span className="gi-element-naslov" style={{ color: 'var(--modra)' }}>
                       {aktivniUkaz.opis} „{aktivniUkaz.vrednost}"
@@ -148,7 +149,7 @@ export default function GlobalnoIskanje({ onZapri, onIzberiZapisek, onNavigiraj 
                 { primer: '/nav nastavitve', ikona: '🧭', opis: 'Navigiraj na stran'   },
               ].map(u => (
                 <div key={u.primer} className="gi-element" style={{ cursor: 'default' }}>
-                  <span style={{ fontSize: '1rem' }}>{u.ikona}</span>
+                  <span style={{ fontSize: '1rem' }}><Ikona e={u.ikona} /></span>
                   <div className="gi-element-vsebina">
                     <span className="gi-element-naslov">{u.opis}</span>
                     <span className="gi-element-predogled" style={{ fontFamily: 'var(--mono)', fontSize: '0.72rem' }}>{u.primer}</span>

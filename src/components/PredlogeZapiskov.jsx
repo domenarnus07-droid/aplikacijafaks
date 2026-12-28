@@ -1,3 +1,4 @@
+import Ikona from './Ikona.jsx'
 import { useState } from 'react'
 
 export const PREDLOGE = [
@@ -14,13 +15,13 @@ export const PREDLOGE = [
 
 ---
 
-## 📌 Ključne točke
+## Ključne točke
 
 -
 -
 -
 
-## 📝 Podrobni zapiski
+## Podrobni zapiski
 
 ### [Razdelek 1]
 
@@ -28,15 +29,15 @@ export const PREDLOGE = [
 
 ### [Razdelek 3]
 
-## ❓ Vprašanja in razjasnitve
+## Vprašanja in razjasnitve
 
 -
 
-## 🔗 Viri in literatura
+## Viri in literatura
 
 -
 
-## 📌 Povzetek
+## Povzetek
 
 > Kratki povzetek ključnih ugotovitev predavanja.
 `,
@@ -54,31 +55,31 @@ export const PREDLOGE = [
 
 ---
 
-## 🎯 Cilj vaje
+## Cilj vaje
 
-## 🧪 Materiali in oprema
+## Materiali in oprema
 
 -
 -
 
-## 📋 Postopek
+## Postopek
 
 1.
 2.
 3.
 
-## 📊 Meritve in rezultati
+## Meritve in rezultati
 
 | Parameter | Vrednost | Enota |
 |-----------|----------|-------|
 |           |          |       |
 |           |          |       |
 
-## 📈 Analiza
+## Analiza
 
-## ✅ Zaključek
+## Zaključek
 
-## ⚠️ Opombe in napake
+## Opombe in napake
 
 `,
   },
@@ -94,7 +95,7 @@ export const PREDLOGE = [
 
 ---
 
-## 📚 Ključni pojmi
+## Ključni pojmi
 
 **Pojem 1** — definicija
 
@@ -102,11 +103,11 @@ export const PREDLOGE = [
 
 **Pojem 3** — definicija
 
-## 📐 Formule in enačbe
+## Formule in enačbe
 
 $$F = ma$$
 
-## ❓ Možna vprašanja
+## Možna vprašanja
 
 Q: Kaj je ...?
 A:
@@ -117,12 +118,12 @@ A:
 Q: Kako deluje ...?
 A:
 
-## 💡 Trike in nasveti
+## Trike in nasveti
 
 -
 -
 
-## ✅ Kontrolni seznam
+## Kontrolni seznam
 
 - [ ] Preberi poglavje X
 - [ ] Reši naloge Y
@@ -142,9 +143,9 @@ A:
 
 ---
 
-## 🎯 Opis in cilji
+## Opis in cilji
 
-## 📋 Zahteve
+## Zahteve
 
 ### Funkcionalne
 -
@@ -152,19 +153,19 @@ A:
 ### Nefunkcionalne
 -
 
-## 🏗️ Arhitektura
+## Arhitektura
 
-## 📅 Terminski plan
+## Terminski plan
 
 | Naloga | Rok | Status |
 |--------|-----|--------|
 |        |     |        |
 
-## 🔧 Tehnologije
+## Tehnologije
 
 -
 
-## 📝 Opombe
+## Opombe
 
 `,
   },
@@ -173,7 +174,7 @@ A:
     ime: 'Brainstorm',
     ikona: '💡',
     opis: 'Prosto razmišljanje in ideje',
-    vsebina: `# 💡 Brainstorm: [Tema]
+    vsebina: `# Brainstorm: [Tema]
 
 **Datum:**
 
@@ -211,25 +212,25 @@ A:
 
 ---
 
-## 📋 Dnevni red
+## Dnevni red
 
 1.
 2.
 3.
 
-## 🗒️ Zapiski
+## Zapiski
 
 ### 1. [Točka 1]
 
 ### 2. [Točka 2]
 
-## ✅ Akcijske točke
+## Akcijske točke
 
 | Naloga | Odgovorna oseba | Rok |
 |--------|----------------|-----|
 |        |                |     |
 
-## 💬 Odprta vprašanja
+## Odprta vprašanja
 
 -
 `,
@@ -243,27 +244,27 @@ A:
 
 ---
 
-## 🔑 Ključne formule
+## Ključne formule
 
 $$[formula]$$
 
-## 📌 Ključni pojmi
+## Ključni pojmi
 
 **Pojem** — opis
 
-## 💻 Koda
+## Koda
 
 \`\`\`python
 # Primer kode
 \`\`\`
 
-## 🗂️ Algoritem
+## Algoritem
 
 1. Korak 1
 2. Korak 2
 3. Korak 3
 
-## ⚠️ Pogoste napake
+## Pogoste napake
 
 -
 `,
@@ -291,7 +292,7 @@ export default function PredlogeZapiskov({ onIzberi, onZapri }) {
               className={`predloga-kartica ${izbrana?.id === p.id ? 'izbrana' : ''}`}
               onClick={() => setIzbrana(p)}
             >
-              <div style={{ fontSize: '2rem', marginBottom: 6 }}>{p.ikona}</div>
+              <div style={{ fontSize: '2rem', marginBottom: 6 }}><Ikona e={p.ikona} /></div>
               <div style={{ fontWeight: 700, fontSize: '0.88rem', marginBottom: 4 }}>{p.ime}</div>
               <div style={{ fontSize: '0.72rem', color: 'var(--besedilo3)', lineHeight: 1.4 }}>{p.opis}</div>
               {izbrana?.id === p.id && (

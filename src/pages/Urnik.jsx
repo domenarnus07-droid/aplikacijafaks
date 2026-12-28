@@ -1,7 +1,9 @@
+import Ikona from '../components/Ikona.jsx'
 import { useState, useEffect, useRef } from 'react'
 import { pridobiUrnik, ustvariUrniskiVnos, posodobiUrniskiVnos, izbrisiUrniskiVnos } from '../api.js'
 import { prikaziObvestilo } from '../toast.js'
 import { useApp } from '../App.jsx'
+import { barvaUre } from '../barve.js'
 
 const DNEVI = ['Ponedeljek', 'Torek', 'Sreda', 'Četrtek', 'Petek']
 const URE   = Array.from({ length: 9 }, (_, i) => i + 8)   // 8..16
@@ -64,7 +66,7 @@ function DogodekModal({ dogodek, onZapri, onShrani, predmeti }) {
               <label className="vnosna-oznaka">Predmet</label>
               <select className="vhod izbira" value={obrazec.predmet} onChange={e => set('predmet', e.target.value)}>
                 <option value="">Brez predmeta</option>
-                {predmeti.map(p => <option key={p.id} value={p.id}>{p.ikona} {p.ime}</option>)}
+                {predmeti.map(p => <option key={p.id} value={p.id}>{p.ime}</option>)}
               </select>
             </div>
           </div>
@@ -225,7 +227,7 @@ function SeznmaPogled({ dogodki, predmeti, danesDan, onUredi, onIzbrisi }) {
                 <div
                   key={d._id}
                   className="urnik-seznam-vnos"
-                  style={{ borderLeft: `3px solid ${d.barva}`, background: d.barva + '12' }}
+                  style={{ borderLeft: `3px solid ${barvaUre(d, predmeti)}`, background: barvaUre(d, predmeti) + '12' }}
                   onClick={() => onUredi(d)}
                 >
                   <div className="urnik-seznam-ura">
@@ -235,13 +237,13 @@ function SeznmaPogled({ dogodki, predmeti, danesDan, onUredi, onIzbrisi }) {
                     <div style={{ fontWeight: 600, fontSize: '0.875rem' }}>{d.naslov}</div>
                     {d.predmet && (
                       <div style={{ fontSize: '0.72rem', color: 'var(--besedilo3)', marginTop: 2 }}>
-                        {predmeti.find(p => p.id === d.predmet)?.ikona} {predmeti.find(p => p.id === d.predmet)?.ime ?? d.predmet}
+                        <Ikona e={predmeti.find(p => p.id === d.predmet)?.ikona} /> {predmeti.find(p => p.id === d.predmet)?.ime ?? d.predmet}
                       </div>
                     )}
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                     <span style={{
-                      background: d.barva + '33', color: d.barva,
+                      background: barvaUre(d, predmeti) + '33', color: barvaUre(d, predmeti),
                       fontSize: '0.7rem', padding: '2px 8px', borderRadius: 99, fontWeight: 600,
                     }}>{d.trajanje}h</span>
                     <button
@@ -424,7 +426,7 @@ export default function Urnik() {
                         <div
                           className="urnik-dogodek"
                           style={{
-                            background: zacetniDogodek.barva,
+                            background: barvaUre(zacetniDogodek, predmeti),
                             height: `calc(${zacetniDogodek.trajanje * 100}% + ${(zacetniDogodek.trajanje - 1) * 5}px)`,
                           }}
                           onClick={e => { e.stopPropagation(); setModal(zacetniDogodek) }}

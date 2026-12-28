@@ -1,3 +1,4 @@
+import Ikona from '../components/Ikona.jsx'
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
 
@@ -99,7 +100,7 @@ export default function Bralnik() {
       {/* Seznam */}
       {prikazano.length === 0 ? (
         <div className="prazno-stanje">
-          <div className="prazno-ikona">🔖</div>
+          <div className="prazno-ikona"><Ikona e="🔖" /></div>
           <p>{seznam.length === 0 ? 'Ni shranjenih zaznamkov. Dodaj prvega!' : 'Ni zadetkov.'}</p>
         </div>
       ) : (
@@ -133,7 +134,7 @@ export default function Bralnik() {
                     overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap', marginBottom:3,
                   }}>{v.naslov}</a>
                   <div style={{ fontSize:'0.73rem', color:'var(--modra)', marginBottom: v.opomba ? 4 : 0 }}>
-                    🌐 {domeno(v.url)}
+                    {domeno(v.url)}
                   </div>
                   {v.opomba && (
                     <div style={{ fontSize:'0.78rem', color:'var(--besedilo3)', fontStyle:'italic', marginTop:3 }}>

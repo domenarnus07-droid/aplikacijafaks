@@ -1,3 +1,4 @@
+import Ikona from '../components/Ikona.jsx'
 import { useState, useEffect } from 'react'
 import { DOSEZKI, REDKOST_BARVA, REDKOST_IME, beriOdklenjene, preveriDosezke, izracunajStreak } from '../dosezki.js'
 import { pridobiZapiske, pridobiNaloge } from '../api.js'
@@ -19,7 +20,7 @@ function DosezekKartica({ dosezek, odklenjen, datum }) {
   return (
     <div className={`dosezek-kartica ${odklenjen ? 'odklenjen' : 'zaklenjen'}`} style={odklenjen ? { borderColor: barva + '60' } : {}}>
       <div className="dosezek-ikona" style={odklenjen ? { filter: 'none', opacity: 1 } : { filter: 'grayscale(1)', opacity: 0.35 }}>
-        {dosezek.ikona}
+        <Ikona e={dosezek.ikona} />
       </div>
       <div className="dosezek-vsebina">
         <div style={{ fontWeight: 700, fontSize: '0.88rem', color: odklenjen ? 'var(--besedilo1)' : 'var(--besedilo3)' }}>
@@ -126,10 +127,10 @@ export default function Dosezki() {
             </div>
             <div style={{ display: 'flex', gap: 16, marginTop: 10, fontSize: '0.78rem', color: 'var(--besedilo3)' }}>
               {!nalaga && <>
-                <span>📝 {statistike.zapiski} zapiskov</span>
-                <span>✅ {statistike.nalogeDone} nalog</span>
-                <span>🍅 {statistike.pomoSeje} fokus sej</span>
-                {statistike.streak > 0 && <span>🔥 {statistike.streak} dni streak</span>}
+                <span><Ikona e="📝" /> {statistike.zapiski} zapiskov</span>
+                <span><Ikona e="✅" /> {statistike.nalogeDone} nalog</span>
+                <span><Ikona e="🍅" /> {statistike.pomoSeje} fokus sej</span>
+                {statistike.streak > 0 && <span><Ikona e="🔥" /> {statistike.streak} dni streak</span>}
               </>}
             </div>
           </div>
@@ -138,7 +139,7 @@ export default function Dosezki() {
           <div style={{ display: 'flex', gap: 8 }}>
             {DOSEZKI.filter(d => d.redkost === 'epski' && odklenjenObj[d.id]).slice(0, 3).map(d => (
               <div key={d.id} title={d.ime} style={{ fontSize: '1.8rem', filter: 'drop-shadow(0 0 8px #f39c1260)' }}>
-                {d.ikona}
+                <Ikona e={d.ikona} />
               </div>
             ))}
           </div>
@@ -156,7 +157,7 @@ export default function Dosezki() {
               className={`filter-gumb ${kategorija === k.id ? 'aktiven' : ''}`}
               onClick={() => setKategorija(k.id)}
             >
-              {k.ikona} {k.oznaka}
+              <Ikona e={k.ikona} /> {k.oznaka}
               <span style={{ marginLeft: 5, fontFamily: 'var(--mono)', fontSize: '0.7rem', opacity: 0.7 }}>
                 {odkl}/{stKat.length}
               </span>

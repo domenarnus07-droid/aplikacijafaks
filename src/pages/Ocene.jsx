@@ -1,3 +1,4 @@
+import Ikona from '../components/Ikona.jsx'
 import { useState } from 'react'
 import { prikaziObvestilo } from '../toast.js'
 import { useApp } from '../App.jsx'
@@ -67,7 +68,7 @@ function OcenaKalkulator({ predmeti }) {
           style={{ background: 'none', border: 'none', cursor: 'pointer', width: '100%', textAlign: 'left', padding: 0 }}
           onClick={() => setOdprt(true)}
         >
-          🧮 Kalkulator ocen
+          Kalkulator ocen
           <i className="ti ti-chevron-right" style={{ marginLeft: 'auto', fontSize: '0.85rem', color: 'var(--besedilo3)' }} />
         </button>
       </div>
@@ -78,7 +79,7 @@ function OcenaKalkulator({ predmeti }) {
     <div className="kartica oc-kalkulator" style={{ marginTop: 20 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
         <div className="dash-kartica-naslov" style={{ margin: 0 }}>
-          🧮 Kalkulator ocen
+          Kalkulator ocen
         </div>
         <button className="gumb-ikona" onClick={() => setOdprt(false)}><i className="ti ti-chevron-up" /></button>
       </div>
@@ -316,7 +317,7 @@ export default function Ocene() {
                     style={{ height: h, background: p.barva + 'cc' }}
                     title={`${p.ime}: ${avg.toFixed(2)}`}
                   />
-                  <div className="ocene-graf-oznaka" title={p.ime}>{p.ikona}</div>
+                  <div className="ocene-graf-oznaka" title={p.ime}><Ikona e={p.ikona} /></div>
                 </div>
               )
             })}
@@ -338,7 +339,7 @@ export default function Ocene() {
             <div key={p.id} className="ocene-kartica" style={{ '--ocene-barva': p.barva }}>
               <div className="ocene-kartica-glava">
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, flex: 1 }}>
-                  <span style={{ fontSize: '1.5rem' }}>{p.ikona}</span>
+                  <span style={{ fontSize: '1.5rem' }}><Ikona e={p.ikona} /></span>
                   <div>
                     <div style={{ fontWeight: 700, fontSize: '0.9rem' }}>{p.ime}</div>
                     <div style={{ fontSize: '0.72rem', color: 'var(--besedilo3)' }}>
@@ -410,7 +411,7 @@ export default function Ocene() {
             onChange={e => setPredmet(e.target.value)}
             style={{ minWidth: 140 }}
           >
-            {predmeti.map(p => <option key={p.id} value={p.id}>{p.ikona} {p.ime}</option>)}
+            {predmeti.map(p => <option key={p.id} value={p.id}>{p.ime}</option>)}
           </select>
           <input
             className="vhod"

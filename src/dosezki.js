@@ -58,8 +58,8 @@ export const REDKOST_BARVA = {
 export const REDKOST_IME = {
   navaden: 'Navaden',
   navadan: 'Navaden',
-  redek:   '💜 Redek',
-  epski:   '🏆 Epski',
+  redek:   'Redek',
+  epski:   'Epski',
 }
 
 const KLJUC = 'studyos-dosezki'

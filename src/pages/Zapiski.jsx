@@ -1,3 +1,4 @@
+import Ikona from '../components/Ikona.jsx'
 import { useState, useEffect, useRef, useCallback } from 'react'
 import {
   pridobiZapiske, ustvariZapisek, posodobiZapisek, izbrisiZapisek, povzemiZapisek, aiRazgovor, generirajFlashcards
@@ -190,9 +191,9 @@ function renderMd(raw, wikiZapiski = []) {
 }
 
 const OZNAKE = [
-  { vrednost: 'modra',  oznaka: '📘 Splošno' },
-  { vrednost: 'zelena', oznaka: '📗 Naloge'  },
-  { vrednost: 'rumena', oznaka: '📙 Izpiti'  },
+  { vrednost: 'modra',  oznaka: 'Splošno' },
+  { vrednost: 'zelena', oznaka: 'Naloge'  },
+  { vrednost: 'rumena', oznaka: 'Izpiti'  },
 ]
 
 const BARVE_ZAPISKI = [
@@ -206,15 +207,15 @@ const BARVE_ZAPISKI = [
 
 const SABLONE = [
   {
-    ime: '📋 Predavanja',
+    ime: 'Predavanja',
     vsebina: `# Predavanja\n\n**Predmet:**  \n**Datum:**  \n**Profesor:**  \n\n---\n\n## Snov\n\n\n\n## Ključne točke\n\n- \n- \n- \n\n## Vprašanja\n\n- \n`,
   },
   {
-    ime: '📝 Izpit',
+    ime: 'Izpit',
     vsebina: `# Izpit\n\n**Predmet:**  \n**Datum izpita:**  \n**Oblika:**  \n\n---\n\n## Snov za učenje\n\n\n\n## Formule / definicije\n\n\`\`\`\n\n\`\`\`\n\n## Primeri nalog\n\n1. \n2. \n3. \n`,
   },
   {
-    ime: '🚀 Projekt',
+    ime: 'Projekt',
     vsebina: `# Projekt\n\n**Ime projekta:**  \n**Rok oddaje:**  \n**Skupinski člani:**  \n\n---\n\n## Opis\n\n\n\n## Cilji\n\n- \n- \n\n## Naloge\n\n- [ ] \n- [ ] \n- [ ] \n\n## Viri\n\n- \n`,
   },
 ]
@@ -597,7 +598,7 @@ export default function Zapiski() {
     if (res) {
       setAktivni(a => ({ ...a, pripeto: novVal }))
       setZapiski(zs => zs.map(z => z._id === aktivni._id ? { ...z, pripeto: novVal } : z))
-      prikaziObvestilo(novVal ? 'Zapisek pripen 📌' : 'Zapisek odpipen', 'uspeh')
+      prikaziObvestilo(novVal ? 'Zapisek pripen' : 'Zapisek odpipen', 'uspeh')
     }
   }
 
@@ -630,7 +631,7 @@ export default function Zapiski() {
     try {
       const povzetek = await povzemiZapisek(aktivni.vsebina)
       if (povzetek) {
-        const dodaj = `\n\n---\n\n## ✨ AI povzetek\n\n${povzetek}`
+        const dodaj = `\n\n---\n\n## AI povzetek\n\n${povzetek}`
         spremeniPolje('vsebina', (aktivni.vsebina || '') + dodaj)
         prikaziObvestilo('Povzetek dodan na konec zapiseka', 'uspeh')
       }
@@ -812,7 +813,7 @@ export default function Zapiski() {
             const p = predmeti.find(x => x.id === aktivniPredmet)
             return p ? (
               <div className="predmet-filter-pill" style={{ '--pill-barva': p.barva }}>
-                <span className="predmet-filter-pill-ikona">{p.ikona}</span>
+                <span className="predmet-filter-pill-ikona"><Ikona e={p.ikona} /></span>
                 <span className="predmet-filter-pill-ime">{p.ime}</span>
                 <button className="predmet-filter-pill-zapri" onClick={() => setAktivniPredmet(null)}>
                   <i className="ti ti-x" />
@@ -870,7 +871,7 @@ export default function Zapiski() {
             <div className="nalagalnik" />
           ) : filtrirani.length === 0 ? (
             <div className="prazno-stanje" style={{ padding: '32px 12px' }}>
-              <div className="prazno-ikona">📝</div>
+              <div className="prazno-ikona"><Ikona e="📝" /></div>
               <p>Ni zapiskov. Ustvari prvega!</p>
             </div>
           ) : (
@@ -958,7 +959,7 @@ export default function Zapiski() {
                 onChange={e => spremeniPolje('predmet', e.target.value)}
               >
                 <option value="">Brez predmeta</option>
-                {predmeti.map(p => <option key={p.id} value={p.id}>{p.ikona} {p.ime}</option>)}
+                {predmeti.map(p => <option key={p.id} value={p.id}>{p.ime}</option>)}
               </select>
 
               {/* Barvni picker */}
@@ -982,7 +983,7 @@ export default function Zapiski() {
               <button
                 className={`gumb-ikona ${aiNalaga ? 'aktiven' : ''}`}
                 onClick={aiPovzemi}
-                title="✨ AI povzetek (nastavi API ključ v Nastavitvah)"
+                title="AI povzetek (nastavi API ključ v Nastavitvah)"
                 disabled={aiNalaga}
                 style={{ color: 'var(--vijolicna)' }}
               >
@@ -1023,7 +1024,7 @@ export default function Zapiski() {
                       const nova = aktivni.vsebina + '\n\n---\n\n' + txt
                       spremeniPolje('vsebina', nova)
                       odkleniDosezek('ai_povzetek')
-                      prikaziObvestilo('AI kartice generirane in dodane v zapisek ✓', 'uspeh')
+                      prikaziObvestilo('AI kartice generirane in dodane v zapisek', 'uspeh')
                     }
                   } catch (e) { prikaziObvestilo(`Napaka: ${e.message}`, 'napaka') }
                   finally { setFcNalaga(false) }
@@ -1092,7 +1093,7 @@ export default function Zapiski() {
                   if (!aktivni) return
                   const md = `# ${aktivni.naslov}\n\n${aktivni.vsebina || ''}`
                   navigator.clipboard.writeText(md)
-                    .then(() => prikaziObvestilo('Vsebina kopirana v odložišče (Markdown) ✓', 'uspeh'))
+                    .then(() => prikaziObvestilo('Vsebina kopirana v odložišče (Markdown)', 'uspeh'))
                     .catch(() => prikaziObvestilo('Kopiranje ni uspelo', 'napaka'))
                 }}
                 title="Kopiraj vsebino kot Markdown"
@@ -1344,7 +1345,7 @@ export default function Zapiski() {
           spremeniPolje('vsebina', predloga.vsebina)
           setPredlogeOdprte(false)
           setPredogled(false)
-          prikaziObvestilo(`Predloga "${predloga.ime}" vstavljena ✓`, 'uspeh')
+          prikaziObvestilo(`Predloga "${predloga.ime}" vstavljena`, 'uspeh')
         }}
       />
     )}

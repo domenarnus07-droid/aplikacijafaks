@@ -1,3 +1,4 @@
+import Ikona from '../components/Ikona.jsx'
 import { useState, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { prikaziObvestilo } from '../toast.js'
@@ -144,14 +145,14 @@ export default function Navade() {
           <div style={{ fontSize:'2rem', fontWeight:800, color: procent === 100 ? 'var(--zelena)' : 'var(--modra)', fontFamily:'var(--mono)' }}>
             {procent}%
           </div>
-          {procent === 100 && <div style={{ fontSize:'0.72rem', color:'var(--zelena)', fontWeight:600 }}>Perfektno! 🎉</div>}
+          {procent === 100 && <div style={{ fontSize:'0.72rem', color:'var(--zelena)', fontWeight:600 }}>Perfektno!</div>}
         </div>
       </div>
 
       {/* Navade */}
       {navade.length === 0 ? (
         <div className="prazno-stanje">
-          <div className="prazno-ikona">✅</div>
+          <div className="prazno-ikona"><Ikona e="✅" /></div>
           <p>Ni navad. Dodaj prvo!</p>
         </div>
       ) : (
@@ -185,13 +186,13 @@ export default function Navade() {
                 {/* Info */}
                 <div style={{ flex:1, minWidth:0 }}>
                   <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:6 }}>
-                    <span style={{ fontSize:'1.1rem' }}>{navada.ikona}</span>
+                    <span style={{ fontSize:'1.1rem' }}><Ikona e={navada.ikona} /></span>
                     <span style={{ fontWeight:600, fontSize:'0.9rem', textDecoration: opravljeno ? 'line-through' : 'none', color: opravljeno ? 'var(--besedilo3)' : 'var(--besedilo1)' }}>
                       {navada.ime}
                     </span>
                     {streak >= 3 && (
                       <span style={{ fontSize:'0.7rem', background:`${navada.barva}22`, color:navada.barva, padding:'1px 8px', borderRadius:99, fontWeight:700 }}>
-                        🔥 {streak} dni
+                        {streak} dni
                       </span>
                     )}
                   </div>

@@ -1,3 +1,4 @@
+import Ikona from '../components/Ikona.jsx'
 import { useState, useEffect } from 'react'
 import { useApp } from '../App.jsx'
 
@@ -238,7 +239,7 @@ export default function Koledar() {
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ fontWeight: 700, fontSize: '0.9rem' }}>{iz.naziv}</div>
                       {pred && <div style={{ fontSize: '0.75rem', color: pred.barva }}>{pred.ime}</div>}
-                      {iz.lokacija && <div style={{ fontSize: '0.72rem', color: 'var(--besedilo3)' }}>📍 {iz.lokacija}</div>}
+                      {iz.lokacija && <div style={{ fontSize: '0.72rem', color: 'var(--besedilo3)' }}><Ikona e="📍" /> {iz.lokacija}</div>}
                     </div>
                     <span style={{ flexShrink: 0, fontSize: '0.72rem', background: 'var(--modra)', color: '#fff', borderRadius: 6, padding: '2px 8px' }}>Izpit</span>
                   </div>
@@ -253,10 +254,10 @@ export default function Koledar() {
                     border: '1.5px solid #F59E0B',
                     background: 'color-mix(in srgb, #F59E0B 8%, transparent)',
                   }}>
-                    <span style={{ fontSize: '1.4rem' }}>✅</span>
+                    <span style={{ fontSize: '1.4rem' }}><Ikona e="✅" /></span>
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ fontWeight: 700, fontSize: '0.9rem' }}>{n.besedilo}</div>
-                      {pred && <div style={{ fontSize: '0.75rem', color: pred.barva }}>{pred.ikona} {pred.ime}</div>}
+                      {pred && <div style={{ fontSize: '0.75rem', color: pred.barva }}><Ikona e={pred.ikona} /> {pred.ime}</div>}
                     </div>
                     <span style={{ flexShrink: 0, fontSize: '0.72rem', background: '#F59E0B', color: '#fff', borderRadius: 6, padding: '2px 8px' }}>Rok</span>
                   </div>

@@ -1,3 +1,4 @@
+import Ikona from '../components/Ikona.jsx'
 import { useState, useEffect } from 'react'
 import { prikaziObvestilo } from '../toast.js'
 import { useApp } from '../App.jsx'
@@ -52,7 +53,7 @@ function OcenaModal({ izpit, predmeti, onZapri, onShrani }) {
       localStorage.setItem('studyos-ocene', JSON.stringify(ocene))
     } catch {}
     onShrani(izpit._id, parseFloat(ocena))
-    prikaziObvestilo(`Ocena ${ocena} shranjena ✓`, 'uspeh')
+    prikaziObvestilo(`Ocena ${ocena} shranjena`, 'uspeh')
     onZapri()
   }
 
@@ -64,7 +65,7 @@ function OcenaModal({ izpit, predmeti, onZapri, onShrani }) {
         </h2>
         <div style={{ marginBottom: 16 }}>
           <div style={{ fontWeight: 600, marginBottom: 4 }}>{izpit.naziv}</div>
-          {pred && <div style={{ fontSize: '0.8rem', color: pred.barva }}>{pred.ikona} {pred.ime}</div>}
+          {pred && <div style={{ fontSize: '0.8rem', color: pred.barva }}><Ikona e={pred.ikona} /> {pred.ime}</div>}
         </div>
         <div style={{ marginBottom: 20 }}>
           <label style={{ fontSize: '0.8rem', color: 'var(--besedilo3)', display: 'block', marginBottom: 8 }}>
@@ -110,7 +111,7 @@ function AiNacrtModal({ izpit, predmeti, onZapri }) {
       <div className="modal" style={{ maxWidth: 620, maxHeight: '80vh', display: 'flex', flexDirection: 'column' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
           <div>
-            <div className="modal-naslov" style={{ margin: 0 }}>🗓️ AI učni načrt</div>
+            <div className="modal-naslov" style={{ margin: 0 }}><Ikona e="🗓️" /> AI učni načrt</div>
             <div style={{ fontSize: '0.78rem', color: 'var(--besedilo3)', marginTop: 3 }}>{izpit.naziv}</div>
           </div>
           <button className="gumb-ikona" onClick={onZapri}><i className="ti ti-x" /></button>
@@ -159,7 +160,7 @@ function IzpitKartica({ izpit, predmeti, onPreklopi, onIzbrisi, onVpiziOceno }) 
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             fontSize: '1.3rem', flexShrink: 0,
           }}>
-            {pred.ikona}
+            <Ikona e={pred.ikona} />
           </div>
         )}
         <div style={{ flex: 1, minWidth: 0 }}>
@@ -210,7 +211,7 @@ function IzpitKartica({ izpit, predmeti, onPreklopi, onIzbrisi, onVpiziOceno }) 
           {izpit.opravljeno && (
             izpit.ocena ? (
               <span style={{ fontSize:'0.78rem', fontWeight:700, background:'var(--zelena)22', color:'var(--zelena)', padding:'3px 10px', borderRadius:99 }}>
-                ★ {izpit.ocena}
+                {izpit.ocena}
               </span>
             ) : (
               <button className="gumb gumb-sekundarni" style={{ fontSize:'0.75rem', padding:'5px 10px' }}
@@ -291,7 +292,7 @@ function preveriOpomnikeDanes(izpiti) {
   if (kmalu.length > 0) {
     kmalu.forEach(iz => {
       const dni = steviloDni(iz.datum)
-      new Notification(`📅 Izpit kmalu: ${iz.naziv}`, {
+      new Notification(`Izpit kmalu: ${iz.naziv}`, {
         body: dni === 0 ? 'DANES!' : `Čez ${dni} ${dni === 1 ? 'dan' : 'dni'}`,
         tag: `izpit-${iz._id}`,
       })
@@ -317,7 +318,7 @@ export default function Izpiti() {
     const rez = await Notification.requestPermission()
     setNotifDovoljenje(rez)
     if (rez === 'granted') {
-      prikaziObvestilo('Obvestila omogočena ✓', 'uspeh')
+      prikaziObvestilo('Obvestila omogočena', 'uspeh')
       preveriOpomnikeDanes(izpiti)
     }
   }
@@ -412,7 +413,7 @@ export default function Izpiti() {
             <div className="vnosna-vrstica">
               <label className="vnosna-oznaka">Predmet</label>
               <select className="vhod izbira" value={novPredmet} onChange={e => setNovPredmet(e.target.value)}>
-                {predmeti.map(p => <option key={p.id} value={p.id}>{p.ikona} {p.ime}</option>)}
+                {predmeti.map(p => <option key={p.id} value={p.id}>{p.ime}</option>)}
               </select>
             </div>
           </div>
@@ -439,9 +440,9 @@ export default function Izpiti() {
 
       <div className="filtri" style={{ marginBottom: 16 }}>
         {[
-          { k: 'prihodnji', l: '📅 Prihodnji' },
-          { k: 'pretekli',  l: '✅ Pretekli'  },
-          { k: 'vsi',       l: '📋 Vsi'        },
+          { k: 'prihodnji', l: 'Prihodnji' },
+          { k: 'pretekli',  l: 'Pretekli'  },
+          { k: 'vsi',       l: 'Vsi'        },
         ].map(f => (
           <button
             key={f.k}
@@ -455,7 +456,7 @@ export default function Izpiti() {
 
       {filtrirani.length === 0 ? (
         <div className="prazno-stanje">
-          <div className="prazno-ikona">📅</div>
+          <div className="prazno-ikona"><Ikona e="📅" /></div>
           <p>Ni izpitov za ta filter. Dodaj prvi izpit!</p>
         </div>
       ) : (

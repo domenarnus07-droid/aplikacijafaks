@@ -1,3 +1,4 @@
+import Ikona from '../components/Ikona.jsx'
 import { useState, useEffect, useCallback } from 'react'
 import { pridobiZapiske } from '../api.js'
 import { odkleniDosezek } from '../dosezki.js'
@@ -188,7 +189,7 @@ function NastavitveKviza({ kartice, predmeti, onZacni }) {
 
       {filtrirane.length === 0 ? (
         <div className="prazno-stanje">
-          <div className="prazno-ikona">📝</div>
+          <div className="prazno-ikona"><Ikona e="📝" /></div>
           <p>Ni kartic. Dodaj vsebino v zapiske:</p>
           <ul style={{ textAlign: 'left', marginTop: 10, lineHeight: 2, fontSize: '0.85rem', color: 'var(--besedilo2)' }}>
             <li>Začni vrstico z <code>Q:</code> in odgovor z <code>A:</code></li>
@@ -205,7 +206,7 @@ function NastavitveKviza({ kartice, predmeti, onZacni }) {
                 <option value="">Vsi predmeti ({kartice.length} kartic)</option>
                 {predmeti.map(p => {
                   const st = kartice.filter(k => k.predmet === p.id).length
-                  return st > 0 ? <option key={p.id} value={p.id}>{p.ikona} {p.ime} ({st})</option> : null
+                  return st > 0 ? <option key={p.id} value={p.id}>{p.ime} ({st})</option> : null
                 })}
               </select>
             </div>
@@ -263,7 +264,7 @@ function SRPonavljanje() {
   if (vse.length === 0) {
     return (
       <div className="prazno-stanje">
-        <div className="prazno-ikona">🗂️</div>
+        <div className="prazno-ikona"><Ikona e="🗂️" /></div>
         <p>Ni kartic za ponavljanje.</p>
         <p style={{ fontSize: '0.8rem', marginTop: 6 }}>
           Kartice se ustvarijo avtomatično iz zapiskov s Q:/A: pari.<br />
@@ -276,7 +277,7 @@ function SRPonavljanje() {
   if (skupajZaDanes === 0 || koncano) {
     return (
       <div className="prazno-stanje">
-        <div className="prazno-ikona">✅</div>
+        <div className="prazno-ikona"><Ikona e="✅" /></div>
         <p style={{ fontWeight: 700, fontSize: '1rem' }}>Vse kartice pregledane!</p>
         <p style={{ fontSize: '0.8rem', marginTop: 4 }}>Skupaj kartic: {vse.length}</p>
         <button className="gumb gumb-primarni" style={{ marginTop: 16 }}
@@ -304,7 +305,7 @@ function SRPonavljanje() {
 
       <div className="sr-kartica" onClick={() => setObrnjeno(true)}>
         <div style={{ fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '.08em', color: 'var(--besedilo3)', marginBottom: 8 }}>
-          {obrnjeno ? '✅ Odgovor' : '❓ Vprašanje'}
+          {obrnjeno ? 'Odgovor' : 'Vprašanje'}
         </div>
         <div style={{ fontSize: '1.05rem', fontWeight: 600, lineHeight: 1.6 }}>
           {obrnjeno ? kartica.odgovor : kartica.vprašanje}

@@ -111,6 +111,16 @@ export default function PomodoroTimer() {
     return () => window.removeEventListener('studyos:zacni-pomo', h)
   }, [])
 
+  // Hitri gumb odpre ploščo in kaže preostali čas
+  useEffect(() => {
+    const h = () => setOdprt(o => {
+      if (!o) window.dispatchEvent(new CustomEvent('studyos:fab-odprt', { detail: 'timer' }))
+      return !o
+    })
+    window.addEventListener('studyos:odpri-timer', h)
+    return () => window.removeEventListener('studyos:odpri-timer', h)
+  }, [])
+
   // Mutual exclusion — zapri ta panel, ko se odpre drug FAB
   useEffect(() => {
     const h = e => { if (e.detail !== 'timer') setOdprt(false) }
@@ -157,7 +167,7 @@ export default function PomodoroTimer() {
           prikaziObvestilo(`Fokus zaključen! ${IMENA[nasl]} — zdaj!`, 'uspeh')
           // Browser notification
           if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-            new Notification('🍅 Fokus timer — Fokus zaključen!', {
+            new Notification('Fokus timer — Fokus zaključen!', {
               body: `${IMENA[nasl]} čas! (${cs[nasl]} min)`,
             })
           }
@@ -168,7 +178,7 @@ export default function PomodoroTimer() {
           if (zvokiRef.current) zazvoni([784, 659, 523])
           prikaziObvestilo('Odmor zaključen. Nazaj na fokus!', 'info')
           if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-            new Notification('☕ Odmor zaključen!', { body: `Fokus čas: ${cs.delo} min` })
+            new Notification('Odmor zaključen!', { body: `Fokus čas: ${cs.delo} min` })
           }
         }
         return 0
@@ -184,26 +194,14 @@ export default function PomodoroTimer() {
   const ss       = String(cas % 60).padStart(2, '0')
   const napredek = 1 - cas / (casi[faza] * 60)
   const barva    = BARVE[faza]
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent('studyos:timer-stanje', { detail: tece ? { cas: `${mm}:${ss}`, barva } : null }))
+  }, [tece, mm, ss, barva])
+
   const dash     = `${Math.max(0, napredek) * OBSEG} ${OBSEG}`
 
   return (
     <>
-      {/* Plavajoči gumb */}
-      <button
-        className={`pomo-gumb ${tece ? 'tece' : ''}`}
-        style={{ '--pomo': barva }}
-        onClick={() => {
-          if (!odprt) window.dispatchEvent(new CustomEvent('studyos:fab-odprt', { detail: 'timer' }))
-          setOdprt(o => !o)
-        }}
-        title="Fokus timer"
-      >
-        {tece
-          ? <span className="pomo-gumb-cas">{mm}:{ss}</span>
-          : <i className="ti ti-clock" />
-        }
-      </button>
-
       {/* Plošča */}
       {odprt && (
         <div className="pomo-ploska" style={{ '--pomo': barva }}>
@@ -264,7 +262,7 @@ export default function PomodoroTimer() {
                 title={tece ? 'Ustavi timer za spremembo predmeta' : 'Izberi predmet za to sejo'}
               >
                 <option value="">Brez predmeta</option>
-                {predmeti.map(p => <option key={p.id} value={p.id}>{p.ikona} {p.ime}</option>)}
+                {predmeti.map(p => <option key={p.id} value={p.id}>{p.ime}</option>)}
               </select>
             </div>
           )}
@@ -346,7 +344,7 @@ export default function PomodoroTimer() {
                       color: s.tip === 'fokus' ? '#3B82F6' : '#22C55E',
                     }}
                   >
-                    {s.tip === 'fokus' ? '🎯 Fokus' : '☕ Odmor'}
+                    {s.tip === 'fokus' ? 'Fokus' : 'Odmor'}
                   </span>
                   <span style={{ color: 'var(--besedilo3)', flex: 1, fontFamily: 'var(--mono)', fontSize: '0.7rem' }}>
                     {s.trajanje} min{s.naloga ? ` · ${s.naloga.slice(0, 20)}…` : ''}

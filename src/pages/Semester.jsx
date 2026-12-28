@@ -1,3 +1,4 @@
+import Ikona from '../components/Ikona.jsx'
 import { useState, useEffect } from 'react'
 import { pridobiNaloge, pridobiUrnik } from '../api.js'
 import { useApp } from '../App.jsx'
@@ -211,7 +212,7 @@ function CiljiSemestra({ predmeti, ocene }) {
           const dosegli = trenutna && parseFloat(trenutna) >= cilj
           return (
             <div key={p.id} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              <span style={{ fontSize: '1rem', width: 24 }}>{p.ikona}</span>
+              <span style={{ fontSize: '1rem', width: 24 }}><Ikona e={p.ikona} /></span>
               <span style={{ flex: 1, fontSize: '0.85rem', fontWeight: 500 }}>{p.ime}</span>
               {trenutna && (
                 <span style={{ fontSize: '0.78rem', fontFamily: 'var(--mono)', color: dosegli ? 'var(--zelena)' : 'var(--besedilo3)', fontWeight: 600 }}>
@@ -437,7 +438,7 @@ export default function Semester() {
           {/* Seznam vseh dogodkov */}
           {filtrirani.length === 0 ? (
             <div className="prazno-stanje">
-              <div className="prazno-ikona">📅</div>
+              <div className="prazno-ikona"><Ikona e="📅" /></div>
               <p>Ni dogodkov za ta semester.</p>
               <p style={{ fontSize: '0.82rem', color: 'var(--besedilo3)' }}>Dodaj naloge z rokom oddaje v Naloge</p>
             </div>

@@ -1,3 +1,4 @@
+import Ikona from '../components/Ikona.jsx'
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { prikaziObvestilo } from '../toast.js'
 
@@ -161,7 +162,7 @@ export default function MiselniVzorec() {
           <h1 className="stran-naslov">Miselni vzorci</h1>
         </div>
         <div className="prazno-stanje" style={{ marginTop: 60 }}>
-          <div className="prazno-ikona">🗺️</div>
+          <div className="prazno-ikona"><Ikona e="🗺️" /></div>
           <p>Ni miselnih vzorcev. Ustvari prvega!</p>
           <button className="gumb gumb-primarni" style={{ marginTop: 16 }} onClick={dodajVzorec}>
             <i className="ti ti-plus" /> Nov miselni vzorec
@@ -196,7 +197,7 @@ export default function MiselniVzorec() {
               onClick={() => setAktivniId(v._id)}
               style={{ borderRadius: '8px 0 0 8px' }}
             >
-              🗺️ {v.naslov}
+              {v.naslov}
             </button>
             <button
               className="gumb-ikona rdeca"
@@ -257,7 +258,7 @@ export default function MiselniVzorec() {
       </div>
 
       <div style={{ fontSize: '0.72rem', color: 'var(--besedilo3)', marginBottom: 10 }}>
-        💡 Povleci vozlišča za premik · Dvojni klik za urejanje · Desni klik za brisanje · Gumb "Poveži" + klikni dve vozlišči
+        Povleci vozlišča za premik · Dvojni klik za urejanje · Desni klik za brisanje · Gumb "Poveži" + klikni dve vozlišči
       </div>
 
       {/* SVG platno */}
@@ -371,7 +372,7 @@ export default function MiselniVzorec() {
       <div style={{ marginTop: 12, fontSize: '0.72rem', color: 'var(--besedilo3)', display: 'flex', gap: 16, flexWrap: 'wrap' }}>
         <span>Vozlišča: {aktivni.vozlisca.length}</span>
         <span>Povezave: {aktivni.povezave.length}</span>
-        <span>💡 Desni klik za brisanje vozlišča</span>
+        <span><Ikona e="💡" /> Desni klik za brisanje vozlišča</span>
       </div>
     </>
   )

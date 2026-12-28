@@ -1,3 +1,4 @@
+import Ikona from '../components/Ikona.jsx'
 import { useState, useRef } from 'react'
 import { prikaziObvestilo } from '../toast.js'
 import { useApp, PREDMETI_PRIVZETI } from '../App.jsx'
@@ -186,7 +187,7 @@ function PredmetiUpravljanje({ predmeti, onShrani }) {
             ? <UrejanjeVrstice p={p} onShrani={shraniUredi} onPreklic={() => setUredi(null)} />
             : (
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 24px' }}>
-                <span style={{ fontSize: '1.2rem', width: 28, textAlign: 'center' }}>{p.ikona}</span>
+                <span style={{ fontSize: '1.2rem', width: 28, textAlign: 'center' }}><Ikona e={p.ikona} /></span>
                 <span style={{ flex: 1, fontWeight: 500, fontSize: '0.9rem' }}>{p.ime}</span>
                 <span style={{
                   width: 16, height: 16, borderRadius: '50%',
@@ -328,7 +329,7 @@ function PomodoroNastavitve() {
       {vrstice.map(v => (
         <Vrstica
           key={v.k}
-          opis={<span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>{v.ikona} {v.oznaka}</span>}
+          opis={<span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><Ikona e={v.ikona} /> {v.oznaka}</span>}
           podnapis="Čas v minutah"
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -380,7 +381,7 @@ function DnevniOpomnik({ obvestilaDovoljenja }) {
   return (
     <Vrstica
       opis="Vsak dan ob določeni uri"
-      podnapis={brezDovoljenja ? '⚠️ Najprej dovoli brskalniška obvestila (zgoraj)' : 'Prejmi opomnik "Čas za učenje" vsak dan ob nastavljeni uri'}
+      podnapis={brezDovoljenja ? 'Najprej dovoli brskalniška obvestila (zgoraj)' : 'Prejmi opomnik "Čas za učenje" vsak dan ob nastavljeni uri'}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
         <input
@@ -408,7 +409,7 @@ function DnevniOpomnik({ obvestilaDovoljenja }) {
             <span className="stikalo-tir" />
           </span>
           <span style={{ fontSize: '0.85rem', color: brezDovoljenja ? 'var(--besedilo3)' : 'var(--besedilo1)' }}>
-            {aktiven && !brezDovoljenja ? 'Vklopljeno ✓' : 'Izklopljeno'}
+            {aktiven && !brezDovoljenja ? 'Vklopljeno' : 'Izklopljeno'}
           </span>
         </label>
       </div>
@@ -476,7 +477,7 @@ export default function Nastavitve() {
     localStorage.setItem('studyos-ollama-url', ollamaUrl.trim())
     localStorage.setItem('studyos-ollama-model', ollamaModel.trim())
     setAiShranjen(true)
-    prikaziObvestilo(`${aiPonudnik === 'groq' ? 'Groq' : aiPonudnik === 'gemini' ? 'Gemini' : 'Anthropic'} ključ shranjen ✓`, 'uspeh')
+    prikaziObvestilo(`${aiPonudnik === 'groq' ? 'Groq' : aiPonudnik === 'gemini' ? 'Gemini' : 'Anthropic'} ključ shranjen`, 'uspeh')
     setTimeout(() => setAiShranjen(false), 2500)
   }
 
@@ -511,8 +512,8 @@ export default function Nastavitve() {
     const perm = await Notification.requestPermission()
     setObvestilaDovoljenja(perm)
     if (perm === 'granted') {
-      prikaziObvestilo('Brskalniška obvestila dovoljena! 🔔', 'uspeh')
-      new Notification('StudyOS 🎓', { body: 'Obvestila so aktivirana! Obvestili te bomo o rokih nalog.' })
+      prikaziObvestilo('Brskalniška obvestila dovoljena!', 'uspeh')
+      new Notification('StudyOS', { body: 'Obvestila so aktivirana! Obvestili te bomo o rokih nalog.' })
     } else {
       prikaziObvestilo('Obvestila niso dovoljena', 'napaka')
     }
@@ -533,19 +534,19 @@ export default function Nastavitve() {
   }
 
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', paddingTop: 40 }}>
+    <div style={{ display: 'flex', flexDirection: 'column' }}>
 
-      <div style={{ width: '100%', maxWidth: 720, marginBottom: 32 }}>
-        <h1 style={{ fontSize: '2rem', fontWeight: 700, letterSpacing: '-0.03em' }}>Nastavitve</h1>
+      <div style={{ width: '100%', maxWidth: 860, marginBottom: 18 }}>
+        <h1 style={{ fontSize: '1.5rem', fontWeight: 700, letterSpacing: '-0.03em' }}>Nastavitve</h1>
         <p style={{ color: 'var(--besedilo3)', fontSize: '0.9rem', marginTop: 4 }}>
           Prilagodi StudyOS po svojih željah
         </p>
       </div>
 
-      <div style={{ width: '100%', maxWidth: 720, display: 'flex', flexDirection: 'column', gap: 20 }}>
+      <div style={{ width: '100%', maxWidth: 860, display: 'flex', flexDirection: 'column', gap: 20 }}>
 
         {/* Profil */}
-        <Sekcija naslov="👤  Profil">
+        <Sekcija naslov="Profil">
           <Vrstica opis="Ime" podnapis="Prikazano v pozdravu na nadzorni plošči">
             <div style={{ display: 'flex', gap: 10 }}>
               <input
@@ -564,7 +565,7 @@ export default function Nastavitve() {
         </Sekcija>
 
         {/* AI asistent */}
-        <Sekcija naslov="🤖  AI asistent">
+        <Sekcija naslov="AI asistent">
 
           {/* Izbirnik ponudnika */}
           <Vrstica opis="AI ponudnik" podnapis="Izberi ponudnika — Groq in Gemini sta popolnoma brezplačna">
@@ -586,7 +587,7 @@ export default function Nastavitve() {
                     checked={aiPonudnik === p.id}
                     onChange={() => { setAiPonudnik(p.id); localStorage.setItem('studyos-ai-ponudnik', p.id) }}
                     style={{ accentColor: p.barva }} />
-                  <span style={{ fontSize: '1.3rem' }}>{p.ikona}</span>
+                  <span style={{ fontSize: '1.3rem' }}><Ikona e={p.ikona} /></span>
                   <div style={{ flex: 1 }}>
                     <div style={{ fontWeight: 700, fontSize: '0.88rem', display: 'flex', alignItems: 'center', gap: 6 }}>
                       {p.ime}
@@ -675,7 +676,7 @@ export default function Nastavitve() {
         </Sekcija>
 
         {/* Predmeti */}
-        <Sekcija naslov="📚  Predmeti — upravljaj sam">
+        <Sekcija naslov="Predmeti — upravljaj sam">
           <PredmetiUpravljanje predmeti={predmeti} onShrani={shraniPredmete} />
         </Sekcija>
 
@@ -685,7 +686,7 @@ export default function Nastavitve() {
         </Sekcija>
 
         {/* Obvestila */}
-        <Sekcija naslov="🔔  Brskalniška obvestila">
+        <Sekcija naslov="Brskalniška obvestila">
           <Vrstica
             opis="Obvestila o rokih"
             podnapis="Dobi obvestilo dan pred rokom oddaje naloge"
@@ -702,7 +703,7 @@ export default function Nastavitve() {
                   className="gumb gumb-sekundarni"
                   style={{ padding: '8px 16px', fontSize: '0.82rem' }}
                   onClick={() => {
-                    new Notification('StudyOS 🎓', { body: 'To je testno obvestilo!' })
+                    new Notification('StudyOS', { body: 'To je testno obvestilo!' })
                     prikaziObvestilo('Testno obvestilo poslano', 'info')
                   }}
                 >
@@ -731,7 +732,7 @@ export default function Nastavitve() {
         </Sekcija>
 
         {/* Videz */}
-        <Sekcija naslov="🎨  Videz">
+        <Sekcija naslov="Videz">
           <Vrstica opis="Barvna tema" podnapis="Preklopi med svetlim in temnim načinom">
             <div style={{ display: 'flex', gap: 10 }}>
               <button className={`gumb ${!temno ? 'gumb-primarni' : 'gumb-sekundarni'}`} style={{ padding: '10px 24px' }} onClick={() => setTemno(false)}>
@@ -782,7 +783,7 @@ export default function Nastavitve() {
         </Sekcija>
 
         {/* Backup */}
-        <Sekcija naslov="💾  Backup in obnova">
+        <Sekcija naslov="Backup in obnova">
           <Vrstica opis="Izvozi podatke" podnapis="Zapiski, naloge in urnik kot JSON">
             <button className="gumb gumb-primarni" style={{ padding: '10px 20px' }} onClick={izvozi}>
               <i className="ti ti-download" /> Izvozi
@@ -800,7 +801,7 @@ export default function Nastavitve() {
         </Sekcija>
 
         {/* Backup & uvoz */}
-        <Sekcija naslov="💾 Backup & Uvoz">
+        <Sekcija naslov="Backup & Uvoz">
           <Vrstica opis="Varnostna kopija podatkov" podnapis="Izvozi ali uvozi vse zapiske, naloge, ocene in nastavitve kot JSON datoteko.">
             <button className="gumb gumb-sekundarni" style={{ padding: '10px 20px' }} onClick={() => setBackupOdprt(true)}>
               <i className="ti ti-database-export" /> Backup & Uvoz
@@ -809,7 +810,7 @@ export default function Nastavitve() {
         </Sekcija>
 
         {/* Nevarne operacije */}
-        <Sekcija naslov="⚠️  Ponastavi">
+        <Sekcija naslov="Ponastavi">
           <Vrstica opis="Ponastavi lokalne nastavitve" podnapis="Zbriše ime, temo in lokalne nastavitve. Baza ostane.">
             <button className="gumb gumb-nevarno" style={{ padding: '10px 20px', border: '1.5px solid var(--rdeca)', borderRadius: 8 }} onClick={ponastavi}>
               <i className="ti ti-refresh" /> Ponastavi
@@ -824,9 +825,7 @@ export default function Nastavitve() {
         }}>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
-              <div style={{ width: 36, height: 36, background: 'var(--modra)', borderRadius: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.2rem' }}>
-                🎓
-              </div>
+              <div style={{ width: 36, height: 36, background: 'var(--modra)', borderRadius: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.2rem' }}><Ikona e="🎓" /></div>
               <span style={{ fontWeight: 700, fontSize: '1.1rem' }}>
                 StudyOS <span style={{ color: 'var(--modra)', fontFamily: 'var(--mono)', fontSize: '0.9rem' }}>v2.0</span>
               </span>
