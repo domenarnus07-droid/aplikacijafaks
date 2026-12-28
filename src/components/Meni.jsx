@@ -97,8 +97,8 @@ export default function Meni({
                 {predmet && <i className="pika" style={{ background: predmet.barva }} />}{predmet?.ime || `#${aktivniTag}`}<i className="ti ti-x" />
               </button>
             )}
-            <button className="glava-iskanje" onClick={() => { setOdprto(null); onIskanje() }}>
-              <i className="ti ti-search" /><span>Iskanje</span><kbd>Ctrl K</kbd>
+            <button className="glava-iskanje" title="Iskanje (Ctrl + K)" aria-label="Iskanje" onClick={() => { setOdprto(null); onIskanje() }}>
+              <i className="ti ti-search" /><span>Poišči zapisek, nalogo</span>
             </button>
             <button className="glava-gumb" title={temno ? 'Svetli način' : 'Temni način'} aria-label={temno ? 'Svetli način' : 'Temni način'} onClick={() => setTemno(t => !t)}>
               <span className="tema-ikona" data-temno={temno || undefined}><i className="ti ti-moon" /><i className="ti ti-sun" /></span>

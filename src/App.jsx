@@ -12,7 +12,7 @@ import PwaUpdate       from './components/PwaUpdate.jsx'
 import { odkleniDosezek, DOSEZKI } from './dosezki.js'
 import { preveriPovezavo, zamenjajUporabnika } from './api.js'
 import { uskladi, zacniSinhro } from './sinhro.js'
-import { menjajTemo } from './tema.js'
+import { menjajTemo, odpriIzGumba } from './tema.js'
 import { nastaviSlogKode } from './knjiznice.js'
 import StudyMusic        from './components/StudyMusic.jsx'
 import HitraSeja         from './components/HitraSeja.jsx'
@@ -100,7 +100,7 @@ function beriPrijavo() {
 export default function App() {
   const [splash,          setSplash]          = useState(true)
   const [prijavljenUporabnik, setPrijavljenUporabnik] = useState(beriPrijavo)
-  const [stran,           setStran]           = useState('danes')
+  const [stran,           setStran]           = useState(() => { const p = location.hash.slice(2).split('?')[0]; return STRANI[p] ? p : 'danes' })
   const [temno,           uveljaviTemo]       = useState(() => {
     try { return localStorage.getItem('studyos-tema') === 'temno' } catch { return false }
   })
@@ -247,7 +247,7 @@ export default function App() {
 
   // ── Deep link: sync hash on navigation ─────────────────────────────────────
   useEffect(() => {
-    if (stran) window.location.hash = `#/${stran}`
+    if (location.hash.slice(2).split('?')[0] !== stran) window.location.hash = `#/${stran}`
   }, [stran])
 
   useEffect(() => {
@@ -364,7 +364,7 @@ export default function App() {
         // drug račun na istem računalniku dobi svoje podatke, ne tujih
         if (zamenjajUporabnika(u.username)) { location.reload(); return }
         // podatki iz računa pridejo, preden se odpre prva stran
-        Promise.race([uskladi({ tudiMedPisanjem: true }), new Promise(r => setTimeout(r, 2500))]).finally(() => setPrijavljenUporabnik(u))
+        Promise.race([uskladi({ tudiMedPisanjem: true }), new Promise(r => setTimeout(r, 2500))]).finally(() => odpriIzGumba(() => setPrijavljenUporabnik(u)))
       }} />
     </ToastPonudnik>
   )

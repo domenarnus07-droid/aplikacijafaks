@@ -47,7 +47,8 @@ body.temno { --ozadje0: #0B1220; --ozadje2: #1A2538; --rob: #243149; --senca-lis
 .glava .znacka, .spodnji .znacka { margin: 0; min-width: 18px; padding: 1px 5px; font: 600 .7rem/1.4 var(--mono); background: rgba(var(--pl),.16); color: inherit; }
 .glava [data-aktivna] .znacka { background: rgba(14,26,51,.1); }
 .glava-desno { display: flex; align-items: center; gap: 6px; justify-self: end; }
-.glava-iskanje { display: flex; align-items: center; gap: 9px; height: 36px; padding: 0 11px; border-radius: 9px; color: var(--na2); font-size: .86rem; }
+.glava-iskanje { display: flex; align-items: center; gap: 10px; height: 40px; min-width: 232px; padding: 0 16px 0 14px; margin-right: 6px; border-radius: 20px; background: rgba(var(--pl),.07) !important; color: var(--na2) !important; font-size: .92rem; white-space: nowrap; transition: background .18s, box-shadow .18s; }
+.glava-iskanje .ti { font-size: 1.1rem; color: var(--pov); transition: transform .3s cubic-bezier(.3,1.6,.5,1); } .glava-iskanje:hover { box-shadow: inset 0 0 0 1.5px rgba(var(--pl),.22); } .glava-iskanje:hover .ti { transform: rotate(-14deg) scale(1.15); }
 .glava-iskanje:hover, .glava-gumb:hover { background: rgba(var(--pl),.08); color: var(--na1); }
 .glava-iskanje kbd { font: 500 .7rem var(--mono); opacity: .65; }
 .glava-gumb { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 9px; color: var(--na2); font-size: 1.1rem; }
@@ -510,7 +511,7 @@ button.predmet-vrsta:hover b, button.predmet-vrsta[aria-pressed=true] b { color:
 
 /* ── Iskanje ── */
 .iskalnik-ozadje { position: fixed; inset: 0; z-index: 500; display: flex; justify-content: center; align-items: flex-start; padding: 11vh 16px 16px; background: rgba(6,11,24,.62); animation: isk-ozadje .18s ease-out both; }
-.iskalnik { width: 100%; max-width: 660px; max-height: 76vh; display: flex; flex-direction: column; border-radius: 18px; background: var(--ozadje1); color: var(--besedilo1); box-shadow: 0 40px 100px rgba(3,8,20,.5); overflow: hidden; transform-origin: 50% 0; animation: isk-okno .26s cubic-bezier(.23,1,.32,1) both; }
+.iskalnik { width: 100%; max-width: 660px; max-height: 76vh; display: flex; flex-direction: column; border-radius: 18px; background: var(--ozadje1); color: var(--besedilo1); box-shadow: 0 40px 100px rgba(3,8,20,.5); overflow: hidden; transform-origin: 50% 0; }
 @keyframes isk-ozadje { from { opacity: 0; } } @keyframes isk-okno { from { opacity: 0; transform: translateY(-14px) scale(.97); } }
 .iskalnik-vrh { display: flex; align-items: center; gap: 14px; height: 68px; padding: 0 14px 0 24px; background: var(--pas); color: var(--na1); flex-shrink: 0; } .iskalnik-vrh > .ti { font-size: 1.35rem; color: var(--na3); }
 .iskalnik-vrh input { flex: 1; min-width: 0; border: 0; background: none; color: var(--na1); font: 500 1.3rem var(--pisava, inherit); letter-spacing: -.01em; outline: none !important; caret-color: var(--modra); } .iskalnik-vrh input::placeholder { color: var(--na3); }
@@ -556,3 +557,5 @@ button.predmet-vrsta:hover b, button.predmet-vrsta[aria-pressed=true] b { color:
 body:not(.temno) .cas-bloki:has(> p) { background: rgba(255,255,255,.6); }
 .urnik .urnik-celica, .urnik .urnik-ura-oznaka { border: 0; border-top: 1px solid var(--rob); border-radius: 0; } .urnik .urnik-celica + .urnik-celica { border-left: 1px solid var(--rob); } .urnik .urnik-celica:hover { background: color-mix(in srgb, var(--modra) 8%, transparent); }
 @media (max-width: 768px) { .postavitev-list > section:last-of-type { padding-bottom: 96px !important; } }
+@media (max-width: 1240px) { .glava-iskanje { min-width: 0; width: 40px; padding: 0; justify-content: center; } .glava-iskanje span { display: none; } }
+@media (max-width: 768px) { .glava-iskanje { width: 44px; height: 44px; margin: 0; background: none !important; } .danes-list > section:last-child { padding-bottom: 96px; } }

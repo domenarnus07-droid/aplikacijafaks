@@ -1,6 +1,6 @@
 // © 2026 Domen Arnuš. Vse pravice pridržane.
 // Iskanje (Ctrl K): strani, zapiski, naloge, izpiti in hitra dejanja. Vse gre tudi s puščicami in Enter.
-import { useState, useEffect, useRef, useMemo } from 'react'
+import { useState, useEffect, useLayoutEffect, useRef, useMemo } from 'react'
 import { pridobiZapiske, pridobiNaloge, ustvariZapisek, ustvariNalogo } from '../api.js'
 import { prikaziObvestilo } from '../toast.js'
 
@@ -19,10 +19,21 @@ export default function GlobalnoIskanje({ strani, predmeti, temno, setTemno, onZ
   const [zapiski, setZapiski] = useState(() => beri('studyos-local-zapiski'))
   const [naloge, setNaloge] = useState(() => beri('studyos-local-naloge'))
   const [izbran, setIzbran] = useState(0)
-  const telo = useRef(null)
+  const telo = useRef(null), okno = useRef(null)
   const q = iskanje.trim()
 
   useEffect(() => { Promise.all([pridobiZapiske(), pridobiNaloge()]).then(([z, n]) => { setZapiski(z); setNaloge(n) }).catch(() => {}) }, [])
+  // Okno zraste iz iskalnega polja v glavi
+  useLayoutEffect(() => {
+    const o = document.querySelector('.glava-iskanje')?.getBoundingClientRect(), el = okno.current
+    if (!o?.width || !el || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const c = el.getBoundingClientRect()
+    const dx = o.left + o.width / 2 - c.left - c.width / 2
+    el.animate([
+      { transform: `translate(${dx}px, ${o.top - c.top}px) scale(${o.width / c.width})`, clipPath: `inset(0 0 ${Math.max(0, c.height - o.height * c.width / o.width)}px 0 round 24px)` },
+      { transform: 'none', clipPath: 'inset(0 0 0 0 round 18px)' },
+    ], { duration: 380, easing: 'cubic-bezier(.32,.72,0,1)' })
+  }, [])
   useEffect(() => setIzbran(0), [q])
 
   async function nov(tip, besedilo) {
@@ -78,7 +89,7 @@ export default function GlobalnoIskanje({ strani, predmeti, temno, setTemno, onZ
   let n = -1
   return (
     <div className="iskalnik-ozadje" onMouseDown={e => e.target === e.currentTarget && onZapri()}>
-      <div className="iskalnik" role="dialog" aria-label="Iskanje" onKeyDown={tipka}>
+      <div className="iskalnik" ref={okno} role="dialog" aria-label="Iskanje" onKeyDown={tipka}>
         <label className="iskalnik-vrh">
           <i className="ti ti-search" />
           <input autoFocus value={iskanje} onChange={e => setIskanje(e.target.value)} placeholder="Kaj iščeš?" aria-label="Išči" spellCheck="false" />
