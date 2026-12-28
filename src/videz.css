@@ -722,3 +722,4 @@ body:not(.temno) .cas-bloki:has(> p) { background: rgba(255,255,255,.6); }
 
 .urnik-dogodek.nizek > span { white-space: nowrap; }
 @media (min-width: 1181px) { .ocene .postavitev-pas { margin-top: -58px; padding-left: 380px; } }
+@media (min-width: 861px) { .zapiski-desno .urednik-orodna-vrstica { flex-wrap: wrap; height: auto; row-gap: 4px; } .zapiski-desno .urednik-naslov-vhod { flex: 1 1 calc(100% - 520px); min-width: 180px; } }

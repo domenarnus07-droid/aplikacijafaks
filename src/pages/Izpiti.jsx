@@ -43,21 +43,10 @@ function OcenaModal({ izpit, predmeti, onZapri, onShrani }) {
 
   function shrani() {
     if (!ocena) return
-    // Dodaj v studyos-ocene localStorage
     try {
-      const ocene = JSON.parse(localStorage.getItem('studyos-ocene') || '[]')
-      const novaOcena = {
-        id: Date.now().toString(36),
-        predmet: izpit.predmet || '',
-        predmetIme: pred?.ime || izpit.naziv,
-        ocena: parseFloat(ocena),
-        naziv: izpit.naziv,
-        datum: new Date().toISOString().slice(0, 10),
-        tip: 'izpit',
-      }
-      ocene.push(novaOcena)
-      localStorage.setItem('studyos-ocene', JSON.stringify(ocene))
-    } catch {}
+      const shranjene = JSON.parse(localStorage.getItem('studyos-ocene') || '{}'), ocene = Array.isArray(shranjene) ? {} : shranjene
+      if (pred) localStorage.setItem('studyos-ocene', JSON.stringify({ ...ocene, [pred.id]: [...(ocene[pred.id] || []), { ime: izpit.naziv, vrednost: parseFloat(ocena), datum: new Date().toISOString() }] }))
+    } catch { /* poln pomnilnik */ }
     onShrani(izpit._id, parseFloat(ocena))
     prikaziObvestilo(`Ocena ${ocena} shranjena`, 'uspeh')
     onZapri()
