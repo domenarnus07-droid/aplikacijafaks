@@ -10,6 +10,9 @@ import naloge   from './routes/naloge.js'
 import urnik    from './routes/urnik.js'
 import auth     from './routes/auth.js'
 import User     from './models/User.js'
+import Zapisek  from './models/Zapisek.js'
+import Naloga   from './models/Naloga.js'
+import UrniskiDogodek from './models/UrniskiDogodek.js'
 import { pripraviSkrivnost } from './middleware/auth.js'
 
 dotenv.config()
@@ -68,6 +71,9 @@ app.listen(PORT, () => {
 async function zazeniBazo() {
   if (!(await connectDB())) return setTimeout(zazeniBazo, 15000)
   await pripraviSkrivnost()
+  // Zapisi iz časa pred ločenimi računi dobijo lastnika, če je naveden njegov račun
+  const stari = process.env.LASTNIK_STARIH && await User.findOne({ username: process.env.LASTNIK_STARIH.toLowerCase().trim() })
+  if (stari) for (const M of [Zapisek, Naloga, UrniskiDogodek]) await M.updateMany({ lastnik: null }, { lastnik: String(stari._id) })
   // Skrbnik nastane samo z geslom iz nastavitve ADMIN_GESLO, geslo ni nikoli v kodi
   const geslo = process.env.ADMIN_GESLO
   if (!geslo) return

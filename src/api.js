@@ -64,7 +64,8 @@ const SKUPNO = new Set(['studyos-jwt', 'studyos-username', 'studyos-vloga', 'stu
 export function zamenjajUporabnika(novi) {
   const stari = localStorage.getItem('studyos-lastnik')
   if (stari === novi) return false
-  if (!stari) { localStorage.setItem('studyos-lastnik', novi); return false }
+  // kar je nastalo brez prijave, se prenese v račun
+  if (!stari || (stari === 'Gost' && localStorage.getItem(`racun:${novi}`) === null)) { localStorage.setItem('studyos-lastnik', novi); return false }
   const kljuci = Object.keys(localStorage).filter(k => k.startsWith('studyos-') && !SKUPNO.has(k))
   try {
     localStorage.setItem(`racun:${stari}`, JSON.stringify(Object.fromEntries(kljuci.map(k => [k, localStorage.getItem(k)]))))
