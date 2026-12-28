@@ -11,7 +11,6 @@ import TipkovneBliznjice from './components/TipkovneBliznjice.jsx'
 import HitroZajemanje   from './components/HitroZajemanje.jsx'
 import TedeniskiPregled from './components/TedeniskiPregled.jsx'
 import GlobalniAI      from './components/GlobalniAI.jsx'
-import Predmeti3D      from './components/Predmeti3D.jsx'
 import PwaUpdate       from './components/PwaUpdate.jsx'
 import { odkleniDosezek, DOSEZKI } from './dosezki.js'
 import { preveriPovezavo, zamenjajUporabnika } from './api.js'
@@ -427,7 +426,6 @@ export default function App() {
           />
 
           <main className="glavna-vsebina brez-odmika">
-            <Predmeti3D stran={stran} />
             <div key={stran === 'zapiski' || stran === 'danes' ? stran : `${stran}-${sveze}`} className="stran-animacija" style={{ '--smer': vstop.current.smer }} data-tiho={vstop.current.sveze !== sveze || undefined}>
               <Suspense fallback={<div className="stran-nalaga"><div className="nalagalnik" /></div>}><Komponenta /></Suspense>
             </div>
