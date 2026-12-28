@@ -238,6 +238,13 @@ export default function App() {
     }
   }, [])
 
+  // Gumb Nazaj v brskalniku in ročno vpisan naslov
+  useEffect(() => {
+    const h = () => { const p = location.hash.slice(2).split('?')[0]; if (STRANI[p]) setStran(p) }
+    window.addEventListener('hashchange', h)
+    return () => window.removeEventListener('hashchange', h)
+  }, [])
+
   // ── Deep link: sync hash on navigation ─────────────────────────────────────
   useEffect(() => {
     if (stran) window.location.hash = `#/${stran}`

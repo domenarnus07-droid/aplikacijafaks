@@ -120,6 +120,10 @@ export default function Danes() {
       if (starost(z) < 7 || seznam.length >= 4) break
       dodaj(z.predmet || z._id, { naslov: imeP(z.predmet)?.ime || z.naslov, razlog: `Zapisek že ${dni(starost(z))} miruje`, predmet: z.predmet, zapisek: z, min: 25 })
     }
+    for (const p of predmeti) {
+      if (seznam.length >= 4) break
+      dodaj(p.id, { naslov: p.ime, razlog: 'Predlog za 25 minut fokusa', predmet: p.id, zapisek: najstarejsi(p.id), min: 25 })
+    }
     return seznam.slice(0, 4)
   }, [izpiti, zapiski, urnik, ure, danIdx, predmeti, Math.floor(zdaj)])
 
@@ -145,6 +149,12 @@ export default function Danes() {
     preklopiOpravljenost(r.id, novo)
   }
 
+  const koraki = [
+    { stran: 'urnik', ikona: 'ti-calendar-week', ime: 'Vnesi urnik', zakaj: 'Ure se narišejo na časovnico zgoraj.', je: urnik.length > 0 },
+    { stran: 'izpiti', ikona: 'ti-calendar-event', ime: 'Vpiši prvi izpit', zakaj: 'Danes ti potem pove, kaj se učiti.', je: izpiti.length > 0 },
+    { stran: 'zapiski', ikona: 'ti-notebook', ime: 'Napiši prvi zapisek', zakaj: 'Shrani se v tvoj račun.', je: zapiski.length > 0 },
+    { stran: 'ocene', ikona: 'ti-star', ime: 'Dodaj oceno', zakaj: 'Povprečje se izračuna samo.', je: Object.values(beri('studyos-ocene', {})).some(o => o?.length) },
+  ]
   const odprti = roki.filter(r => !r.opravljeno)
   const zamujeni = odprti.filter(r => r.n < 0).length, danesRok = odprti.filter(r => r.n === 0).length
   const trenutna = ure.find(u => zdaj >= u.ura && zdaj < u.ura + u.trajanje), sledi = ure.find(u => u.ura > zdaj)
@@ -168,9 +178,15 @@ danesRok ? `Danes ${danesRok % 100 === 1 ? 'poteče 1 rok' : danesRok % 100 === 
 
       <div className="danes-list danes-sirina">
         <section aria-label="Roki">
-          <h2>Roki<button onClick={() => setStran('naloge')}>Vse naloge</button></h2>
+          <h2>{!roki.length && !koraki.every(k => k.je) ? 'Prvi koraki' : 'Roki'}<button onClick={() => setStran('naloge')}>Vse naloge</button></h2>
           <div className="danes-roki">
-            {!roki.length && <div className="danes-prazno"><p>V naslednjih 14 dneh ni rokov.</p><p>Nalogo dodaš spodaj, izpit na strani Izpiti.</p></div>}
+            {!roki.length && (koraki.every(k => k.je)
+              ? <div className="danes-prazno"><p>V naslednjih 14 dneh ni rokov.</p></div>
+              : koraki.map(k => (
+                <button key={k.stran} className={`danes-korak ${k.je ? 'je' : ''}`} onClick={() => setStran(k.stran)}>
+                  <i className={`ti ${k.je ? 'ti-circle-check' : k.ikona}`} /><span><b>{k.ime}</b><small>{k.zakaj}</small></span><i className="ti ti-chevron-right" />
+                </button>
+              )))}
             {roki.map(r => {
               const p = imeP(r.predmet)
               return (
@@ -194,12 +210,6 @@ danesRok ? `Danes ${danesRok % 100 === 1 ? 'poteče 1 rok' : danesRok % 100 === 
 
         <section aria-label="Kaj se učiti">
           <h2>Kaj se učiti</h2>
-          {!predlogi.length && (
-            <div className="danes-prazno">
-              <p>Vpiši izpit ali dodaj zapisek, pa bo tukaj predlog, česa se lotiti.</p>
-              <button className="gumb gumb-sekundarni" onClick={() => setStran('izpiti')}>Vpiši izpit</button>
-            </div>
-          )}
           {predlogi.map((p, i) => {
             const pr = imeP(p.predmet), b = pr?.barva || 'var(--modra)'
             return (
