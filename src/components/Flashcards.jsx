@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
+import Karta3D from './Karta3D.jsx'
 
 // Pretvori markdown v čisto berljivo besedilo
 function ocistiMd(txt) {
@@ -51,6 +52,8 @@ function karticaJeDolgovana(sr) {
 
 export default function Flashcards({ naslov, vsebina, noteId, onZapri }) {
   const kartice = parseKartice(vsebina)
+  const karta = useRef(null)
+  const [met, setMet]         = useState(0)
   const [idx, setIdx]         = useState(0)
   const [obrnjena, setObrnjena] = useState(false)
   const [srData, setSrData]   = useState(() => beriSR(noteId))
@@ -68,7 +71,7 @@ export default function Flashcards({ naslov, vsebina, noteId, onZapri }) {
     <div className="fc-ozadje" onMouseDown={e => e.target === e.currentTarget && onZapri()}>
       <div className="fc-modal">
         <div className="fc-glava">
-          <h2 style={{ fontSize: '1.1rem', fontWeight: 700 }}>Flashcards — {naslov}</h2>
+          <h2 style={{ fontSize: '1.1rem', fontWeight: 700 }}>{naslov}</h2>
           <button className="gumb-ikona" onClick={onZapri}><i className="ti ti-x" /></button>
         </div>
         <div className="fc-prazno">
@@ -86,15 +89,17 @@ export default function Flashcards({ naslov, vsebina, noteId, onZapri }) {
   function naslednja() {
     setObrnjena(false)
     setPrikazano(s => new Set([...s, idx]))
-    setTimeout(() => setIdx(i => (i + 1) % aktivneKartice.length), 50)
+    setMet(m => m + 1)
+    setIdx(i => (i + 1) % aktivneKartice.length)
   }
   function prejsnja() {
     setObrnjena(false)
-    setTimeout(() => setIdx(i => (i - 1 + aktivneKartice.length) % aktivneKartice.length), 50)
+    setMet(m => m + 1)
+    setIdx(i => (i - 1 + aktivneKartice.length) % aktivneKartice.length)
   }
   function premesaj() {
     const n = Math.floor(Math.random() * aktivneKartice.length)
-    setIdx(n); setObrnjena(false)
+    setMet(m => m + 1); setIdx(n); setObrnjena(false)
   }
 
   // Spaced repetition: "Znam"
@@ -114,7 +119,10 @@ export default function Flashcards({ naslov, vsebina, noteId, onZapri }) {
     }
     setSrData(novo)
     hraniSR(noteId, novo)
-    naslednja()
+    if (rezim !== 'danes') return naslednja()
+    // Ocenjena kartica izgine s seznama za danes, zato je naslednja na istem mestu
+    setObrnjena(false); setMet(m => m + 1)
+    setIdx(i => i >= aktivneKartice.length - 1 ? 0 : i)
   }
 
   // Spaced repetition: "Ne znam"
@@ -132,7 +140,10 @@ export default function Flashcards({ naslov, vsebina, noteId, onZapri }) {
     }
     setSrData(novo)
     hraniSR(noteId, novo)
-    naslednja()
+    if (rezim !== 'danes') return naslednja()
+    // Ocenjena kartica izgine s seznama za danes, zato je naslednja na istem mestu
+    setObrnjena(false); setMet(m => m + 1)
+    setIdx(i => i >= aktivneKartice.length - 1 ? 0 : i)
   }
 
   function ponastaviSR() {
@@ -149,12 +160,12 @@ export default function Flashcards({ naslov, vsebina, noteId, onZapri }) {
       <div className="fc-ozadje" onMouseDown={e => e.target === e.currentTarget && onZapri()}>
         <div className="fc-modal">
           <div className="fc-glava">
-            <h2 style={{ fontSize: '1.1rem', fontWeight: 700 }}>📚 {naslov}</h2>
+            <h2 style={{ fontSize: '1.1rem', fontWeight: 700 }}>{naslov}</h2>
             <button className="gumb-ikona" onClick={onZapri}><i className="ti ti-x" /></button>
           </div>
           <div className="fc-prazno" style={{ color: 'var(--zelena)' }}>
             <i className="ti ti-circle-check" />
-            <p style={{ color: 'var(--zelena)', fontWeight: 700 }}>🎉 Vse kartice za danes opravljene!</p>
+            <p style={{ color: 'var(--zelena)', fontWeight: 700 }}>Vse kartice za danes opravljene!</p>
             <p style={{ fontSize: '0.8rem', color: 'var(--besedilo3)' }}>Naslednje kartice bodo jutri.</p>
             <button className="gumb gumb-sekundarni" style={{ marginTop: 12 }} onClick={() => setRezim('vse')}>
               Pokaži vse kartice
@@ -170,7 +181,7 @@ export default function Flashcards({ naslov, vsebina, noteId, onZapri }) {
       <div className="fc-modal">
         {/* Glava */}
         <div className="fc-glava">
-          <h2 style={{ fontSize: '1.1rem', fontWeight: 700 }}>📚 {naslov}</h2>
+          <h2 style={{ fontSize: '1.1rem', fontWeight: 700 }}>{naslov}</h2>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             {/* Danes/Vse preklop */}
             <button
@@ -184,7 +195,7 @@ export default function Flashcards({ naslov, vsebina, noteId, onZapri }) {
                   {daneske.length}
                 </span>
               )}
-              {rezim === 'danes' ? '📅 Danes' : '📅 Vse'}
+              {rezim === 'danes' ? 'Danes' : 'Vse'}
             </button>
             <span className="fc-napredek">{idx + 1} / {aktivneKartice.length}</span>
             <button className="gumb-ikona" style={{ width: 28, height: 28 }} onClick={ponastaviSR} title="Ponastavi napredek">
@@ -199,7 +210,7 @@ export default function Flashcards({ naslov, vsebina, noteId, onZapri }) {
           <div style={{ fontSize: '0.68rem', color: 'var(--besedilo3)', textAlign: 'center', padding: '2px 0' }}>
             {sr.repetitions > 0
               ? `✓ Znano ${sr.repetitions}×${dneDo !== null ? ` · nasled. ponovitev čez ${dneDo} ${dneDo === 1 ? 'dan' : 'dni'}` : ''}`
-              : '🆕 Nova kartica'}
+              : 'Nova kartica'}
           </div>
         )}
 
@@ -210,19 +221,12 @@ export default function Flashcards({ naslov, vsebina, noteId, onZapri }) {
 
         {/* Flip kartica */}
         {kartica && (
-          <div className="fc-kartica-okvir" onClick={() => setObrnjena(o => !o)}>
-            <div className={`fc-kartica-notranjost ${obrnjena ? 'obrnjena' : ''}`}>
-              <div className="fc-stran fc-spredaj">
-                <div style={{ fontSize: '0.68rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.07em', color: 'var(--besedilo3)', marginBottom: 12 }}>VPRAŠANJE</div>
-                <div className="fc-vprasanje">{kartica.v}</div>
-                <div className="fc-namig"><i className="ti ti-hand-click" /> Klikni za odgovor</div>
-              </div>
-              <div className="fc-stran fc-zadaj">
-                <div style={{ fontSize: '0.68rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.07em', color: 'var(--modra)', marginBottom: 12 }}>ODGOVOR</div>
-                <div className="fc-odgovor">{ocistiMd(kartica.o)}</div>
-              </div>
-            </div>
-          </div>
+          <Karta3D
+            ref={karta} kljuc={`${realIdx}-${met}`} obrnjeno={obrnjena} onObrni={() => setObrnjena(o => !o)} zadnja={aktivneKartice.length < 2}
+            onVrzi={smer => smer > 0 ? znam() : neznam()}
+            spredaj={<>{kartica.v}<small>Klikni za odgovor</small></>}
+            zadaj={ocistiMd(kartica.o)}
+          />
         )}
 
         {/* Spaced repetition gumbi (vidni ko je kartica obrnjena) */}
@@ -231,16 +235,16 @@ export default function Flashcards({ naslov, vsebina, noteId, onZapri }) {
             <button
               className="gumb fc-sr-neznam"
               style={{ flex: 1, justifyContent: 'center', padding: '10px' }}
-              onClick={neznam}
+              onClick={() => karta.current.vrzi(-1)}
             >
               <i className="ti ti-x" /> Ne znam
             </button>
             <button
               className="gumb fc-sr-znam"
               style={{ flex: 1, justifyContent: 'center', padding: '10px' }}
-              onClick={znam}
+              onClick={() => karta.current.vrzi(1)}
             >
-              <i className="ti ti-check" /> Znam ✓
+              <i className="ti ti-check" /> Znam
             </button>
           </div>
         )}

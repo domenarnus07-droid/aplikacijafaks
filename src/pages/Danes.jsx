@@ -5,7 +5,7 @@ import { useApp } from '../App.jsx'
 import { pridobiUrnik, pridobiNaloge, pridobiZapiske, ustvariNalogo, preklopiOpravljenost } from '../api.js'
 import { karticeZaDanes } from '../spacedRepetition.js'
 import { barvaUre } from '../barve.js'
-import { narisiKljukico } from '../animacije.jsx'
+import { narisiKljukico, dopolniDan } from '../animacije.jsx'
 import Ikona from '../components/Ikona.jsx'
 
 const DAN = 86400000
@@ -147,6 +147,7 @@ export default function Danes() {
     const novo = !r.opravljeno
     preklopiOpravljenost(r.id, novo)
     if (novo) await narisiKljukico(gumb, gumb.closest('.danes-rok').querySelector('.danes-naziv'))
+    if (novo) dopolniDan(naloge, r.id)
     setRavnokar(s => new Set(s).add(r.id))
     setNaloge(ns => ns.map(n => n._id === r.id ? { ...n, opravljeno: novo } : n))
   }

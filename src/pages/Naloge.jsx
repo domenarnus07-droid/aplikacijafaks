@@ -1,4 +1,5 @@
-import { narisiKljukico, useZdrs } from '../animacije.jsx'
+import { narisiKljukico, useZdrs, dopolniDan } from '../animacije.jsx'
+import { prijemi, prijemiVrsto } from '../prijem.js'
 import Ikona from '../components/Ikona.jsx'
 import React, { useState, useEffect, useRef } from 'react'
 import {
@@ -282,8 +283,6 @@ function UrejanjeModal({ naloga, onZapri, onShrani, predmeti = [] }) {
 
 // ── Kanban pogled ─────────────────────────────────────────────────────────────
 function KanbanPogled({ naloge, predmeti, onPremakni, onUredi, onIzbrisi }) {
-  const [vleceni, setVleceni] = useState(null)
-  const [nadKolono, setNadKolono] = useState(null)
 
   const kolone = [
     { id: 'caka',        naslov: 'Čaka',       barva: 'var(--besedilo3)', filter: n => !n.opravljeno && !n.vTeku },
@@ -291,15 +290,25 @@ function KanbanPogled({ naloge, predmeti, onPremakni, onUredi, onIzbrisi }) {
     { id: 'opravljeno',  naslov: 'Opravljeno',  barva: 'var(--zelena)',    filter: n => !!n.opravljeno },
   ]
 
-  function onDrop(kolId) {
-    if (!vleceni) return
-    onPremakni(vleceni, kolId)
-    setNadKolono(null)
-    setVleceni(null)
+  const okvir = useRef(null)
+  function prime(e) {
+    const stolpci = [...okvir.current.querySelectorAll('.kanban-stolpec')]
+    let cilj = null
+    prijemi(e, {
+      vrsta: '.kanban-karta', okvir: okvir.current, nagib: 2.6,
+      premik(el, _, { x }) {
+        cilj = stolpci.find(s => { const r = s.getBoundingClientRect(); return x >= r.left - 8 && x <= r.right + 8 }) || cilj
+        stolpci.forEach(s => s.classList.toggle('nad-kolono', s === cilj && !s.contains(el)))
+      },
+      spust(el, ok) {
+        stolpci.forEach(s => s.classList.remove('nad-kolono'))
+        if (ok && cilj && !cilj.contains(el)) onPremakni(el.dataset.id, cilj.dataset.kolona)
+      },
+    })
   }
 
   return (
-    <div className="kanban-okvir">
+    <div className="kanban-okvir" ref={okvir} onPointerDown={prime}>
       {kolone.map(k => {
         const kNaloge = naloge.filter(k.filter).sort((a, b) => {
           if (a.pripeto !== b.pripeto) return a.pripeto ? -1 : 1
@@ -308,10 +317,8 @@ function KanbanPogled({ naloge, predmeti, onPremakni, onUredi, onIzbrisi }) {
         return (
           <div
             key={k.id}
-            className={`kanban-stolpec ${nadKolono === k.id ? 'nad-kolono' : ''}`}
-            onDragOver={e => { e.preventDefault(); setNadKolono(k.id) }}
-            onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget)) setNadKolono(null) }}
-            onDrop={e => { e.preventDefault(); onDrop(k.id) }}
+            className="kanban-stolpec"
+            data-kolona={k.id}
           >
             <div className="kanban-glava" style={{ borderBottomColor: k.barva }}>
               <span style={{ fontWeight: 700, fontSize: '0.875rem' }}>{k.naslov}</span>
@@ -324,10 +331,8 @@ function KanbanPogled({ naloge, predmeti, onPremakni, onUredi, onIzbrisi }) {
                 return (
                   <div
                     key={n._id}
-                    className={`kanban-karta ${vleceni === n._id ? 'vleci' : ''}`}
-                    draggable
-                    onDragStart={e => { setVleceni(n._id); e.dataTransfer.effectAllowed = 'move' }}
-                    onDragEnd={() => setVleceni(null)}
+                    data-id={n._id}
+                    className="kanban-karta"
                   >
                     <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
                       <span className={`prioriteta-pika prioriteta-${n.prioriteta}`} style={{ marginTop: 5, flexShrink: 0 }} />
@@ -563,8 +568,6 @@ export default function Naloge() {
   const [urejam,       setUrejam]       = useState(null)
   const [pogled,       setPogled]       = useState('seznam')  // 'seznam' | 'kanban' | 'koledar' | 'eisenhower'
   const [kolDanNaloge, setKolDanNaloge] = useState(null)
-  const [vleceni,      setVleceni]      = useState(null)
-  const [nadElementom, setNadElementom] = useState(null)
   const [rucniRed,     setRucniRed]     = useState(false)
   const [izbrani,      setIzbrani]      = useState(new Set())
   const [bulkRezim,    setBulkRezim]    = useState(false)
@@ -667,6 +670,7 @@ export default function Naloge() {
         const seznam = prej.map(n => n._id === pos._id ? pos : n)
         return ponovljena ? [ponovljena, ...seznam] : seznam
       })
+      if (!naloga.opravljeno) dopolniDan(naloge, naloga._id)
       setNalogeBadge(b => Math.max(0, b + (naloga.opravljeno ? 1 : -1) + (ponovljena ? 1 : 0)))
     }
   }
@@ -687,12 +691,12 @@ export default function Naloge() {
     if (kolona === 'caka')       podatki = { vTeku: false, opravljeno: false }
     if (kolona === 'vteku')      podatki = { vTeku: true,  opravljeno: false }
     if (kolona === 'opravljeno') podatki = { opravljeno: true, vTeku: false }
+    const seznam = naloge.map(n => n._id === id ? { ...n, ...podatki } : n)
+    setNaloge(seznam)
+    posodobiZnacko(seznam)
+    if (podatki.opravljeno) dopolniDan(seznam, id)
     const pos = await posodobiNalogo(id, podatki)
-    if (pos) {
-      const seznam = naloge.map(n => n._id === id ? pos : n)
-      setNaloge(seznam)
-      posodobiZnacko(seznam)
-    }
+    if (pos) setNaloge(ns => ns.map(n => n._id === id ? pos : n))
   }
 
   async function shrani(podatki) {
@@ -768,29 +772,11 @@ export default function Naloge() {
   }
 
   // Drag & Drop
-  function onDragStart(e, id) {
-    setVleceni(id); e.dataTransfer.effectAllowed = 'move'
-    e.dataTransfer.setData('text/plain', id)
-  }
-  function onDragOver(e, id) {
-    e.preventDefault(); e.dataTransfer.dropEffect = 'move'
-    if (id !== vleceni) setNadElementom(id)
-  }
-  function onDrop(e, ciljId) {
-    e.preventDefault()
-    if (!vleceni || vleceni === ciljId) { setVleceni(null); setNadElementom(null); return }
-    setNaloge(ns => {
-      const seznam = [...ns]
-      const srcIdx = seznam.findIndex(n => n._id === vleceni)
-      const dstIdx = seznam.findIndex(n => n._id === ciljId)
-      const [premaknjeni] = seznam.splice(srcIdx, 1)
-      seznam.splice(dstIdx, 0, premaknjeni)
-      return seznam
-    })
+  // Nov ročni vrstni red: vidne naloge v novem zaporedju, skrite ostanejo za njimi
+  function premesti(red) {
+    setNaloge(ns => [...red.map(id => ns.find(n => n._id === id)).filter(Boolean), ...ns.filter(n => !red.includes(n._id))])
     setRucniRed(true)
-    setVleceni(null); setNadElementom(null)
   }
-  function onDragEnd() { setVleceni(null); setNadElementom(null) }
 
   let filtrirane = naloge
     .filter(n => !izbranDan || pogled !== 'seznam' || n.rok?.slice(0, 10) === izbranDan)
@@ -936,7 +922,7 @@ export default function Naloge() {
               <p>Napiši jo v polje zgoraj in izberi rok, potem se pokaže tudi v traku dni.</p>
             </div>
           ) : (
-            <div className="naloge-seznam" ref={seznamRef}>
+            <div className="naloge-seznam" ref={seznamRef} onPointerDown={e => !bulkRezim && prijemiVrsto(e, '.naloga-element', premesti)}>
               {bulkRezim && (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', background: 'var(--ozadje2)', borderRadius: 8, marginBottom: 6, fontSize: '0.8rem' }}>
                   <input
@@ -959,12 +945,7 @@ export default function Naloge() {
                   {naslovSkupine && <h3 className={`skupina ${naslovSkupine === 'Zamuja' ? 'zamuja' : ''}`}>{naslovSkupine}</h3>}
                   <div
                     data-id={n._id}
-                    className={`naloga-element ${n.opravljeno ? 'opravljena' : ''} ${vleceni === n._id ? 'vleci' : ''} ${nadElementom === n._id ? 'nad-elementom' : ''} ${jeIzbrna ? 'bulk-izbrana' : ''}`}
-                    draggable={!bulkRezim}
-                    onDragStart={e => !bulkRezim && onDragStart(e, n._id)}
-                    onDragOver={e => !bulkRezim && onDragOver(e, n._id)}
-                    onDrop={e => !bulkRezim && onDrop(e, n._id)}
-                    onDragEnd={onDragEnd}
+                    className={`naloga-element ${n.opravljeno ? 'opravljena' : ''} ${jeIzbrna ? 'bulk-izbrana' : ''}`}
                   >
                     {bulkRezim ? (
                       <input

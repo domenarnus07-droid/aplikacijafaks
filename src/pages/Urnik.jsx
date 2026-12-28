@@ -1,5 +1,6 @@
 import Ikona from '../components/Ikona.jsx'
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useLayoutEffect, useRef } from 'react'
+import { mirno } from '../animacije.jsx'
 import { pridobiUrnik, ustvariUrniskiVnos, posodobiUrniskiVnos, izbrisiUrniskiVnos } from '../api.js'
 import { prikaziObvestilo } from '../toast.js'
 import { useApp } from '../App.jsx'
@@ -267,6 +268,8 @@ function SeznmaPogled({ dogodki, predmeti, danesDan, onUredi, onIzbrisi }) {
 }
 
 // ── Glavna stran ──────────────────────────────────────────────────────────────
+const visinaUre = t => `calc(${t * 100}% + ${(t - 1) * 5}px)`
+
 export default function Urnik() {
   const { predmeti } = useApp()
   const [dogodki, setDogodki] = useState([])
@@ -274,6 +277,61 @@ export default function Urnik() {
   const [modal,   setModal]   = useState(null)
   const [pogled,  setPogled]  = useState('mrezica')
   const icsRef = useRef(null)
+  const [nova, setNova] = useState(null)
+  const mreza = useRef(null)
+
+  // Nova ura pade na svoje mesto, sosednje se ob pristanku stresejo
+  useLayoutEffect(() => {
+    if (!nova || mirno()) return
+    const el = mreza.current?.querySelector(`[data-ura="${nova}"]`)
+    if (!el) return
+    el.style.zIndex = 6
+    el.animate([
+      { transform: 'translateY(-46px) rotate(-6deg) scale(1.5)', opacity: 0, boxShadow: '0 60px 60px -20px rgba(10,22,54,.45)', easing: 'cubic-bezier(.5,0,.9,.6)' },
+      { opacity: 1, offset: .25 },
+      { transform: 'none', boxShadow: '0 0 0 0 rgba(10,22,54,0)', offset: .52, easing: 'ease-out' }, { transform: 'translateY(-9px) rotate(.8deg) scale(1.03)', offset: .7, easing: 'ease-in' },
+      { transform: 'none', offset: .86, easing: 'ease-out' }, { transform: 'translateY(-3px)', offset: .93 }, { transform: 'none' },
+    ], { duration: 780 }).finished.finally(() => { el.style.zIndex = '' })
+    const a = el.getBoundingClientRect()
+    for (const o of mreza.current.querySelectorAll('.urnik-dogodek')) {
+      const b = o.getBoundingClientRect(), d = Math.hypot(a.left - b.left, a.top - b.top)
+      if (o !== el && d < 420) o.animate([{ transform: 'none' }, { transform: `translateY(${7 - d / 70}px)` }, { transform: 'none' }], { duration: 260, delay: 400 + d * .25, easing: 'ease-out' })
+    }
+    setNova(null)
+  }, [nova, dogodki])
+
+  // Ročaj spodaj: ura sledi miški, ob spustu skoči na celo uro
+  function raztegni(e, d) {
+    e.stopPropagation(); e.preventDefault()
+    const rocaj = e.currentTarget, el = rocaj.parentNode, napis = el.querySelector('em')
+    const korak = el.parentNode.getBoundingClientRect().height + (parseFloat(getComputedStyle(mreza.current).rowGap) || 0)
+    const h0 = el.offsetHeight, y0 = e.clientY
+    const meja = Math.min(URE.at(-1) + 1, ...dogodki.filter(o => o.dan === d.dan && o.ura > d.ura).map(o => o.ura)) - d.ura
+    let traja = d.trajanje
+    rocaj.setPointerCapture(e.pointerId)
+    el.classList.add('vlece')
+    const ob = p => {
+      let h = h0 + p.clientY - y0
+      const min = h0 - (d.trajanje - 1) * korak, max = h0 + (meja - d.trajanje) * korak
+      if (h > max) h = max + (h - max) * .15; if (h < min) h = min - (min - h) * .15
+      el.style.height = `${h}px`
+      traja = Math.max(1, Math.min(meja, d.trajanje + Math.round((h - h0) / korak)))
+      napis.textContent = `${d.ura}:00 do ${d.ura + traja}:00`
+    }
+    const konec = p => {
+      rocaj.removeEventListener('pointermove', ob); rocaj.removeEventListener('pointerup', konec); rocaj.removeEventListener('pointercancel', konec)
+      if (p.type === 'pointercancel') traja = d.trajanje
+      const h = el.offsetHeight, cilj = h0 + (traja - d.trajanje) * korak
+      napis.textContent = ''
+      if (!mirno()) el.animate([{ height: `${h}px` }, { height: `${cilj}px` }], { duration: 300, easing: 'cubic-bezier(.3,1.5,.5,1)' })
+      el.style.height = visinaUre(traja)
+      el.classList.remove('vlece')
+      if (traja === d.trajanje) return
+      setDogodki(ds => ds.map(o => o._id === d._id ? { ...o, trajanje: traja } : o))
+      posodobiUrniskiVnos(d._id, { trajanje: traja })
+    }
+    rocaj.addEventListener('pointermove', ob); rocaj.addEventListener('pointerup', konec); rocaj.addEventListener('pointercancel', konec)
+  }
 
   useEffect(() => {
     pridobiUrnik().then(setDogodki).finally(() => setNalaga(false))
@@ -317,6 +375,7 @@ export default function Urnik() {
     } else {
       const nov = await ustvariUrniskiVnos(obrazec)
       if (nov) {
+        setNova(nov._id)
         setDogodki(ds => [...ds, nov])
         prikaziObvestilo('Ura dodana v urnik', 'uspeh')
       }
@@ -370,7 +429,7 @@ export default function Urnik() {
         />
       ) : (
         <div className="urnik-ovoj">
-          <div className="urnik-mrezica">
+          <div className="urnik-mrezica" ref={mreza}>
             {/* Glava */}
             <div />
             {DNEVI.map((d, i) => (
@@ -401,9 +460,10 @@ export default function Urnik() {
                       {zacetniDogodek && (
                         <div
                           className="urnik-dogodek"
+                          data-ura={zacetniDogodek._id}
                           style={{
                             background: barvaUre(zacetniDogodek, predmeti),
-                            height: `calc(${zacetniDogodek.trajanje * 100}% + ${(zacetniDogodek.trajanje - 1) * 5}px)`,
+                            height: visinaUre(zacetniDogodek.trajanje),
                           }}
                           onClick={e => { e.stopPropagation(); setModal(zacetniDogodek) }}
                         >
@@ -418,6 +478,8 @@ export default function Urnik() {
                             onClick={e => izbrisi(zacetniDogodek._id, e)}
                             title="Izbriši"
                           >✕</button>
+                          <em />
+                          <i className="urnik-rocaj" title="Povleci za daljšo uro" onPointerDown={e => raztegni(e, zacetniDogodek)} onClick={e => e.stopPropagation()} />
                         </div>
                       )}
                     </div>

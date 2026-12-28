@@ -1,4 +1,4 @@
-import { narisiKljukico } from '../animacije.jsx'
+import { narisiKljukico, Tabla } from '../animacije.jsx'
 import Ikona from '../components/Ikona.jsx'
 import { useState, useEffect, useRef } from 'react'
 import { prikaziObvestilo } from '../toast.js'
@@ -161,7 +161,7 @@ function IzpitKartica({ izpit, predmeti, onPreklopi, onIzbrisi, onVpiziOceno }) 
       {izpit.opravljeno
         ? izpit.ocena ? <span className="izpit-ocena">{izpit.ocena}</span> : <button className="gumb gumb-sekundarni" onClick={() => setOcenaOdprt(true)}>Vpiši oceno</button>
         : <>
-            <span className="izpit-dni" style={{ color: dni >= 0 && dni < 7 ? 'var(--rdeca)' : undefined }}>{kdaj(dni)}</span>
+            <span className="izpit-dni" style={{ color: dni >= 0 && dni < 7 ? 'var(--rdeca)' : undefined }}>{dni > 1 ? <>čez <Tabla v={dni} zamik={260} className={dni < 7 ? 'nujna' : ''} /> {oblika(dni, 'dan', 'dneva', 'dni', 'dni').replace(/^\d+\s*/, '')}</> : kdaj(dni)}</span>
             <button className="gumb gumb-sekundarni" onClick={() => setNacrtOdprt(true)} title="Umetna inteligenca pripravi načrt učenja do izpita"><i className="ti ti-sparkles" /> Načrt</button>
           </>}
       <button className="gumb-ikona rdeca" aria-label="Izbriši izpit" onClick={() => onIzbrisi(izpit._id)}><i className="ti ti-trash" /></button>
@@ -288,6 +288,7 @@ export default function Izpiti() {
   }
 
   const naslednji = izpiti.filter(iz => !iz.opravljeno && steviloDni(iz.datum) >= 0).sort((a, b) => a.datum.localeCompare(b.datum))[0]
+  const doIzpita = naslednji ? steviloDni(naslednji.datum) : 0
   const predNasl = naslednji && predmeti.find(p => p.id === naslednji.predmet)
   const danes = new Date().toISOString().slice(0, 10)
   const filtrirani = izpiti.filter(iz => {
@@ -300,7 +301,10 @@ export default function Izpiti() {
     <Stran
       naslov="Izpiti"
       povzetek={naslednji
-        ? <><b>{naslednji.naziv}</b> {kdaj(steviloDni(naslednji.datum))}{predNasl ? `, ${predNasl.ime}` : ''}{naslednji.lokacija ? `, ${naslednji.lokacija}` : ''}.</>
+        ? <span className="izpit-odstevanje">
+            <Tabla className={`velika ${doIzpita < 7 ? 'nujna' : ''}`} v={String(doIzpita).padStart(2, '0')} zamik={120} />
+            <span>{doIzpita ? <>{oblika(doIzpita, 'dan', 'dneva', 'dni', 'dni').replace(/^\d+\s*/, '')} do izpita</> : 'danes je izpit'}<b>{naslednji.naziv}{predNasl ? `, ${predNasl.ime}` : ''}{naslednji.lokacija ? `, ${naslednji.lokacija}` : ''}</b></span>
+          </span>
         : 'Vpiši prvi izpit in začne se odštevanje.'}
       className="izpiti"
       stolpci="dva"

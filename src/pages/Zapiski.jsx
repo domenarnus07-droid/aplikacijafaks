@@ -4,6 +4,7 @@ import {
   pridobiZapiske, ustvariZapisek, posodobiZapisek, izbrisiZapisek, povzemiZapisek, aiRazgovor, generirajFlashcards
 } from '../api.js'
 import { prikaziObvestilo } from '../toast.js'
+import { razpri } from '../animacije.jsx'
 import { useApp } from '../App.jsx'
 import Flashcards from '../components/Flashcards.jsx'
 import GlasovniVnos from '../components/GlasovniVnos.jsx'
@@ -328,7 +329,14 @@ export default function Zapiski() {
     })
   }
 
-  function izberiZapisek(zapisek) {
+  const desnoRef = useRef(null)
+  const odpriIzVrste = (e, z) => aktivniRef.current?._id !== z._id && razpri(e.currentTarget, desnoRef.current, () => izberiZapisek(z))
+  // Nazaj na seznam: zapisek se zloži v svojo vrstico
+  function zapriZapisek() {
+    const id = aktivniRef.current?._id
+    razpri(null, desnoRef.current, () => { shraniOdprtega(); setAktivni(null) }, () => desnoRef.current?.querySelector(`[data-zapisek="${id}"]`))
+  }
+  function shraniOdprtega() {
     clearTimeout(debounceRef.current)
     const cur = aktivniRef.current
     if (cur && cur._id && cur._spremenjen) {
@@ -338,6 +346,10 @@ export default function Zapiski() {
         pripeto: !!cur.pripeto, tagi: cur.tagi || [],
       })
     }
+  }
+
+  function izberiZapisek(zapisek) {
+    shraniOdprtega()
     setAktivni(zapisek)
     setShranjeno(false)
     setPredogled(false)
@@ -714,7 +726,7 @@ export default function Zapiski() {
                 key={z._id}
                 className={`zapisek-vnos ${aktivni?._id === z._id ? 'aktiven' : ''}`}
                 style={z.barvaOzadja ? { borderLeft: `3px solid ${z.barvaOzadja}` } : {}}
-                onClick={() => preimenujeId !== z._id && izberiZapisek(z)}
+                onClick={e => preimenujeId !== z._id && odpriIzVrste(e, z)}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                   {z.pripeto && <i className="ti ti-pin pin-ikona" />}
@@ -765,11 +777,12 @@ export default function Zapiski() {
       </div>
 
       {/* ── Desni panel ──────────────────────────────────────────── */}
-      <div className="zapiski-desno">
+      <div className="zapiski-desno" ref={desnoRef}>
         {aktivni ? (
           <>
             {/* Orodna vrstica */}
             <div className="urednik-orodna-vrstica">
+              <button className="gumb-ikona" onClick={zapriZapisek} title="Vsi zapiski" aria-label="Nazaj na vse zapiske"><i className="ti ti-chevron-left" /></button>
               <input
                 className="urednik-naslov-vhod"
                 value={aktivni.naslov}
@@ -1176,7 +1189,7 @@ export default function Zapiski() {
               {[...zapiski].sort((a, b) => new Date(b.posodobljen || b.ustvarjen || 0) - new Date(a.posodobljen || a.ustvarjen || 0)).slice(0, 6).map(z => {
                 const p = predmeti.find(p => p.id === z.predmet)
                 return (
-                  <button key={z._id} onClick={() => izberiZapisek(z)}>
+                  <button key={z._id} data-zapisek={z._id} onClick={e => odpriIzVrste(e, z)}>
                     <span style={{ color: p?.barva }}><Ikona e={p?.ikona || '📝'} /></span>
                     <b>{z.naslov || 'Brez naslova'}</b>
                     <small>{[p?.ime, new Date(z.posodobljen || z.ustvarjen || Date.now()).toLocaleDateString('sl-SI', { day: 'numeric', month: 'long' })].filter(Boolean).join(', ')}</small>
