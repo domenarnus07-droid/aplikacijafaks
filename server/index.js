@@ -8,6 +8,8 @@ import { connectDB } from './db.js'
 import zapiski  from './routes/zapiski.js'
 import naloge   from './routes/naloge.js'
 import urnik    from './routes/urnik.js'
+import stanje from './routes/stanje.js'
+import deljeno from './routes/deljeno.js'
 import auth     from './routes/auth.js'
 import User     from './models/User.js'
 import Zapisek  from './models/Zapisek.js'
@@ -40,6 +42,8 @@ app.use('/api/auth',    auth)
 app.use('/api/zapiski', zapiski)
 app.use('/api/naloge',  naloge)
 app.use('/api/urnik',   urnik)
+app.use('/api/stanje',  stanje)
+app.use('/api/deljeno', deljeno)
 
 // ── Statične datoteke (built React app) ──────────────────────────────────────
 if (existsSync(DIST)) {

@@ -10,6 +10,7 @@ const zapisekSchema = new mongoose.Schema(
     barvaOzadja:  { type: String, default: '' },
     pripeto:      { type: Boolean, default: false },
     tagi:         [String],
+    deljenje:     { type: String, index: { unique: true, sparse: true } },
   },
   { timestamps: { createdAt: 'ustvarjen', updatedAt: 'posodobljen' } }
 )

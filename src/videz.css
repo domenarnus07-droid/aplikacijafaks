@@ -109,6 +109,7 @@ body.temno .hitri-gumb { background: var(--modra); }
 .cas-ura { position: absolute; top: 0; transform: translateX(-50%); font: 500 .76rem/1 var(--mono); color: #8FA0BD; }
 .cas-ura:first-child { transform: none; } .cas-ura:nth-last-of-type(1) { transform: translateX(-100%); }
 .cas-bloki { position: absolute; inset: 22px 0 0; border-radius: 10px; background: repeating-linear-gradient(90deg, rgba(255,255,255,.1) 0 1px, transparent 1px calc(100% / var(--ur))) , rgba(255,255,255,.05); }
+.cas-bloki:has(> p) { background: rgba(255,255,255,.05); }
 .cas-bloki p { display: grid; grid-auto-flow: column; gap: .3em; place-content: center; height: 100%; color: #B8C4D9; font-size: .95rem; }
 .cas-bloki p b { color: #fff; font-weight: 600; } .cas-bloki p button { border: 0; background: none; color: #8DB4FF; font-weight: 600; }
 .cas-bloki > button { position: absolute; display: flex; flex-direction: column; justify-content: center; gap: 2px; border: 0; padding: 0 14px 0 17px; background: none; color: #fff; text-align: left; }
@@ -239,3 +240,26 @@ h1 > .ti:first-child, .stran-naslov > .ti:first-child { display: none; }
   .naloga-meta { flex: 1; min-width: 0; padding-left: 33px; white-space: nowrap; }
   .naloga-element .gumb-ikona { width: 27px; margin-left: -5px; }
 }
+
+/* ── Deljenje zapiska ── */
+.deli p { color: var(--besedilo3); font-size: .92rem; line-height: 1.55; }
+.deli p b { color: var(--besedilo1); font-weight: 600; }
+.deli-povezava { display: flex; gap: 8px; margin: 16px 0 6px; }
+.deli-povezava input { flex: 1; min-width: 0; height: 40px; padding: 0 12px; border: 0; border-radius: 8px; background: var(--ozadje2); font: 500 .8rem var(--mono); }
+.deli-dno { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+.deli-dno .gumb-nevarno { margin-right: auto; padding-left: 0; }
+.gumb-ikona.deljen { color: var(--modra); }
+.deljeno { min-height: 100vh; }
+.deljeno header { display: flex; justify-content: space-between; align-items: center; height: 60px; padding: 0 max(20px, calc(50vw - 390px)); background: var(--mornar); color: #fff; }
+.deljeno header a { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.05rem; }
+.deljeno header a span { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: var(--modra); }
+.deljeno header button { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; border: 0; border-radius: 8px; background: rgba(255,255,255,.09); color: #fff; font-size: .86rem; }
+.deljeno article { max-width: 820px; margin: 28px auto 60px; padding: 40px 48px; border-radius: 14px; background: var(--ozadje1); box-shadow: var(--senca); }
+.deljeno article > h1 { font-size: 2.1rem; letter-spacing: -.03em; line-height: 1.15; }
+.deljeno time { display: block; margin: 8px 0 24px; color: var(--besedilo3); font-size: .85rem; }
+.deljeno .md-predogled { padding: 0; height: auto; overflow: visible; background: none; }
+.deljeno .md-checkbox { pointer-events: none; }
+.deljeno-prazno { max-width: 420px; margin: 18vh auto 0; padding: 0 20px; text-align: center; color: var(--besedilo3); }
+.deljeno-prazno h1 { color: var(--besedilo1); margin-bottom: 8px; }
+@media (max-width: 768px) { .deljeno article { margin: 0; border-radius: 0; box-shadow: none; padding: 24px 18px 60px; } .deljeno article > h1 { font-size: 1.6rem; } }
+@media print { .deljeno header { display: none; } .deljeno article { box-shadow: none; padding: 0; margin: 0; } }

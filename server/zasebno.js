@@ -4,8 +4,8 @@ import { Router } from 'express'
 import { preveriZeton } from './middleware/auth.js'
 
 // Stari zapisi brez lastnika so nastali pred ločenimi računi, vidi jih samo skrbnik
-const moji = u => u.vloga === 'admin' ? { lastnik: { $in: [u.id, null] } } : { lastnik: u.id }
-const cisto = ({ _id, lastnik, ...ostalo } = {}) => ostalo
+export const moji = u => u.vloga === 'admin' ? { lastnik: { $in: [u.id, null] } } : { lastnik: u.id }
+const cisto = ({ _id, lastnik, deljenje, ...ostalo } = {}) => ostalo
 
 export function zasebnePoti(Model, vrstniRed, niNajden) {
   const r = Router()

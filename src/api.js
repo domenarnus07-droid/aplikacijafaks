@@ -40,7 +40,7 @@ export async function preveriPovezavo() { return backendOk() }
 
 const prijava = () => localStorage.getItem('studyos-jwt') || ''
 
-async function apiKlic(pot, moznosti = {}) {
+export async function apiKlic(pot, moznosti = {}) {
   const zeton = prijava()
   const r = await fetch(`${BASE}${pot}`, {
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${zeton}` },
@@ -88,7 +88,7 @@ export function zamenjajUporabnika(novi) {
 function zbirka(ime, { sporocilo, naKonec } = {}) {
   const K = KLJUCI[ime], IZBRISANI = `${K}-izbrisani`, posiljam = new Set()
   const zamenjaj = (id, f) => shraniLS(K, beriLS(K).map(x => x._id === id ? f(x) : x))
-  const zaStreznik = ({ _id, _lokalno, _neposlano, createdAt, updatedAt, ustvarjen, posodobljen, __v, lastnik, ...p }) => p
+  const zaStreznik = ({ _id, _lokalno, _neposlano, createdAt, updatedAt, ustvarjen, posodobljen, __v, lastnik, deljenje, ...p }) => p
   const zavrnjeno = e => e.status >= 400 && e.status < 500 && e.status !== 401 && e.status !== 429
   let branje = null
 
@@ -180,6 +180,12 @@ export const pridobiZapiske = zapiski.pridobi
 export const ustvariZapisek = zapiski.ustvari
 export const posodobiZapisek = zapiski.posodobi
 export const izbrisiZapisek = zapiski.izbrisi
+// Povezava samo za branje; vrne žeton ali null, ko je deljenje ukinjeno
+export async function deliZapisek(id, vklopi = true) {
+  const { deljenje } = await apiKlic(`/zapiski/${id}/deli`, { method: vklopi ? 'POST' : 'DELETE' })
+  shraniLS(KLJUCI.zapiski, beriLS(KLJUCI.zapiski).map(z => z._id === id ? { ...z, deljenje: deljenje || undefined } : z))
+  return deljenje
+}
 
 const naloge = zbirka('naloge', { sporocilo: 'Ni povezave, prikazujem shranjene naloge' })
 export const pridobiNaloge = naloge.pridobi

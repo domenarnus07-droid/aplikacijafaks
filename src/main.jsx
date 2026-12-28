@@ -1,19 +1,23 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App.jsx'
+import Deljeno from './pages/Deljeno.jsx'
 import './pisave.css'
 import './ikone/ikone.css'
 import './index.css'
 import './videz.css'
 
+// Deljeni zapisek se odpre brez prijave: /z/<povezava>
+const deljen = location.pathname.match(/^\/z\/([\w-]+)\/?$/)?.[1]
+
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
-    <App />
+    {deljen ? <Deljeno zeton={deljen} /> : <App />}
   </React.StrictMode>
 )
 
 // ── Service Worker ────────────────────────────────────────────────────────────
-if ('serviceWorker' in navigator) {
+if ('serviceWorker' in navigator && !deljen) {
   window.addEventListener('load', async () => {
     try {
       // Počisti stare SW registracije (preprečuje belo stran ob prvem zagonu)

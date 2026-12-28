@@ -11,6 +11,7 @@ import GlobalniAI      from './components/GlobalniAI.jsx'
 import PwaUpdate       from './components/PwaUpdate.jsx'
 import { odkleniDosezek, DOSEZKI } from './dosezki.js'
 import { preveriPovezavo, zamenjajUporabnika } from './api.js'
+import { uskladi, zacniSinhro } from './sinhro.js'
 import { nastaviSlogKode } from './knjiznice.js'
 import StudyMusic        from './components/StudyMusic.jsx'
 import HitraSeja         from './components/HitraSeja.jsx'
@@ -149,6 +150,15 @@ export default function App() {
     return () => window.removeEventListener('studyos:prijava-potekla', odjava)
   }, [])
 
+  // Ocene, izpiti, navade in projekti v računu; odprta stran pokaže, kar pride z druge naprave
+  const [sveze, setSveze] = useState(0)
+  useEffect(() => {
+    const h = () => { setPredmeti(beriPredmete()); setSveze(n => n + 1) }
+    window.addEventListener('studyos:sinhro', h)
+    const ustavi = zacniSinhro()
+    return () => { window.removeEventListener('studyos:sinhro', h); ustavi() }
+  }, [])
+
   // Preverjanje povezave z backendom
   useEffect(() => {
     let aktiven = true
@@ -168,6 +178,10 @@ export default function App() {
     document.documentElement.style.setProperty('--modra-akcent', barvaAkcent)
     localStorage.setItem('studyos-barva-akcent', barvaAkcent)
   }, [barvaAkcent])
+
+  // Začetni zaslon počaka na podatke iz računa, a največ dve sekundi in pol
+  const [prvaSinhro] = useState(() => Promise.race([uskladi({ tudiMedPisanjem: true }), new Promise(r => setTimeout(r, 2500))]))
+  const konecSplasha = useCallback(() => prvaSinhro.finally(() => setSplash(false)), [prvaSinhro])
 
   function shraniPredmete(novi) {
     setPredmeti(novi)
@@ -331,13 +345,14 @@ export default function App() {
   const Komponenta = (STRANI[stran] ?? STRANI.danes).komponenta
   const brezOdmika = stran === 'zapiski' || stran === 'danes'
 
-  if (splash) return <SplashScreen onDone={() => setSplash(false)} />
+  if (splash) return <SplashScreen onDone={konecSplasha} />
   if (!prijavljenUporabnik) return (
     <ToastPonudnik>
       <Prijava onPrijava={u => {
         // drug račun na istem računalniku dobi svoje podatke, ne tujih
         if (zamenjajUporabnika(u.username)) { location.reload(); return }
-        setPrijavljenUporabnik(u)
+        // podatki iz računa pridejo, preden se odpre prva stran
+        Promise.race([uskladi({ tudiMedPisanjem: true }), new Promise(r => setTimeout(r, 2500))]).finally(() => setPrijavljenUporabnik(u))
       }} />
     </ToastPonudnik>
   )
@@ -375,7 +390,7 @@ export default function App() {
           />
 
           <main className={`glavna-vsebina ${brezOdmika ? 'brez-odmika' : ''}`}>
-            <div key={stran} className="stran-animacija">
+            <div key={stran === 'zapiski' || stran === 'danes' ? stran : `${stran}-${sveze}`} className="stran-animacija">
               <Suspense fallback={<div className="stran-nalaga"><div className="nalagalnik" /></div>}><Komponenta /></Suspense>
             </div>
           </main>
