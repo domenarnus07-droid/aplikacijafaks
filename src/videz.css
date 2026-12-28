@@ -67,20 +67,17 @@ body.temno { --ozadje0: #0B1220; --ozadje2: #1A2538; --rob: #243149; --senca-lis
 
 /* Plošča Več čez celo širino in meni računa */
 .glava-plosca { position: absolute; left: 0; right: 0; top: 100%; background: var(--pas); border-top: 1px solid rgba(var(--pl),.1); border-radius: 0 0 18px 18px; box-shadow: 0 30px 50px -20px rgba(8,14,26,.55); opacity: 0; visibility: hidden; transform: translateY(-8px); transition: opacity .16s, transform .2s cubic-bezier(.23,1,.32,1), visibility .16s; }
-.glava-plosca.odprta, .glava-racun-meni.odprta { opacity: 1; visibility: visible; transform: none; }
+.glava-plosca.odprta { opacity: 1; visibility: visible; transform: none; }
 .glava-stolpci { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 28px; max-width: 1180px; margin: 0 auto; padding: 24px 28px 28px; }
 .glava-plosca h2 { padding: 0 10px; margin-bottom: 8px; font-size: .82rem; font-weight: 500; color: var(--na3); }
-.glava-plosca section > button, .glava-racun-meni > button { display: flex; align-items: center; gap: 11px; width: 100%; padding: 8px 10px; border-radius: 8px; font-size: .93rem; font-weight: 500; text-align: left; }
-.glava-plosca section > button:hover, .glava-racun-meni > button:hover { background: rgba(var(--pl),.08); }
+.glava-plosca section > button { display: flex; align-items: center; gap: 11px; width: 100%; padding: 8px 10px; border-radius: 8px; font-size: .93rem; font-weight: 500; text-align: left; }
+.glava-plosca section > button:hover { background: rgba(var(--pl),.08); }
 .glava-plosca section > .aktiven { background: rgba(var(--pl),.13); }
 .glava-plosca section > button .ti { font-size: 1.15rem; color: var(--pov); }
 .glava-tagi { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 10px; }
 .glava-tagi span { display: inline-flex; border-radius: 7px; background: rgba(var(--pl),.09); font-size: .82rem; }
 .glava-tagi span.aktiven { background: var(--modra); }
 .glava-tagi button { padding: 5px 4px 5px 10px; } .glava-tagi button + button { padding: 5px 8px 5px 2px; font-size: .65rem; opacity: .55; }
-.glava-racun-meni { position: absolute; right: 24px; top: calc(var(--glava) + 6px); width: 250px; padding: 14px 8px 8px; border-radius: 12px; background: #17264A; box-shadow: 0 20px 44px rgba(8,14,26,.45); transform-origin: calc(100% - 20px) 0; opacity: 0; visibility: hidden; transform: scale(.96); transition: opacity .15s, transform .18s cubic-bezier(.23,1,.32,1), visibility .15s; }
-.glava-racun-meni b, .glava-racun-meni p { display: block; padding: 0 10px; overflow: hidden; text-overflow: ellipsis; }
-.glava-racun-meni p { margin: 2px 0 10px; font-size: .78rem; color: var(--na3); }
 .samo-telefon, .spodnji { display: none; }
 body.fokus-nacin .glava, .zapiski-fullscreen .glava { display: none; }
 body.fokus-nacin .zapiski-okvir { height: 100vh; }
@@ -559,3 +556,21 @@ body:not(.temno) .cas-bloki:has(> p) { background: rgba(255,255,255,.6); }
 @media (max-width: 768px) { .postavitev-list > section:last-of-type { padding-bottom: 96px !important; } }
 @media (max-width: 1240px) { .glava-iskanje { min-width: 0; width: 40px; padding: 0; justify-content: center; } .glava-iskanje span { display: none; } }
 @media (max-width: 768px) { .glava-iskanje { width: 44px; height: 44px; margin: 0; background: none !important; } .danes-list > section:last-child { padding-bottom: 96px; } }
+
+/* ── Meni računa: odpre se iz kroga ── */
+.glava-racun-meni { position: absolute; right: 20px; top: calc(var(--glava) - 4px); width: 320px; padding: 20px; border-radius: 20px; background: var(--ozadje1); color: var(--besedilo1); box-shadow: 0 0 0 1px var(--rob), 0 34px 70px -10px rgba(14,30,72,.38); visibility: hidden; clip-path: circle(0 at calc(100% - 25px) -10px); transition: clip-path .34s cubic-bezier(.32,.72,0,1), visibility .34s; }
+.glava-racun-meni.odprta { visibility: visible; clip-path: circle(160% at calc(100% - 25px) -10px); }
+.glava-racun-meni > * { transition: transform .4s cubic-bezier(.23,1,.32,1), opacity .3s; } .glava-racun-meni:not(.odprta) > * { opacity: 0; transform: translateY(-12px); } .glava-racun-meni.odprta > :nth-child(2) { transition-delay: .04s; } .glava-racun-meni.odprta > :nth-child(3) { transition-delay: .08s; } .glava-racun-meni.odprta > :nth-child(n+4) { transition-delay: .12s; }
+.racun-kdo { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; } .racun-kdo > span { display: grid; place-items: center; width: 52px; height: 52px; flex: none; border-radius: 50%; background: linear-gradient(145deg, color-mix(in srgb, var(--modra) 72%, #fff), var(--modra)); color: #fff; font-size: 1.4rem; font-weight: 700; } .racun-kdo div { min-width: 0; } .racun-kdo b { display: block; font-size: 1.12rem; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .racun-kdo small { font-size: .85rem; line-height: 1.35; display: block; color: var(--besedilo3); }
+.racun-tema, .racun-barve { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 48px; padding: 0; font-size: .97rem; font-weight: 500; }
+.dan-noc { position: relative; width: 66px; height: 32px; border-radius: 16px; overflow: hidden; background: linear-gradient(#7DB4F8, #BBD9FD); transition: background .3s; } .dan-noc::before { content: ''; position: absolute; inset: 0; background: linear-gradient(#0C1530, #26386B); opacity: 0; transition: opacity .4s; } .dan-noc[data-noc]::before { opacity: 1; }
+.dan-noc b { position: absolute; left: 4px; top: 4px; width: 24px; height: 24px; border-radius: 50%; background: #FFD257; box-shadow: 0 0 0 5px rgba(255,236,170,.4); transition: transform .5s cubic-bezier(.3,1.35,.5,1), background .3s, box-shadow .3s; } .dan-noc[data-noc] b { transform: translateX(34px); background: radial-gradient(circle at 34% 36%, #C3CEE4 0 3px, transparent 3.5px), radial-gradient(circle at 66% 62%, #C3CEE4 0 4px, transparent 4.5px), #EDF2FC; box-shadow: 0 0 0 5px rgba(200,215,250,.13); }
+.dan-noc i { position: absolute; border-radius: 50%; background: #fff; transition: transform .5s cubic-bezier(.23,1,.32,1), opacity .3s; } .dan-noc i:nth-child(1) { right: 7px; bottom: 5px; width: 22px; height: 8px; border-radius: 5px; } .dan-noc i:nth-child(2) { right: 13px; bottom: 9px; width: 11px; height: 9px; } .dan-noc i:nth-child(3) { left: 12px; top: 8px; width: 2.5px; height: 2.5px; opacity: 0; box-shadow: 9px 11px #fff, 17px 2px #fff, 3px 14px rgba(255,255,255,.6); }
+.dan-noc[data-noc] i:nth-child(-n+2) { transform: translateY(24px); opacity: 0; } .dan-noc[data-noc] i:nth-child(3) { opacity: 1; }
+.racun-barve { border-top: 1px solid var(--rob); } .racun-barve div { display: flex; margin-right: -5px; } .glava .racun-barve button { width: 30px; height: 40px; padding: 0; display: grid; place-items: center; } .racun-barve button::before { content: ''; width: 18px; height: 18px; border-radius: 50%; background: var(--b); transition: transform .22s cubic-bezier(.3,1.6,.5,1), box-shadow .2s; } .racun-barve button:hover::before { transform: scale(1.2); } .racun-barve [aria-pressed=true]::before { box-shadow: 0 0 0 3px var(--ozadje1), 0 0 0 5px var(--b); }
+.racun-vrstica { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 0; border-top: 1px solid var(--rob) !important; font-size: .97rem; font-weight: 500; text-align: left; } .racun-vrstica .ti { font-size: 1.2rem; color: var(--besedilo3); transition: transform .3s cubic-bezier(.23,1,.32,1), color .15s; }
+@media (hover: hover) { .racun-vrstica:hover .ti-settings { transform: rotate(70deg); color: var(--modra); } .racun-vrstica.odjava:hover { color: var(--rdeca); } .racun-vrstica.odjava:hover .ti { transform: translateX(4px); color: var(--rdeca); } .racun-glavni:hover .ti { transform: translateX(4px); } }
+.glava .racun-glavni { display: flex; align-items: center; justify-content: center; gap: 9px; width: 100%; height: 46px; margin-top: 6px; border-radius: 12px; background: var(--modra); color: #fff; font-size: .97rem; font-weight: 600; } .racun-glavni .ti { transition: transform .2s cubic-bezier(.23,1,.32,1); }
+.glava-racun[aria-expanded=true] { box-shadow: 0 0 0 3px color-mix(in srgb, var(--modra) 35%, transparent); } .glava-racun { transition: box-shadow .2s, transform .14s; } .glava-racun:active { transform: scale(.94); }
+@media (max-width: 768px) { .glava-racun-meni { right: 10px; width: min(320px, calc(100vw - 20px)); } }
+@media (prefers-reduced-motion: reduce) { .glava-racun-meni, .glava-racun-meni > *, .dan-noc * { transition: none !important; } }

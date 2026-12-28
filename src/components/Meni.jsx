@@ -1,7 +1,8 @@
 // © 2026 Domen Arnuš. Vse pravice pridržane.
 // Meni v glavi, na telefonu spodnja vrstica. Pod glavo teče črta dneva z današnjimi urami.
 import { useState, useEffect, useLayoutEffect, useRef } from 'react'
-import { barvaUre } from '../barve.js'
+import { useApp } from '../App.jsx'
+import { barvaUre, BARVE_AKCENTA } from '../barve.js'
 import PwaNamestitev from './PwaNamestitev.jsx'
 
 const GLAVNE = ['danes', 'zapiski', 'naloge', 'urnik', 'izpiti', 'ocene']
@@ -68,7 +69,9 @@ export default function Meni({
     if (aktivniTag === tag) setAktivniTag(null)
   }
   const stanje = jeOnline === null ? 'Povezujem' : jeOnline ? 'Povezano, vse se shranjuje v račun' : 'Brez povezave, shranjujem v napravo'
-  const ime = uporabnik?.username || 'Gost'
+  const ime = uporabnik?.username || 'Gost', gost = !uporabnik || uporabnik.vloga === 'gost' || ime === 'Gost'
+  const prikaz = localStorage.getItem('studyos-ime') || ime.split('@')[0]
+  const { barvaAkcent, setBarvaAkcent } = useApp()
   const znacka = k => k === 'naloge' && nalogeBadge > 0 && <span className="znacka">{nalogeBadge}</span>
 
   return (
@@ -149,11 +152,23 @@ export default function Meni({
         </div>
 
         <div className={`glava-racun-meni ${odprto === 'racun' ? 'odprta' : ''}`} inert={odprto === 'racun' ? undefined : ''}>
-          <b title={ime}>{ime}</b>
-          <p>{stanje}</p>
+          <div className="racun-kdo">
+            <span>{ime[0].toUpperCase()}</span>
+            <div><b title={ime}>{prikaz}</b><small>{gost ? 'Podatki so samo na tej napravi' : stanje}</small></div>
+          </div>
+          <button className="racun-tema" role="switch" aria-checked={temno} onClick={() => setTemno(t => !t)}>
+            <span>{temno ? 'Temna tema' : 'Svetla tema'}</span>
+            <span className="dan-noc" data-noc={temno || undefined}><i /><i /><i /><b /></span>
+          </button>
+          <div className="racun-barve">
+            <span>Barva</span>
+            <div>{BARVE_AKCENTA.map(([b, oznaka]) => <button key={b} style={{ '--b': b }} aria-label={oznaka} title={oznaka} aria-pressed={barvaAkcent === b} onClick={() => setBarvaAkcent(b)} />)}</div>
+          </div>
           <PwaNamestitev />
-          <button onClick={() => pojdi('nastavitve')}><i className="ti ti-settings" />Nastavitve</button>
-          <button onClick={onOdjava}><i className="ti ti-logout" />Odjava</button>
+          <button className="racun-vrstica" onClick={() => pojdi('nastavitve')}><i className="ti ti-settings" />Nastavitve</button>
+          {gost
+            ? <button className="racun-glavni" onClick={onOdjava}>Prijava ali nov račun<i className="ti ti-arrow-right" /></button>
+            : <button className="racun-vrstica odjava" onClick={onOdjava}><i className="ti ti-logout" />Odjava</button>}
         </div>
       </header>
 

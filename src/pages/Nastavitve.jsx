@@ -8,6 +8,7 @@ import {
   ustvariZapisek, ustvariNalogo,
 } from '../api.js'
 import Stran from '../components/Stran.jsx'
+import { BARVE_AKCENTA } from '../barve.js'
 
 // ── Smart uvoz (diff) modal ───────────────────────────────────────────────────
 function SmartUvozModal({ podatki, obstojeciZapiski, obstojeceNaloge, onPotrdi, onZapri }) {
@@ -419,16 +420,6 @@ function DnevniOpomnik({ obvestilaDovoljenja }) {
 }
 
 // ── Glavna stran ──────────────────────────────────────────────────────────────
-const BARVE_AKCENTA = [
-  { barva: '#2563EB', ime: 'Modra (privzeto)' },
-  { barva: '#7C3AED', ime: 'Vijolična' },
-  { barva: '#059669', ime: 'Zelena' },
-  { barva: '#DC2626', ime: 'Rdeča' },
-  { barva: '#D97706', ime: 'Oranžna' },
-  { barva: '#DB2777', ime: 'Roza' },
-  { barva: '#0891B2', ime: 'Cianova' },
-]
-
 const RAZDELKI = [
   ['videz', 'ti-palette', 'Videz in ime'],
   ['predmeti', 'ti-books', 'Predmeti'],
@@ -568,7 +559,7 @@ export default function Nastavitve() {
             </div>
             <Vrstica opis="Barva akcenta" podnapis="Barva gumbov, poudarkov in aktivnih elementov">
             <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-              {BARVE_AKCENTA.map(({ barva, ime }) => (
+              {BARVE_AKCENTA.map(([barva, ime]) => (
                 <button
                   key={barva}
                   title={ime}
