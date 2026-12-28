@@ -1,5 +1,6 @@
 // © 2026 Domen Arnuš. Vse pravice pridržane.
 import Ikona from '../components/Ikona.jsx'
+import Povezave from '../components/Povezave.jsx'
 import { useState, useRef } from 'react'
 import { prikaziObvestilo } from '../toast.js'
 import { useApp, PREDMETI_PRIVZETI } from '../App.jsx'
@@ -426,6 +427,7 @@ const RAZDELKI = [
   ['predmeti', 'ti-books', 'Predmeti'],
   ['fokus', 'ti-clock', 'Fokus'],
   ['obvestila', 'ti-bell', 'Obvestila'],
+  ['povezave', 'ti-plug-connected', 'Povezave'],
   ['ai', 'ti-sparkles', 'Umetna inteligenca'],
   ['podatki', 'ti-database-export', 'Podatki'],
 ]
@@ -434,7 +436,7 @@ export default function Nastavitve() {
   const [razdelek, setRazdelek] = useState(() => sessionStorage.getItem('studyos-nast') || 'videz')
   const odpri = k => { setRazdelek(k); sessionStorage.setItem('studyos-nast', k) }
   const uporabnik = localStorage.getItem('studyos-username') || 'Brez prijave, vse ostane na tej napravi.'
-  const { temno, setTemno, predmeti, shraniPredmete, barvaAkcent, setBarvaAkcent } = useApp()
+  const { temno, setTemno, predmeti, shraniPredmete, barvaAkcent, setBarvaAkcent, setStran } = useApp()
 
   const [ime,       setIme]       = useState(() => localStorage.getItem('studyos-ime') || '')
   const [shranjeno, setShranjeno] = useState(false)
@@ -664,6 +666,8 @@ export default function Nastavitve() {
           <DnevniOpomnik obvestilaDovoljenja={obvestilaDovoljenja} />
         
           </>}
+
+          {razdelek === 'povezave' && <><h2>Povezave</h2><Povezave naUrnik={() => setStran('urnik')} /></>}
 
           {razdelek === 'ai' && <>
             <h2>Umetna inteligenca</h2>

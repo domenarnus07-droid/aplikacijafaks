@@ -1,5 +1,6 @@
 // © 2026 Domen Arnuš. Vse pravice pridržane.
 // Današnji dan na enem zaslonu: urnik, roki in kaj se učiti.
+import { ureDneva, dodajDni, iso, uraMin, zapisCasa } from '../teden.js'
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { useApp } from '../App.jsx'
 import { pridobiUrnik, pridobiNaloge, pridobiZapiske, ustvariNalogo, preklopiOpravljenost } from '../api.js'
@@ -18,7 +19,6 @@ const lokalniDatum = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth
 const oblika = (n, ena, dve, tri, vec) => { const o = n % 100; return `${n} ${o === 1 ? ena : o === 2 ? dve : o === 3 || o === 4 ? tri : vec}` }
 const dni = n => oblika(n, 'dan', 'dneva', 'dni', 'dni')
 const kdaj = n => n < 0 ? `zamuja ${dni(-n)}` : n === 0 ? 'danes' : n === 1 ? 'jutri' : `čez ${dni(n)}`
-const uraMin = h => `${Math.floor(h)}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`
 const barvaBesedila = b => `color-mix(in srgb, ${b} 72%, var(--besedilo1))`
 
 // ── Časovnica dneva: ure od leve proti desni in črta za trenutni čas ─────────
@@ -46,15 +46,15 @@ function Casovnica({ ure, naslednja, zdaj, predmeti, odpri }) {
         {Array.from({ length: doUre - od + 1 }, (_, i) => <span key={i} className="cas-ura" style={{ '--d': i / (doUre - od), left: x(od + i), opacity: Math.abs(zdaj - od - i) < 0.35 ? 0 : undefined }}>{od + i}</span>)}
         <div className="cas-bloki">
           {!ure.length && (
-            <p>{naslednja ? <>Danes ni ur. Naslednja je <b>{naslednja.naslov}</b>, {naslednja.kdaj} ob {naslednja.ura}:00.</> : <>Urnik je še prazen. <button onClick={odpri}>Vnesi prvo uro</button></>}</p>
+            <p>{naslednja ? <>Danes ni ur. Naslednja je <b>{naslednja.naslov}</b>, {naslednja.kdaj} ob {uraMin(naslednja.ura)}.</> : <>Urnik je še prazen. <button onClick={odpri}>Vnesi prvo uro</button></>}</p>
           )}
           {ure.map((u, i) => {
             const konec = u.ura + u.trajanje, poteka = zdaj >= u.ura && zdaj < konec
             return (
-              <button key={u._id} data-ura={u._id} className={zdaj >= konec ? 'mimo' : poteka ? 'poteka' : ''} onClick={odpri} title={`${u.naslov}, ${u.ura}:00 do ${konec}:00`}
+              <button key={u._id} data-ura={u._id} className={zdaj >= konec ? 'mimo' : poteka ? 'poteka' : ''} onClick={odpri} title={[u.naslov, u.vrsta, zapisCasa(u), u.prostor, u.izvajalec].filter(Boolean).join(', ')}
                 style={{ '--b': barvaUre(u, predmeti), '--d': (u.ura - od) / (doUre - od), '--do': `${(zdaj - u.ura) / u.trajanje * 100}%`, left: x(u.ura), width: `${u.trajanje / (doUre - od) * 100}%`, top: `${mesto[i] / vrste.length * 100}%`, height: `${100 / vrste.length}%` }}>
                 <b>{u.naslov}</b>
-                <span>{poteka ? `še ${Math.max(1, Math.round((konec - zdaj) * 60))} min` : `${u.ura}:00 do ${konec}:00`}</span>
+                <span>{poteka ? `še ${Math.max(1, Math.round((konec - zdaj) * 60))} min` : `${zapisCasa(u)}${u.prostor ? `, ${u.prostor}` : ''}`}</span>
               </button>
             )
           })}
@@ -93,11 +93,13 @@ export default function Danes() {
   const zdaj = cas.getHours() + cas.getMinutes() / 60
   const imeP = id => predmeti.find(p => p.id === id)
 
-  const ure = useMemo(() => urnik.filter(u => u.dan === danIdx).sort((a, b) => a.ura - b.ura || a.trajanje - b.trajanje), [urnik, danIdx])
+  const ure = useMemo(() => ureDneva(urnik, cas).sort((a, b) => a.ura - b.ura || a.trajanje - b.trajanje), [urnik, iso(cas)])
   const naslednja = useMemo(() => {
-    const [n] = urnik.map(u => ({ ...u, cez: ((u.dan - danIdx + 6) % 7) + 1 })).sort((a, b) => a.cez - b.cez || a.ura - b.ura)
-    return n && { ...n, kdaj: n.cez === 1 ? 'jutri' : `v ${['ponedeljek', 'torek', 'sredo', 'četrtek', 'petek'][n.dan]}` }
-  }, [urnik, danIdx])
+    for (let i = 1; urnik.length && i < 120; i++) {
+      const d = dodajDni(cas, i), [n] = ureDneva(urnik, d).sort((a, b) => a.ura - b.ura)
+      if (n) return { ...n, kdaj: i === 1 ? 'jutri' : i < 7 ? `v ${['ponedeljek', 'torek', 'sredo', 'četrtek', 'petek', 'soboto', 'nedeljo'][n.dan]}` : d.toLocaleDateString('sl-SI', { day: 'numeric', month: 'long' }) }
+    }
+  }, [urnik, iso(cas)])
 
   const roki = useMemo(() => [
     ...naloge.filter(n => n.rok && (!n.opravljeno || ravnokar.has(n._id))).map(n => ({ id: n._id, naziv: n.besedilo, predmet: n.predmet, n: cezDni(n.rok), opravljeno: n.opravljeno, nujno: n.prioriteta === 'visoka' })),
@@ -114,10 +116,10 @@ export default function Danes() {
     }
     const kartic = karticeZaDanes().length
     if (kartic) dodaj('kartice', { naslov: 'Ponovi kartice', razlog: `${oblika(kartic, 'kartica čaka', 'kartici čakata', 'kartice čakajo', 'kartic čaka')} na ponovitev`, ikona: '🃏', kviz: true, min: Math.max(5, Math.min(25, Math.round(kartic / 2))) })
-    const jutri = urnik.filter(u => u.dan === (danIdx + 1) % 7 && u.predmet)
+    const jutri = ureDneva(urnik, dodajDni(cas, 1)).filter(u => u.predmet)
     for (const u of [...ure.filter(u => u.predmet && u.ura > zdaj), ...jutri]) {
       const z = najstarejsi(u.predmet)
-      if (z) dodaj(u.predmet, { naslov: imeP(u.predmet)?.ime || u.naslov, razlog: `${u.dan === danIdx ? 'Danes' : 'Jutri'} ob ${u.ura}:00 imaš uro`, predmet: u.predmet, zapisek: z, min: 15 })
+      if (z) dodaj(u.predmet, { naslov: imeP(u.predmet)?.ime || u.naslov, razlog: `${u.dan === danIdx ? 'Danes' : 'Jutri'} ob ${uraMin(u.ura)} imaš uro`, predmet: u.predmet, zapisek: z, min: 15 })
     }
     for (const z of [...zapiski].sort((a, b) => starost(b) - starost(a))) {
       if (starost(z) < 7 || seznam.length >= 4) break
@@ -164,7 +166,7 @@ export default function Danes() {
   const zamujeni = odprti.filter(r => r.n < 0).length, danesRok = odprti.filter(r => r.n === 0).length
   const trenutna = ure.find(u => zdaj >= u.ura && zdaj < u.ura + u.trajanje), sledi = ure.find(u => u.ura > zdaj)
   const povzetek = [
-    trenutna ? `Zdaj poteka ${trenutna.naslov}.` : sledi ? `${sledi.naslov} se začne ob ${sledi.ura}:00.` : ure.length ? 'Ure za danes so mimo.' : 'Danes ni ur.',
+    trenutna ? `Zdaj poteka ${trenutna.naslov}.` : sledi ? `${sledi.naslov} se začne ob ${uraMin(sledi.ura)}${sledi.prostor ? `, ${sledi.prostor}` : ''}.` : ure.length ? 'Ure za danes so mimo.' : 'Danes ni ur.',
 danesRok ? `Danes ${danesRok % 100 === 1 ? 'poteče 1 rok' : danesRok % 100 === 2 ? `potečeta ${danesRok} roka` : danesRok % 100 < 5 && danesRok % 100 > 2 ? `potečejo ${danesRok} roki` : `poteče ${danesRok} rokov`}.` : '',
     zamujeni ? `${oblika(zamujeni, 'naloga zamuja', 'nalogi zamujata', 'naloge zamujajo', 'nalog zamuja')}.` : '',
   ].filter(Boolean).join(' ')

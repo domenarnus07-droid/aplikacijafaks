@@ -1,5 +1,6 @@
 // © 2026 Domen Arnuš. Vse pravice pridržane.
 // Meni v glavi, na telefonu spodnja vrstica. Pod glavo teče črta dneva z današnjimi urami.
+import { ureDneva } from '../teden.js'
 import { useState, useEffect, useLayoutEffect, useRef } from 'react'
 import { useApp } from '../App.jsx'
 import { barvaUre, BARVE_AKCENTA } from '../barve.js'
@@ -17,9 +18,9 @@ const TEDEN = { oznaka: 'Tedenski pregled', ikona: 'ti-calendar-stats' }
 function CrtaDneva({ predmeti, stran }) {
   const [zdaj, setZdaj] = useState(Date.now)
   useEffect(() => { const t = setInterval(() => setZdaj(Date.now()), 30000); return () => clearInterval(t) }, [])
-  const d = new Date(zdaj), ura = d.getHours() + d.getMinutes() / 60, dan = (d.getDay() + 6) % 7
+  const d = new Date(zdaj), ura = d.getHours() + d.getMinutes() / 60
   let ure = []
-  try { ure = JSON.parse(localStorage.getItem('studyos-local-urnik') || '[]').filter(u => u.dan === dan) } catch {}
+  try { ure = ureDneva(JSON.parse(localStorage.getItem('studyos-local-urnik') || '[]'), d) } catch {}
   const OD = 8, DO = 20, x = h => Math.max(0, Math.min(100, (h - OD) / (DO - OD) * 100))
   return (
     <div className="crta-dneva" aria-hidden="true" key={stran}>

@@ -22,6 +22,7 @@
 .ti-bookmarks:before{content:"\ed08"}
 .ti-books:before{content:"\eff2"}
 .ti-brain:before{content:"\f59f"}
+.ti-brand-discord:before{content:"\ece3"}
 .ti-brand-youtube:before{content:"\ec90"}
 .ti-building-bank:before{content:"\ebe2"}
 .ti-bulb:before{content:"\ea51"}
@@ -73,9 +74,7 @@
 .ti-flame:before{content:"\ec2c"}
 .ti-folders:before{content:"\eaae"}
 .ti-grip-vertical:before{content:"\ec01"}
-.ti-hand-click:before{content:"\ef4f"}
 .ti-headphones:before{content:"\eabd"}
-.ti-help-circle:before{content:"\f91d"}
 .ti-history:before{content:"\ebea"}
 .ti-key:before{content:"\eac7"}
 .ti-language:before{content:"\ebbe"}
@@ -112,6 +111,7 @@
 .ti-player-pause:before{content:"\ed45"}
 .ti-player-play:before{content:"\ed46"}
 .ti-player-stop:before{content:"\ed4a"}
+.ti-plug-connected:before{content:"\f00a"}
 .ti-plus:before{content:"\eb0b"}
 .ti-printer:before{content:"\eb0e"}
 .ti-refresh:before{content:"\eb13"}

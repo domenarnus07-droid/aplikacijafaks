@@ -1,4 +1,5 @@
 // © 2026 Domen Arnuš. Vse pravice pridržane.
+import { ureTedna, uraMin } from '../teden.js'
 import Ikona from '../components/Ikona.jsx'
 import { useState, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
@@ -614,7 +615,7 @@ function AIPovzetekDneva({ naloge, urnik }) {
 
       const prompt = `Danes je ${new Date().toLocaleDateString('sl-SI', { weekday:'long', day:'numeric', month:'long', year:'numeric' })}.
 
-Urnik danes: ${dnevUrnike.length > 0 ? dnevUrnike.map(u => `${u.ura}:00 ${u.naslov || u.predmet}`).join(', ') : 'ni ur'}
+Urnik danes: ${dnevUrnike.length > 0 ? dnevUrnike.map(u => `${uraMin(u.ura)} ${u.naslov || u.predmet}`).join(', ') : 'ni ur'}
 Zamujene naloge: ${dnevNaloge.map(n => n.besedilo).join(', ') || 'ni'}
 Aktivne naloge: ${aktivneNaloge.map(n => `${n.besedilo}${n.rok ? ` (rok: ${n.rok.slice(0,10)})` : ''}`).join(', ') || 'ni'}
 
@@ -672,7 +673,7 @@ export default function Dashboard() {
 
   useEffect(() => {
     Promise.all([pridobiZapiske(), pridobiNaloge(), pridobiUrnik()])
-      .then(([z, n, u]) => { setZapiski(z); setNaloge(n); setDogodki(u) })
+      .then(([z, n, u]) => { setZapiski(z); setNaloge(n); setDogodki(ureTedna(u)) })
       .finally(() => setNalaga(false))
   }, [])
 
@@ -803,7 +804,7 @@ export default function Dashboard() {
               <div key={d._id} className="danes-rok">
                 <span className="pika" style={{ background: barvaUre(d, predmeti) }} />
                 <span className="danes-naziv">{d.naslov}</span>
-                <span className="danes-cez">{d.ura}:00 do {d.ura + (d.trajanje || 1)}:00</span>
+                <span className="danes-cez">{uraMin(d.ura)} do {uraMin(d.ura + (d.trajanje || 1))}</span>
               </div>
             ))}
           </div>

@@ -280,7 +280,7 @@ export default function Semester() {
   })
 
   // Urnik (enkratni dogodki — brez ponavljajočih)
-  urnik.filter(u => u.datum).forEach(u => {
+  urnik.filter(u => u.datum && u.vir !== 'wise').forEach(u => {
     const dat = new Date(u.datum)
     if (!semester || (dat >= new Date(semester.od) && dat <= new Date(semester.do))) {
       const predmet = predmeti.find(p => p.id === u.predmet)

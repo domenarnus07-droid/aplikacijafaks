@@ -1,4 +1,5 @@
 // © 2026 Domen Arnuš. Vse pravice pridržane.
+import { ureTedna } from '../teden.js'
 import Ikona from '../components/Ikona.jsx'
 import { useState, useEffect } from 'react'
 import { pridobiZapiske, pridobiNaloge, pridobiUrnik } from '../api.js'
@@ -14,7 +15,7 @@ export default function Statistike() {
 
   useEffect(() => {
     Promise.all([pridobiZapiske(), pridobiNaloge(), pridobiUrnik()])
-      .then(([z, n, u]) => { setZapiski(z); setNaloge(n); setDogodki(u) })
+      .then(([z, n, u]) => { setZapiski(z); setNaloge(n); setDogodki(ureTedna(u)) })
       .finally(() => setNalaga(false))
   }, [])
 
