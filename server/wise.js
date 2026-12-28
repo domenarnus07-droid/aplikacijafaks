@@ -63,6 +63,7 @@ export async function izbira(sola, prog, letnik) {
   const html = await prenesi(DOMA + pot)
   const v = letnik ? beriSkupine(html) : beriIzbiro(html, prog ? 'yr' : 'prog')
   if (predpomnilnik.size > 300) predpomnilnik.clear()
+  if (!v.length && !prog) throw new NapakaWise('Wise trenutno ne pokaže seznama programov. Prilepi povezavo iz Wise.')
   if (v.length) predpomnilnik.set(pot, { ob: Date.now(), v })
   return v
 }
@@ -71,13 +72,20 @@ export const povezavaSkupin = (sola, skupine) => `${DOMA}/web/${sola}/reports?g=
 // ── Uvoz ─────────────────────────────────────────────────────────────────────
 const poenoti = s => s.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, ' ').trim()
 
+// Wise piše vse z velikimi črkami: predmet dobi veliko samo začetnico, ime izvajalca pa vsaka beseda
+const VRSTE = { PR: 'predavanja', RV: 'računalniške vaje', LV: 'laboratorijske vaje', SV: 'seminarske vaje', SE: 'seminar', TV: 'terenske vaje', AV: 'avditorne vaje' }
+const kratica = b => /^(?:IT|[IVX]{2,}|[^AEIOUR]{2,})$/.test(b)
+const samoVelike = s => s === s.toUpperCase() && /\p{L}{4}/u.test(s)
+const imePredmeta = s => samoVelike(s) ? s.replace(/\p{L}+/gu, (b, i) => kratica(b) ? b : i ? b.toLowerCase() : b[0] + b.slice(1).toLowerCase()) : s
+const imeOsebe = s => samoVelike(s) ? s.toLowerCase().replace(/(^|[\s,-])(\p{L})/gu, (_, p, c) => p + c.toUpperCase()) : s
+
 export function vUro(d, predmeti = []) {
-  const m = d.naslov.match(/^(.*?)\s+([A-ZČŠŽ]{1,3})\s*(?:\(([^)]*)\))?$/), naslov = m?.[1] || d.naslov
+  const m = d.naslov.match(/^(.*?)\s*\(([A-ZČŠŽ]{1,3})\)$/) || d.naslov.match(/^(.*?)\s+([A-ZČŠŽ]{1,3})\s*\(([^)]*)\)$/), naslov = imePredmeta(m?.[1] || d.naslov)
   const polje = ime => d.opis.match(new RegExp(`^${ime}[^:]*:\\s*(.+)$`, 'im'))?.[1].trim()
   const k = poenoti(naslov), predmet = predmeti.find(p => p?.ime && (poenoti(p.ime) === k || (poenoti(p.ime).length > 3 && k.startsWith(poenoti(p.ime)))))
   let h = 0; for (const c of k) h = (h * 31 + c.charCodeAt(0)) >>> 0
   return {
-    naslov, vrsta: (m?.[3] || m?.[2] || '').toLowerCase(), prostor: d.prostor, izvajalec: polje('izvajalc') || '',
+    naslov, vrsta: (m?.[3] || VRSTE[m?.[2]] || m?.[2] || '').toLowerCase(), prostor: d.prostor, izvajalec: imeOsebe(polje('izvajalc') || ''),
     datum: d.datum, dan: d.dan, ura: d.ura, trajanje: d.trajanje, predmet: predmet?.id || '', barva: predmet?.barva || BARVE[h % BARVE.length],
   }
 }

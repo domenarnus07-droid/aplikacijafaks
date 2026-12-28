@@ -70,7 +70,7 @@ function Wise({ w, nastavi, naUrnik }) {
   const [letniki, setLetniki] = useState(null), [letnik, setLetnik] = useState('')
   const [skupine, setSkupine] = useState(null), [izbrane, setIzbrane] = useState([]), [naslov, setNaslov] = useState('')
 
-  const nalozi = async (pot, nastaviV) => { nastaviV(null); setDela('izbira'); try { nastaviV(await klic(`/wise/izbira?sola=feri${pot}`)) } catch (e) { napaka(e); nastaviV([]) } finally { setDela('') } }
+  const nalozi = async (pot, nastaviV) => { nastaviV(null); setDela('izbira'); try { nastaviV(await klic(`/wise/izbira?sola=feri${pot}`)) } catch (e) { napaka(e); nastaviV([]); if (!pot) setRocno(true) } finally { setDela('') } }
   useEffect(() => { if (odprto && !programi) nalozi('', setProgrami) }, [odprto])
   const izberiProg = v => { setProg(v); setLetnik(''); setLetniki(null); setSkupine(null); setIzbrane([]); if (v) nalozi(`&prog=${encodeURIComponent(v)}`, setLetniki) }
   const izberiLetnik = v => { setLetnik(v); setSkupine(null); setIzbrane([]); if (v) nalozi(`&prog=${encodeURIComponent(prog)}&letnik=${encodeURIComponent(v)}`, setSkupine) }
