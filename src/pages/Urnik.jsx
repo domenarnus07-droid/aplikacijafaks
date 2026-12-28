@@ -511,7 +511,7 @@ export default function Urnik() {
                       return (
                         <div
                           key={d._id}
-                          className={`urnik-dogodek${n > 1 || d.trajanje <= 1 ? ' ozek' : ''}${d.trajanje <= 1 ? ' kratek' : ''}`}
+                          className={`urnik-dogodek${n > 1 || d.trajanje <= 1 ? ' ozek' : ''}${d.trajanje <= 1 ? ' kratek' : d.trajanje <= 2 && URE.length > 10 ? ' nizek' : ''}`}
                           data-ura={d._id} data-dan={dan}
                           title={d.datum ? [d.naslov, d.vrsta, zapisCasa(d), d.prostor].filter(Boolean).join(', ') : undefined}
                           style={{

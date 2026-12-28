@@ -9,7 +9,7 @@ const STUDYOS_KLJUCI = [
   'studyos-ai-ponudnik', 'studyos-ai-kljuc-groq', 'studyos-ai-kljuc-gemini',
   'studyos-ai-kljuc-anthropic', 'studyos-ai-kljuc-ollama-url', 'studyos-ai-kljuc-ollama-model',
   'studyos-tema', 'studyos-barva-akcent', 'studyos-predmeti', 'studyos-ime',
-  'studyos-ocene', 'studyos-oc-formule', 'studyos-cilji', 'studyos-sticky',
+  'studyos-ocene', 'studyos-oc-formule', 'studyos-oc-nacrti', 'studyos-cilji', 'studyos-sticky',
   'studyos-dash-config', 'studyos-aktivni-dnevi', 'studyos-sr-kartice',
   'studyos-projekti', 'studyos-projekti-naloge', 'studyos-izpiti',
   'studyos-tagi-cache', 'studyos-dash-cilj-ure',

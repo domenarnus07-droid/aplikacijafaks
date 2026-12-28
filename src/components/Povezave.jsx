@@ -1,10 +1,10 @@
 // © 2026 Domen Arnuš. Vse pravice pridržane.
 import { useEffect, useState } from 'react'
-import { apiKlic, pridobiUrnik } from '../api.js'
+import { pridobiUrnik } from '../api.js'
+import { wise as klic } from '../wise.js'
 import { prikaziObvestilo } from '../toast.js'
 import { oblika } from './Stran.jsx'
 
-const klic = (pot, method = 'GET', telo) => apiKlic(`/povezave${pot}`, { method, signal: AbortSignal.timeout(45000), ...(telo && { body: JSON.stringify(telo) }) })
 const napaka = e => prikaziObvestilo(e.name === 'TimeoutError' ? 'Traja predolgo, poskusi znova' : e.message, 'napaka')
 
 // Wise piše programe z velikimi črkami; kratice in šifra v oklepaju ostanejo
@@ -92,7 +92,7 @@ function Wise({ w, nastavi, naUrnik }) {
 
 export default function Povezave({ naUrnik }) {
   const [p, setP] = useState(null), [zakaj, setZakaj] = useState('')
-  useEffect(() => { klic('').then(setP).catch(e => setZakaj(e.status === 401 ? 'Za povezave se prijavi v svoj račun.' : 'Ni povezave s strežnikom.')) }, [])
+  useEffect(() => { klic('').then(setP).catch(() => setZakaj('Ni povezave s strežnikom.')) }, [])
   if (!p) return <p className="nast-uvod" aria-busy={!zakaj}>{zakaj}</p>
   return <div className="povezave"><Wise w={p.wise} nastavi={setP} naUrnik={naUrnik} /></div>
 }

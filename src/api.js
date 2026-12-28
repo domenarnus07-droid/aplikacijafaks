@@ -206,7 +206,12 @@ export const izbrisiNalogo = naloge.izbrisi
 export const preklopiOpravljenost = (id, opravljeno) => naloge.posodobi(id, { opravljeno })
 
 const urnik = zbirka('urnik', { naKonec: true })
-export const pridobiUrnik = urnik.pridobi
+export async function pridobiUrnik() {
+  const { pripraviWise } = await import('./wise.js')
+  await pripraviWise()
+  return urnik.pridobi()
+}
+export const shraniUreWise = ure => shraniLS(KLJUCI.urnik, [...beriLS(KLJUCI.urnik).filter(u => u.vir !== 'wise'), ...ure])
 export const ustvariUrniskiVnos = urnik.ustvari
 export const posodobiUrniskiVnos = urnik.posodobi
 export const izbrisiUrniskiVnos = urnik.izbrisi

@@ -7,7 +7,7 @@ import { beriICS } from './ics.js'
 import { krajevni, premakni } from './cas.js'
 
 const DOMA = 'https://www.wise-tt.com', NAJVEC = 6 * 1024 * 1024, SVEZE = 6 * 3600e3
-const BARVE = ['#2563EB', '#7C3AED', '#DB2777', '#059669', '#D97706', '#DC2626', '#0891B2', '#65A30D']
+const BARVE = ['#2563EB', '#7C3AED', '#DB2777', '#059669', '#D97706', '#4F46E5', '#0891B2', '#65A30D']
 export class NapakaWise extends Error {}
 
 const naWise = u => u.protocol === 'https:' && !u.port && !u.username && /^(?:[\w-]+\.)*wise-tt\.com$/.test(u.hostname)
@@ -79,7 +79,21 @@ const samoVelike = s => s === s.toUpperCase() && /\p{L}{4}/u.test(s)
 const imePredmeta = s => samoVelike(s) ? s.replace(/\p{L}+/gu, (b, i) => kratica(b) ? b : i ? b.toLowerCase() : b[0] + b.slice(1).toLowerCase()) : s
 const imeOsebe = s => samoVelike(s) ? s.toLowerCase().replace(/(^|[\s,-])(\p{L})/gu, (_, p, c) => p + c.toUpperCase()) : s
 
+// "Rezervacija" je prazna blokada fakultete ali pa test: ime in vrsta sta zapisana v oklepaju opisa.
+const REZ = /^rezervacija/i
+const opisRezervacije = d => d.opis.match(/^\s*rez\.\s*(.+)$/im)?.[1].trim() || ''
+export const praznaBlokada = d => REZ.test(d.naslov) && !opisRezervacije(d)
+function izRezervacije(d) {
+  const o = opisRezervacije(d), v = o.match(/\(([^()]*)/)?.[1].trim() || o, vrsta = /kolokvij/i.test(v) ? 'Kolokvij' : /test/i.test(v) ? 'Test' : /izpit/i.test(v) ? 'Izpit' : ''
+  const predmet = v.match(/pri predmetu\s+([^,]+)/i)?.[1].trim()
+  return { naslov: vrsta && predmet ? `${vrsta}: ${predmet}` : v[0].toUpperCase() + v.slice(1, 90), vrsta: vrsta.toLowerCase() || 'dogodek', isci: predmet }
+}
+
 export function vUro(d, predmeti = []) {
+  if (REZ.test(d.naslov) && opisRezervacije(d)) {
+    const r = izRezervacije(d), k = poenoti(r.isci || ''), predmet = predmeti.find(p => p?.ime && k && poenoti(p.ime) === k)
+    return { naslov: r.naslov, vrsta: r.vrsta, prostor: d.prostor, izvajalec: opisRezervacije(d).split('(')[0].trim(), datum: d.datum, dan: d.dan, ura: d.ura, trajanje: d.trajanje, predmet: predmet?.id || '', barva: '#DC2626' }
+  }
   const m = d.naslov.match(/^(.*?)\s*\(([A-ZČŠŽ]{1,3})\)$/) || d.naslov.match(/^(.*?)\s+([A-ZČŠŽ]{1,3})\s*\(([^)]*)\)$/), naslov = imePredmeta(m?.[1] || d.naslov)
   const polje = ime => d.opis.match(new RegExp(`^${ime}[^:]*:\\s*(.+)$`, 'im'))?.[1].trim()
   const k = poenoti(naslov), predmet = predmeti.find(p => p?.ime && (poenoti(p.ime) === k || (poenoti(p.ime).length > 3 && k.startsWith(poenoti(p.ime)))))
@@ -101,10 +115,29 @@ export function samoMoje(dogodki, glavna, izbrane) {
   })
 }
 
-export async function uvozi(lastnik, naslov, { glavna, izbrane } = {}) {
+const koledarji = new Map()
+async function koledar(naslov, najvecStar = 0) {
+  const p = koledarji.get(naslov)
+  if (p && Date.now() - p.ob < najvecStar) return p.v
   const vsebina = await prenesi(naslov)
   if (!vsebina.includes('BEGIN:VCALENDAR')) throw new NapakaWise('Na tej povezavi ni koledarja. V Wise izberi Poročila, Dodaj v koledar in Kopiraj povezavo.')
-  const od = premakni(krajevni().datum, -7), vsi = samoMoje(beriICS(vsebina), glavna, izbrane), ure = vsi.filter(d => d.datum >= od).slice(0, 3000)
+  const v = beriICS(vsebina).filter(d => !praznaBlokada(d))
+  koledarji.delete(naslov); koledarji.set(naslov, { ob: Date.now(), v })
+  if (koledarji.size > 20) koledarji.delete(koledarji.keys().next().value)
+  return v
+}
+const odKdaj = () => premakni(krajevni().datum, -7)
+
+// Gost nima računa: ure dobi nazaj in jih hrani v svojem brskalniku, v bazi ne ostane nič
+export async function zaGosta(naslov, { glavna, izbrane }, predmeti) {
+  const od = odKdaj(), vsi = samoMoje(await koledar(naslov, 30 * 60e3), glavna, izbrane)
+  if (!vsi.length) throw new NapakaWise('Wise za to skupino še nima vpisanih ur')
+  const ure = new Map(vsi.filter(d => d.datum >= od).slice(0, 3000).map(d => [`${d.uid}|${d.datum}`, d]))
+  return [...ure].map(([uid, d]) => ({ _id: `wise-${uid}`, uid, vir: 'wise', ...vUro(d, predmeti) }))
+}
+
+export async function uvozi(lastnik, naslov, { glavna, izbrane } = {}) {
+  const od = odKdaj(), vsi = samoMoje(await koledar(naslov), glavna, izbrane), ure = vsi.filter(d => d.datum >= od).slice(0, 3000)
   const prej = await UrniskiDogodek.countDocuments({ lastnik, vir: 'wise', datum: { $gte: od } })
   if (!vsi.length) throw new NapakaWise('Wise za to skupino še nima vpisanih ur')
   if (prej > 20 && ure.length < prej / 4 && vsi.length < prej / 2) throw new NapakaWise('Wise je vrnil nepopoln urnik, zato je ostal prejšnji')
