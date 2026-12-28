@@ -80,3 +80,68 @@ export function Skica({ ime }) {
     </span>
   )
 }
+
+// ── Danes in Urnik: današnje ure poletijo s časovnice v svoj stolpec in nazaj ──
+let vZraku = null
+export function poberiUre(iz, v) {
+  vZraku = null
+  if (mirno() || document.hidden || !((iz === 'danes' && v === 'urnik') || (iz === 'urnik' && v === 'danes'))) return false
+  const mesta = new Map()
+  for (const el of document.querySelectorAll('.stran-animacija [data-ura]')) {
+    if (iz === 'urnik' && el.dataset.dan !== String((new Date().getDay() + 6) % 7)) continue
+    const r = el.getBoundingClientRect()
+    if (r.bottom > 0 && r.top < innerHeight) mesta.set(el.dataset.ura, r)
+  }
+  if (!mesta.size) return false
+  vZraku = { mesta, ob: performance.now() }
+  return true
+}
+export function useLetUr(okvir, ure) {
+  useLayoutEffect(() => {
+    if (!vZraku || !okvir.current) return
+    if (performance.now() - vZraku.ob > 1500) { vZraku = null; return }
+    const moje = [...okvir.current.querySelectorAll('[data-ura]')].filter(el => vZraku.mesta.has(el.dataset.ura))
+    if (!moje.length) return
+    const { mesta } = vZraku, pas = okvir.current.closest('.danes-glava'), ovoj = okvir.current.closest('.urnik-ovoj')
+    vZraku = null
+    if (pas) { pas.style.position = 'relative'; pas.style.zIndex = 3 }
+    if (ovoj) { ovoj.style.overflow = 'visible'; okvir.current.style.animation = 'none' }
+    const teko = moje.map((el, i) => {
+      el.style.animation = 'none'
+      const a = mesta.get(el.dataset.ura), b = el.getBoundingClientRect()
+      el.style.transformOrigin = '0 0'; el.style.zIndex = 6
+      const x = a.left - b.left, y = a.top - b.top, sx = a.width / b.width, sy = a.height / b.height
+      return el.animate([
+        { transform: `translate(${x}px, ${y}px) scale(${sx}, ${sy})` },
+        { transform: `translate(${x * .45}px, ${y * .45 - 26}px) rotate(${x > 0 ? -5 : 5}deg) scale(${(sx + 1) / 2}, ${(sy + 1) / 2})`, offset: .5 },
+        { transform: 'none' },
+      ], { duration: 820, delay: i * 90, easing: 'cubic-bezier(.45,.05,.2,1)', fill: 'backwards' }).finished.catch(() => {}).then(() => { el.style.transformOrigin = el.style.zIndex = '' })
+    })
+    Promise.all(teko).then(() => { if (pas) pas.style.position = pas.style.zIndex = ''; if (ovoj) ovoj.style.overflow = '' })
+  }, [ure])
+}
+
+// ── Žig: pade na vrstico, list se strese, odtis ostane ──
+const ROCAJ = '<svg width="150" height="170" viewBox="0 0 150 170"><defs><linearGradient id="zl" x2="1"><stop stop-color="#7C4A21"/><stop offset=".45" stop-color="#C98A4B"/><stop offset="1" stop-color="#6B3D1A"/></linearGradient></defs><path d="M55 34a20 20 0 0 1 40 0c0 16-9 22-9 40 0 20 14 26 20 36H44c6-10 20-16 20-36 0-18-9-24-9-40z" fill="url(#zl)"/><rect x="14" y="110" width="122" height="30" rx="6" fill="url(#zl)"/><rect x="18" y="140" width="114" height="12" rx="3" fill="#2B2F3A"/></svg>'
+export function udariZig(vrsta, besedilo = 'OPRAVLJENO') {
+  if (!vrsta || mirno() || document.hidden) return Promise.resolve()
+  const r = vrsta.getBoundingClientRect(), plast = document.createElement('div')
+  plast.className = 'zig-plast'; plast.setAttribute('aria-hidden', 'true')
+  plast.style.left = `${r.left + r.width * .5}px`; plast.style.top = `${r.top + r.height / 2}px`
+  plast.innerHTML = `<span class="zig">${besedilo}</span><b>${ROCAJ}</b>`
+  document.body.append(plast)
+  const [odtis, rocaj] = plast.children, UDAR = 300
+  rocaj.animate([
+    { transform: 'translate(-50%, -340px) rotate(16deg) scale(1.5)', opacity: 0, easing: 'cubic-bezier(.6,0,1,.7)' },
+    { opacity: 1, offset: .18 },
+    { transform: 'translate(-50%, -100%) rotate(-6deg) scale(1.5)', offset: .4 }, { transform: 'translate(-50%, -98%) rotate(-6deg) scale(1.5, 1.42)', offset: .5, easing: 'cubic-bezier(.3,0,.6,1)' },
+    { transform: 'translate(-30%, -330px) rotate(10deg) scale(1.5)', opacity: 0 },
+  ], { duration: 760, fill: 'both' })
+  odtis.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 30, delay: UDAR, fill: 'both' })
+  const list = vrsta.closest('.postavitev-list')
+  list?.animate([[0, 0], [0, 9], [-5, -4], [4, 3], [-2, -1], [0, 0]].map(([x, y]) => ({ transform: `translate(${x}px, ${y}px)` })), { duration: 300, delay: UDAR })
+  return new Promise(ok => setTimeout(() => {
+    ok()
+    plast.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'both' }).finished.finally(() => plast.remove())
+  }, 1250))
+}

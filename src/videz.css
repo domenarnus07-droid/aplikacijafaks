@@ -19,7 +19,7 @@
 .ikona-znak { vertical-align: -0.08em; }
 .prazno-ikona { color: var(--besedilo3); opacity: .55; }
 :is(button, a, input, select, textarea):focus-visible { outline: 2px solid var(--modra); outline-offset: 2px; }
-.splash-ikona { color: #fff; }
+
 
 /* ── Glava ── */
 :root { --sidebar-w: 0px; --glava: 64px; --mornar: #0E1A33; }
@@ -91,12 +91,12 @@ body.temno .hitri-gumb { background: var(--modra); }
 .hitri.odprt .hitri-gumb i { transform: rotate(45deg); }
 .hitri-cas { font: 600 .9rem var(--mono); }
 .hitri-pika { position: absolute; top: 2px; right: 2px; width: 11px; height: 11px; border-radius: 50%; background: var(--zelena); border: 2px solid var(--ozadje0); }
-.hitri-meni { width: 204px; padding: 6px; border-radius: 12px; background: var(--ozadje1); box-shadow: var(--senca-lg); transform-origin: calc(100% - 24px) 100%; opacity: 0; transform: scale(.95); visibility: hidden; transition: opacity .15s, transform .18s cubic-bezier(.23,1,.32,1), visibility .15s; }
-.hitri.odprt .hitri-meni { opacity: 1; transform: none; visibility: visible; pointer-events: auto; }
-.hitri-meni button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 10px; border: 0; border-radius: 8px; background: none; color: var(--besedilo1); font-size: .88rem; font-weight: 500; text-align: left; }
-.hitri-meni button:hover { background: var(--ozadje2); }
-.hitri-meni i { font-size: 1.1rem; color: var(--besedilo3); }
-.hitri-meni span { margin-left: auto; font: 500 .76rem var(--mono); color: var(--besedilo3); }
+.hitri-meni { position: absolute; right: 24px; bottom: 24px; width: 0; height: 0; filter: drop-shadow(0 14px 18px rgba(8,18,46,.34)); pointer-events: none; }
+.hitri-meni button { position: absolute; right: 0; bottom: -40px; display: flex; align-items: center; gap: 9px; width: 236px; height: 80px; padding: 0 0 0 24px; border: 0; color: #fff; text-align: left; background: color-mix(in srgb, #0B1E4F calc(var(--i) * 17%), #2F6BF2); clip-path: path('M236 40 L7.500 0 A232 232 0 0 0 7.500 80 Z'); transform-origin: 100% 50%; transform: rotate(0deg) scale(.2); opacity: 0; visibility: hidden; transition: transform .42s calc((3 - var(--i)) * 18ms) cubic-bezier(.3,1.35,.5,1), opacity .16s, visibility .42s, filter .15s; }
+.hitri.odprt .hitri-meni button { transform: rotate(calc(9.500deg + var(--i) * 19.900deg)); opacity: 1; visibility: visible; pointer-events: auto; transition-delay: calc(var(--i) * 38ms), 0s, 0s, 0s; }
+.hitri.odprt .hitri-meni button:is(:hover, :focus-visible) { transform: rotate(calc(9.500deg + var(--i) * 19.900deg)) scale(1.07); filter: brightness(1.18); transition-delay: 0s; transition-duration: .18s; }
+.hitri-meni i { font-size: 1.35rem; } .hitri-meni b { font-size: .92rem; font-weight: 600; white-space: nowrap; }
+.hitri-meni span { font: 600 .76rem var(--mono); opacity: .85; }
 .pomo-ploska, .globalni-ai-panel, .music-panel { bottom: 84px; border: 0; box-shadow: var(--senca-lg); }
 
 /* ── Danes ── */
@@ -658,3 +658,29 @@ body:not(.temno) .cas-bloki:has(> p) { background: rgba(255,255,255,.6); }
 .stran-animacija:not([data-tiho]) .dnevi-trak > button { animation: trak-pride .42s calc(.08s + var(--n, 0) * .035s) cubic-bezier(.2,1.2,.4,1) backwards; } @keyframes trak-pride { from { opacity: 0; transform: translateX(60px) rotate(6deg); } }
 .stran-animacija:not([data-tiho]) .kolesca i { animation: kolesca-vstop .95s .25s cubic-bezier(.3,1.1,.4,1) backwards; } @keyframes kolesca-vstop { from { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .casovnica-trak *, .skica b { animation: none !important; } }
+
+/* ── Predmeti v pasu ── */
+.predmeti3d { position: absolute; z-index: 2; display: flex; gap: 26px; width: 290px; height: 72px; pointer-events: none; transition: opacity .3s; } .predmeti3d[data-skrit] { opacity: 0; visibility: hidden; } .glavna-vsebina { position: relative; }
+.p3 { flex: 1; display: grid; place-items: center; perspective: 620px; animation: p3-lebdi 3.4s ease-in-out infinite alternate; } .p3:nth-child(2) { animation-duration: 4.3s; animation-delay: -1.6s; } .p3:nth-child(3) { animation-duration: 3.9s; animation-delay: -2.7s; } .predmeti3d[data-skrit] .p3 { animation-play-state: paused; } @keyframes p3-lebdi { from { transform: translateY(-5px); } to { transform: translateY(6px); } }
+.p3-vrt, .p3-obrat, .p3-obrat span { position: relative; transform-style: preserve-3d; } .p3-obrat { display: grid; place-items: center; width: 0; height: 0; }
+.p3 i { position: absolute; display: block; }
+.p3-svincnik i { left: -48px; top: -4.050px; height: 8.200px; filter: brightness(var(--svet, 1)); } .p3-svincnik .stranica { width: 84px; background: linear-gradient(90deg, #F28B9B 0 9px, #C9D2E2 9px 17px, #2563EB 17px); } .p3-svincnik .konica { left: 36px; width: 21.200px; transform-origin: 0 50%; clip-path: polygon(0 0, 100% 50%, 0 100%); background: linear-gradient(90deg, #EBCB9F 0 64%, #1E293B 64%); } .p3-svincnik .radirka { left: -55px; top: -7px; width: 14px; height: 14px; border-radius: 50%; background: #E57386; transform: rotateY(90deg); }
+.kvader { position: absolute; left: calc(var(--s) / -2); top: calc(var(--v) / -2); width: var(--s); height: var(--v); transform-style: preserve-3d; } .kvader i { width: var(--s); height: var(--v); background: var(--b1); }
+.kvader i:nth-child(1) { transform: translateZ(calc(var(--g) / 2)); } .kvader i:nth-child(2) { transform: rotateY(180deg) translateZ(calc(var(--g) / 2)); } .kvader i:nth-child(3), .kvader i:nth-child(4) { width: var(--g); left: calc((var(--s) - var(--g)) / 2); filter: brightness(.72); } .kvader i:nth-child(3) { transform: rotateY(90deg) translateZ(calc(var(--s) / 2)); } .kvader i:nth-child(4) { transform: rotateY(-90deg) translateZ(calc(var(--s) / 2)); } .kvader i:nth-child(5), .kvader i:nth-child(6) { height: var(--g); top: calc((var(--v) - var(--g)) / 2); } .kvader i:nth-child(5) { transform: rotateX(90deg) translateZ(calc(var(--v) / 2)); filter: brightness(1.15); } .kvader i:nth-child(6) { transform: rotateX(-90deg) translateZ(calc(var(--v) / 2)); filter: brightness(.66); }
+.ravnilo { --b1: #FBBF24; } .ravnilo i:nth-child(-n+2) { background: repeating-linear-gradient(90deg, #78430B 0 1px, transparent 1px 5px) 4px 0 / 96px 6px no-repeat, repeating-linear-gradient(90deg, #78430B 0 1.300px, transparent 1.300px 25px) 4px 0 / 98px 11px no-repeat, linear-gradient(#FCD34D, #F0AE1B); }
+.p3-sestilo > span { position: absolute; left: 0; top: -20px; width: 0; height: 0; transform-origin: 0 0; } .krak { --b1: #AEBBD2; top: 0; } .igla { left: -2px; top: 56px; width: 4px; height: 11px; background: #5B6B86; clip-path: polygon(0 0, 100% 0, 50% 100%); } .igla.mina { background: #1D4ED8; } .zglob { --b1: #2563EB; top: -28px; } .drzaj { --b1: #8493AE; top: -39px; }
+/* ── Žig ── */
+.zig { display: inline-block; padding: .1em .42em .06em; border: .1em solid; border-radius: .22em; color: #DC2626; font-size: 3.4rem; font-weight: 800; line-height: 1.1; letter-spacing: .04em; box-shadow: inset 0 0 0 .05em var(--ozadje1), inset 0 0 0 .09em currentColor; } body.temno .zig { color: #F87171; }
+.zig.mali { flex: none; font-size: .84rem; border-width: 1.500px; box-shadow: none; transform: rotate(-6deg); } .stran-animacija:not([data-tiho]) .zig.mali { animation: zig-mali .34s calc(.55s + var(--n, 0) * .09s) cubic-bezier(.5,0,.9,.5) backwards; } @keyframes zig-mali { from { transform: rotate(9deg) scale(3.4); opacity: 0; } }
+.zig-plast { position: fixed; z-index: 480; width: 0; height: 0; pointer-events: none; } .zig-plast .zig { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%) rotate(-7deg); white-space: nowrap; } .zig-plast b { position: absolute; left: 0; top: 34px; transform-origin: 50% 100%; filter: drop-shadow(0 22px 14px rgba(8,18,46,.35)); }
+/* ── Vstop s kapo ── */
+.splash { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; overflow: hidden; background: linear-gradient(var(--pas), var(--ozadje0)); }
+.splash > .noga { position: absolute; left: 0; right: 0; bottom: 0; }
+.splash-logo { grid-area: 1 / 1; display: flex; align-items: center; gap: 18px; transform-origin: 0 50%; } .splash-ploscica { display: grid; place-items: center; width: 84px; height: 84px; border-radius: 22px; background: var(--modra); color: #fff; font-size: 2.940rem; } .splash-ploscica i { transition: opacity .16s .16s; } .splash-logo b { overflow: hidden; font-size: 3.130rem; font-weight: 700; letter-spacing: -.02em; line-height: 1.2; color: var(--na1); } .splash-logo b span { display: block; transition: transform .42s cubic-bezier(.23,1,.32,1); }
+.splash[data-faza=met] .splash-ploscica { transform: scale(0); } .splash[data-faza=met] .splash-ploscica i { opacity: 0; } .splash-ploscica { transition: transform .4s cubic-bezier(.3,1.6,.5,1); } .splash[data-faza=met] .splash-logo b span { transform: translateX(-104%); }
+.kapa-met { grid-area: 1 / 1; width: 0; height: 0; perspective: 900px; translate: -116px 0; animation: kapa-met 1.050s both; transition: opacity .14s .14s; } .splash:not([data-faza=met]) .kapa-met { opacity: 0; } @keyframes kapa-met { 0% { transform: translateY(64vh); animation-timing-function: cubic-bezier(.1,.7,.4,1); } 52% { transform: translateY(-33vh); animation-timing-function: cubic-bezier(.6,0,.9,.45); } 100% { transform: translateY(4px); } }
+.kapa { position: absolute; scale: 1.45; transform-style: preserve-3d; animation: kapa-vrt 1.050s cubic-bezier(.3,.5,.55,1) both; } @keyframes kapa-vrt { from { transform: rotateX(210deg) rotateY(-300deg) rotateZ(150deg); } to { transform: rotateX(-26deg) rotateY(45deg) rotateZ(0deg); } }
+.kapa i { position: absolute; } .kapa-deska { left: -62px; top: -62px; width: 124px; height: 124px; border-radius: 3px; background: linear-gradient(135deg, #3B7BFF, #1D4ED8); transform: rotateX(90deg) translateZ(18px); } .kapa-deska.spodaj { background: #14337F; transform: rotateX(90deg) translateZ(12px); } .kapa-rob { left: -62px; top: -18px; width: 124px; height: 6px; background: #1A44B8; } .kapa-obod { left: -14px; top: -12px; width: 28px; height: 32px; background: #1E40AF; filter: brightness(var(--svet)); }
+.kapa-gumb { left: -6px; top: -6px; width: 12px; height: 12px; border-radius: 50%; background: #FBBF24; transform: rotateX(90deg) translateZ(20px); } .kapa-vrvica { left: 0; top: -1.500px; width: 62px; height: 3px; background: #FBBF24; transform-origin: 0 50%; transform: rotateX(90deg) translateZ(19.500px); } .kapa-cof { left: 58px; top: -19px; width: 9px; height: 46px; border-radius: 0 0 4px 4px; background: linear-gradient(#F59E0B 0 9px, #FBBF24 9px); }
+.splash[data-faza=odide][data-glava] .splash-logo { transition: translate .37s cubic-bezier(.6,0,.2,1), scale .37s cubic-bezier(.6,0,.2,1); translate: calc(-50vw + 50% + 28px) calc(-50vh + var(--glava) / 2); scale: .357; } .splash[data-faza=odide]:not([data-glava]) { opacity: 0; transition: opacity .35s; }
+@media (max-width: 768px) { .splash[data-faza=odide][data-glava] .splash-logo { translate: calc(-50vw + 50% + 16px) calc(-50vh + var(--glava) / 2); } .hitri-meni button { filter: none; } }

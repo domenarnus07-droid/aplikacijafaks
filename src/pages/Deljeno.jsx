@@ -1,5 +1,6 @@
 // © 2026 Domen Arnuš. Vse pravice pridržane.
 // Deljeni zapisek: samo za branje, brez prijave.
+import { Noga } from '../components/Stran.jsx'
 import { useState, useEffect, useMemo } from 'react'
 import { pripraviZa, narisiDiagrame, nastaviSlogKode } from '../knjiznice.js'
 import { renderMd } from '../markdown.js'
@@ -39,6 +40,7 @@ export default function Deljeno({ zeton }) {
               <div className="md-predogled" dangerouslySetInnerHTML={{ __html: html }} onClick={e => { if (e.target.closest('.wiki-link, .md-checkbox')) e.preventDefault() }} />
             </article>}
       </main>
+      <Noga />
     </div>
   )
 }

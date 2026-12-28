@@ -5,7 +5,7 @@ import { useApp } from '../App.jsx'
 import { pridobiUrnik, pridobiNaloge, pridobiZapiske, ustvariNalogo, preklopiOpravljenost } from '../api.js'
 import { karticeZaDanes } from '../spacedRepetition.js'
 import { barvaUre } from '../barve.js'
-import { Skica } from '../vstop.jsx'
+import { Skica, useLetUr } from '../vstop.jsx'
 import { narisiKljukico, dopolniDan } from '../animacije.jsx'
 import Ikona from '../components/Ikona.jsx'
 
@@ -24,6 +24,7 @@ const barvaBesedila = b => `color-mix(in srgb, ${b} 72%, var(--besedilo1))`
 // ── Časovnica dneva: ure od leve proti desni in črta za trenutni čas ─────────
 function Casovnica({ ure, naslednja, zdaj, predmeti, odpri }) {
   const okvir = useRef(null)
+  useLetUr(okvir, ure)
   const od = zdaj >= 6 ? Math.min(8, Math.floor(zdaj)) : 8
   const doUre = Math.min(24, Math.max(16, ...ure.map(u => u.ura + u.trajanje), zdaj >= 6 ? Math.ceil(zdaj + 0.2) : 0))
   const x = h => `${(h - od) / (doUre - od) * 100}%`
@@ -50,7 +51,7 @@ function Casovnica({ ure, naslednja, zdaj, predmeti, odpri }) {
           {ure.map((u, i) => {
             const konec = u.ura + u.trajanje, poteka = zdaj >= u.ura && zdaj < konec
             return (
-              <button key={u._id} className={zdaj >= konec ? 'mimo' : poteka ? 'poteka' : ''} onClick={odpri} title={`${u.naslov}, ${u.ura}:00 do ${konec}:00`}
+              <button key={u._id} data-ura={u._id} className={zdaj >= konec ? 'mimo' : poteka ? 'poteka' : ''} onClick={odpri} title={`${u.naslov}, ${u.ura}:00 do ${konec}:00`}
                 style={{ '--b': barvaUre(u, predmeti), '--d': (u.ura - od) / (doUre - od), '--do': `${(zdaj - u.ura) / u.trajanje * 100}%`, left: x(u.ura), width: `${u.trajanje / (doUre - od) * 100}%`, top: `${mesto[i] / vrste.length * 100}%`, height: `${100 / vrste.length}%` }}>
                 <b>{u.naslov}</b>
                 <span>{poteka ? `še ${Math.max(1, Math.round((konec - zdaj) * 60))} min` : `${u.ura}:00 do ${konec}:00`}</span>

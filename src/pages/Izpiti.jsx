@@ -1,5 +1,6 @@
 // © 2026 Domen Arnuš. Vse pravice pridržane.
-import { narisiKljukico, Tabla } from '../animacije.jsx'
+import { Tabla } from '../animacije.jsx'
+import { udariZig } from '../vstop.jsx'
 import Ikona from '../components/Ikona.jsx'
 import { useState, useEffect, useRef } from 'react'
 import { prikaziObvestilo } from '../toast.js'
@@ -150,7 +151,7 @@ function IzpitKartica({ izpit, predmeti, onPreklopi, onIzbrisi, onVpiziOceno }) 
 
   return (
     <div className={`izpit-vrsta ${izpit.opravljeno ? 'opravljen' : ''}`}>
-      <button className="danes-kljukica" aria-pressed={!!izpit.opravljeno} aria-label={izpit.opravljeno ? 'Označi kot neopravljen' : 'Označi kot opravljen'} onClick={async e => { if (!izpit.opravljeno) await narisiKljukico(e.currentTarget, e.currentTarget.parentNode.querySelector('.izpit-opis b')); onPreklopi(izpit._id) }}><i className="ti ti-check" /></button>
+      <button className="danes-kljukica" aria-pressed={!!izpit.opravljeno} aria-label={izpit.opravljeno ? 'Označi kot neopravljen' : 'Označi kot opravljen'} onClick={async e => { if (!izpit.opravljeno) await udariZig(e.currentTarget.parentNode); onPreklopi(izpit._id) }}><i className="ti ti-check" /></button>
       <time>
         <b>{new Date(izpit.datum).getDate()}</b>
         {new Date(izpit.datum).toLocaleDateString('sl-SI', { month: 'short' })}
@@ -160,7 +161,7 @@ function IzpitKartica({ izpit, predmeti, onPreklopi, onIzbrisi, onVpiziOceno }) 
         <p>{pred && <span><i className="pika" style={{ background: pred.barva }} /> {pred.ime}</span>}{izpit.lokacija && <span>{izpit.lokacija}</span>}{izpit.opomba && <span>{izpit.opomba}</span>}</p>
       </div>
       {izpit.opravljeno
-        ? izpit.ocena ? <span className="izpit-ocena">{izpit.ocena}</span> : <button className="gumb gumb-sekundarni" onClick={() => setOcenaOdprt(true)}>Vpiši oceno</button>
+        ? <><span className="zig mali">OPRAVLJENO</span>{izpit.ocena ? <span className="izpit-ocena">{izpit.ocena}</span> : <button className="gumb gumb-sekundarni" onClick={() => setOcenaOdprt(true)}>Vpiši oceno</button>}</>
         : <>
             <span className="izpit-dni" style={{ color: dni >= 0 && dni < 7 ? 'var(--rdeca)' : undefined }}>{dni > 1 ? <>čez <Tabla v={dni} zamik={260} className={dni < 7 ? 'nujna' : ''} /> {oblika(dni, 'dan', 'dneva', 'dni', 'dni').replace(/^\d+\s*/, '')}</> : kdaj(dni)}</span>
             <button className="gumb gumb-sekundarni" onClick={() => setNacrtOdprt(true)} title="Umetna inteligenca pripravi načrt učenja do izpita"><i className="ti ti-sparkles" /> Načrt</button>

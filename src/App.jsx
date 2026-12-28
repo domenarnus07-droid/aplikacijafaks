@@ -1,7 +1,7 @@
 // © 2026 Domen Arnuš. Vse pravice pridržane.
 import Ikona from './components/Ikona.jsx'
 import { useState, useEffect, useCallback, useRef, createContext, useContext, lazy, Suspense } from 'react'
-import { obrniList } from './vstop.jsx'
+import { obrniList, poberiUre } from './vstop.jsx'
 import { Noga } from './components/Stran.jsx'
 import { registrirajToast } from './toast.js'
 import GlobalnoIskanje  from './components/GlobalnoIskanje.jsx'
@@ -11,6 +11,7 @@ import TipkovneBliznjice from './components/TipkovneBliznjice.jsx'
 import HitroZajemanje   from './components/HitroZajemanje.jsx'
 import TedeniskiPregled from './components/TedeniskiPregled.jsx'
 import GlobalniAI      from './components/GlobalniAI.jsx'
+import Predmeti3D      from './components/Predmeti3D.jsx'
 import PwaUpdate       from './components/PwaUpdate.jsx'
 import { odkleniDosezek, DOSEZKI } from './dosezki.js'
 import { preveriPovezavo, zamenjajUporabnika } from './api.js'
@@ -168,7 +169,7 @@ export default function App() {
   const setStran = useCallback(k => {
     if (k !== stranRef.current && STRANI[k]) {
       const vrsta = Object.keys(STRANI)
-      obrniList(vrsta.indexOf(k) > vrsta.indexOf(stranRef.current) ? 1 : -1)
+      if (!poberiUre(stranRef.current, k)) obrniList(vrsta.indexOf(k) > vrsta.indexOf(stranRef.current) ? 1 : -1)
       odprtoOb.current = performance.now()
     }
     nastaviStran(k)
@@ -381,7 +382,7 @@ export default function App() {
 
   const Komponenta = (STRANI[stran] ?? STRANI.danes).komponenta
 
-  if (splash) return <SplashScreen onDone={konecSplasha} />
+  if (splash) return <SplashScreen onDone={konecSplasha} vGlavo={!!prijavljenUporabnik} />
   if (!prijavljenUporabnik) return (
     <ToastPonudnik>
       <Prijava onPrijava={u => {
@@ -426,6 +427,7 @@ export default function App() {
           />
 
           <main className="glavna-vsebina brez-odmika">
+            <Predmeti3D stran={stran} />
             <div key={stran === 'zapiski' || stran === 'danes' ? stran : `${stran}-${sveze}`} className="stran-animacija" style={{ '--smer': vstop.current.smer }} data-tiho={vstop.current.sveze !== sveze || undefined}>
               <Suspense fallback={<div className="stran-nalaga"><div className="nalagalnik" /></div>}><Komponenta /></Suspense>
             </div>

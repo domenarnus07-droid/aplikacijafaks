@@ -60,7 +60,11 @@ if ('serviceWorker' in navigator && !deljen) {
     // (ob prvem obisku stare različice ni, zato ni razloga za ponovno nalaganje)
     let refreshing = !navigator.serviceWorker.controller
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (!refreshing) { refreshing = true; window.location.reload() }
+      if (refreshing) return
+      refreshing = true
+      // sredi dela strani ne prekinemo: naloži se znova, ko zavihek ni viden, ali takoj po kliku na Posodobi
+      if (document.hidden || sessionStorage.getItem('studyos-posodobi')) { sessionStorage.removeItem('studyos-posodobi'); return location.reload() }
+      document.addEventListener('visibilitychange', () => { if (document.hidden) location.reload() })
     })
   })
 }

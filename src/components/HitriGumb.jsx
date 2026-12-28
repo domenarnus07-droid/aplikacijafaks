@@ -36,9 +36,9 @@ export default function HitriGumb({ onHitraSeja }) {
   return (
     <div className={`hitri ${odprt ? 'odprt' : ''}`} ref={okvir}>
       <div className="hitri-meni" role="menu" inert={odprt ? undefined : ''}>
-        {moznosti.map(m => (
-          <button key={m.ime} role="menuitem" onClick={() => { setOdprt(false); m.klik() }}>
-            <i className={`ti ${m.ikona}`} />{m.ime}{m.stanje && <span>{m.stanje}</span>}
+        {moznosti.map((m, i) => (
+          <button key={m.ime} role="menuitem" style={{ '--i': i }} onClick={() => { setOdprt(false); m.klik() }}>
+            <i className={`ti ${m.ikona}`} /><b>{m.ime}</b>{m.stanje && <span>{m.stanje}</span>}
           </button>
         ))}
       </div>

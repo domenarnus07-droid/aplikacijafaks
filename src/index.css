@@ -1648,67 +1648,6 @@ body.temno .gumb-ikona.aktiven {
 /* ════════════════════════════════════════════════════════════════
    SPLASH SCREEN
    ════════════════════════════════════════════════════════════════ */
-.splash {
-  position: fixed;
-  inset: 0;
-  z-index: 9999;
-  background: var(--ozadje1);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: opacity 0.5s ease, transform 0.5s ease;
-}
-.splash-ven { opacity: 0; transform: scale(1.04); pointer-events: none; }
-.splash-vsebina {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 16px;
-  animation: splash-vstop 0.6s ease;
-}
-@keyframes splash-vstop {
-  from { opacity: 0; transform: translateY(24px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-.splash-ikona {
-  font-size: 4rem;
-  animation: splash-nihaj 1.4s ease infinite alternate;
-}
-@keyframes splash-nihaj {
-  from { transform: translateY(0) scale(1); }
-  to   { transform: translateY(-10px) scale(1.05); }
-}
-.splash-ime {
-  font-size: 2.6rem;
-  font-weight: 800;
-  letter-spacing: -0.04em;
-  color: var(--besedilo1);
-}
-.splash-ime span { color: var(--modra); }
-.splash-vrstica {
-  width: 200px;
-  height: 3px;
-  background: var(--rob);
-  border-radius: 99px;
-  overflow: hidden;
-}
-.splash-napredek {
-  height: 100%;
-  background: linear-gradient(90deg, var(--modra), var(--modra3));
-  border-radius: 99px;
-  animation: splash-bar .65s cubic-bezier(.4,0,.2,1);
-}
-@keyframes splash-bar {
-  from { width: 0; }
-  to   { width: 100%; }
-}
-.splash-podnapis {
-  font-size: 0.78rem;
-  font-family: var(--mono);
-  color: var(--besedilo3);
-  letter-spacing: 0.08em;
-}
-
 /* ════════════════════════════════════════════════════════════════
    MOBILNI MENI — hamburger, overlay, zapri
    ════════════════════════════════════════════════════════════════ */

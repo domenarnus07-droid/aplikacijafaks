@@ -2,6 +2,7 @@
 import Ikona from '../components/Ikona.jsx'
 import { useState, useEffect, useLayoutEffect, useRef } from 'react'
 import { mirno } from '../animacije.jsx'
+import { useLetUr } from '../vstop.jsx'
 import { pridobiUrnik, ustvariUrniskiVnos, posodobiUrniskiVnos, izbrisiUrniskiVnos } from '../api.js'
 import { prikaziObvestilo } from '../toast.js'
 import { useApp } from '../App.jsx'
@@ -280,6 +281,7 @@ export default function Urnik() {
   const icsRef = useRef(null)
   const [nova, setNova] = useState(null)
   const mreza = useRef(null)
+  useLetUr(mreza, dogodki)
 
   // Nova ura pade na svoje mesto, sosednje se ob pristanku stresejo
   useLayoutEffect(() => {
@@ -462,7 +464,7 @@ export default function Urnik() {
                       {zacetniDogodek && (
                         <div
                           className="urnik-dogodek"
-                          data-ura={zacetniDogodek._id}
+                          data-ura={zacetniDogodek._id} data-dan={dan}
                           style={{
                             '--n': dan * 1.6 + (ura - 8) * .7,
                             background: barvaUre(zacetniDogodek, predmeti),
