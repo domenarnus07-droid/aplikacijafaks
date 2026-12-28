@@ -1,7 +1,7 @@
 /* © 2026 Domen Arnuš. Ikone: Tabler Icons (MIT). Ustvari skripte/ikone.py */
 @font-face{font-family:"tabler-icons";font-display:block;src:url("./ikone.woff2") format("woff2")}
 .ti{font-family:"tabler-icons"!important;speak:none;font-style:normal;font-weight:normal;font-variant:normal;text-transform:none;line-height:1;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
-.ti-activity:before{content:"\ed23"}
+.ti-adjustments:before{content:"\ea03"}
 .ti-alarm:before{content:"\ea04"}
 .ti-alert-circle:before{content:"\ea05"}
 .ti-alert-triangle:before{content:"\ea06"}
@@ -36,8 +36,6 @@
 .ti-calendar-week:before{content:"\fd30"}
 .ti-cards:before{content:"\f510"}
 .ti-chart-bar:before{content:"\ea59"}
-.ti-chart-bar-popular:before{content:"\fef7"}
-.ti-chart-dots:before{content:"\ee2f"}
 .ti-chart-histogram:before{content:"\f65c"}
 .ti-check:before{content:"\ea5e"}
 .ti-checkbox:before{content:"\eba6"}
@@ -50,7 +48,6 @@
 .ti-circle-check:before{content:"\ea67"}
 .ti-clipboard-list:before{content:"\ea6d"}
 .ti-clock:before{content:"\ea70"}
-.ti-clock-bolt:before{content:"\f844"}
 .ti-clock-play:before{content:"\f549"}
 .ti-cloud-rain:before{content:"\ea72"}
 .ti-coffee:before{content:"\ef0e"}
@@ -91,7 +88,6 @@
 .ti-letter-a:before{content:"\ec50"}
 .ti-link:before{content:"\eade"}
 .ti-list:before{content:"\eb6b"}
-.ti-list-check:before{content:"\eb6a"}
 .ti-logout:before{content:"\eba8"}
 .ti-map-pin:before{content:"\eae8"}
 .ti-maximize:before{content:"\eaea"}
@@ -110,7 +106,6 @@
 .ti-music:before{content:"\eafc"}
 .ti-note:before{content:"\eb6d"}
 .ti-notebook:before{content:"\eb96"}
-.ti-notes:before{content:"\eb6e"}
 .ti-palette:before{content:"\eb01"}
 .ti-paperclip:before{content:"\eb02"}
 .ti-pencil:before{content:"\eb04"}

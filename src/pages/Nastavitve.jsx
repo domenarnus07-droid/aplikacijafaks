@@ -7,6 +7,7 @@ import {
   pridobiZapiske, pridobiNaloge, pridobiUrnik,
   ustvariZapisek, ustvariNalogo,
 } from '../api.js'
+import Stran from '../components/Stran.jsx'
 
 // ── Smart uvoz (diff) modal ───────────────────────────────────────────────────
 function SmartUvozModal({ podatki, obstojeciZapiski, obstojeceNaloge, onPotrdi, onZapri }) {
@@ -208,7 +209,7 @@ function PredmetiUpravljanje({ predmeti, onShrani }) {
 
       {/* Dodaj novega */}
       <div style={{ padding: '16px 24px', background: 'var(--ozadje2)' }}>
-        <div style={{ fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase',
+        <div style={{ fontSize: '0.85rem', fontWeight: 600,
           letterSpacing: '0.07em', color: 'var(--besedilo3)', marginBottom: 10 }}>
           Dodaj nov predmet
         </div>
@@ -534,16 +535,10 @@ export default function Nastavitve() {
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column' }}>
+    <Stran naslov="Nastavitve" povzetek="Prilagodi StudyOS po svojih željah." className="nastavitve">
+      <section>
 
-      <div style={{ width: '100%', maxWidth: 860, marginBottom: 18 }}>
-        <h1 style={{ fontSize: '1.5rem', fontWeight: 700, letterSpacing: '-0.03em' }}>Nastavitve</h1>
-        <p style={{ color: 'var(--besedilo3)', fontSize: '0.9rem', marginTop: 4 }}>
-          Prilagodi StudyOS po svojih željah
-        </p>
-      </div>
-
-      <div style={{ width: '100%', maxWidth: 860, display: 'flex', flexDirection: 'column', gap: 20 }}>
+      <div className="nastavitve-stolpca">
 
         {/* Profil */}
         <Sekcija naslov="Profil">
@@ -676,7 +671,7 @@ export default function Nastavitve() {
         </Sekcija>
 
         {/* Predmeti */}
-        <Sekcija naslov="Predmeti — upravljaj sam">
+        <Sekcija naslov="Predmeti">
           <PredmetiUpravljanje predmeti={predmeti} onShrani={shraniPredmete} />
         </Sekcija>
 
@@ -727,7 +722,7 @@ export default function Nastavitve() {
         </Sekcija>
 
         {/* Dnevni opomnik */}
-        <Sekcija naslov="⏰  Dnevni opomnik za učenje">
+        <Sekcija naslov="Dnevni opomnik za učenje">
           <DnevniOpomnik obvestilaDovoljenja={obvestilaDovoljenja} />
         </Sekcija>
 
@@ -853,18 +848,16 @@ export default function Nastavitve() {
       )}
 
       {backupOdprt && <BackupUvoz onZapri={() => setBackupOdprt(false)} />}
-    </div>
+      </section>
+    </Stran>
   )
 }
 
 /* ── Pomožni komponenti ─────────────────────────────────────────────────────── */
 function Sekcija({ naslov, children }) {
   return (
-    <div style={{ background: 'var(--ozadje1)', border: '1.5px solid var(--rob)', borderRadius: 16, overflow: 'hidden' }}>
-      <div style={{ padding: '14px 24px', fontSize: '0.78rem', fontWeight: 700, textTransform: 'uppercase',
-        letterSpacing: '0.07em', color: 'var(--besedilo3)', background: 'var(--ozadje2)', borderBottom: '1.5px solid var(--rob)' }}>
-        {naslov}
-      </div>
+    <div className="nastavitve-skupina">
+      <h2>{naslov}</h2>
       {children}
     </div>
   )

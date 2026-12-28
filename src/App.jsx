@@ -343,7 +343,6 @@ export default function App() {
   }
 
   const Komponenta = (STRANI[stran] ?? STRANI.danes).komponenta
-  const brezOdmika = stran === 'zapiski' || stran === 'danes'
 
   if (splash) return <SplashScreen onDone={konecSplasha} />
   if (!prijavljenUporabnik) return (
@@ -389,7 +388,7 @@ export default function App() {
             onOdjava={odjava}
           />
 
-          <main className={`glavna-vsebina ${brezOdmika ? 'brez-odmika' : ''}`}>
+          <main className="glavna-vsebina brez-odmika">
             <div key={stran === 'zapiski' || stran === 'danes' ? stran : `${stran}-${sveze}`} className="stran-animacija">
               <Suspense fallback={<div className="stran-nalaga"><div className="nalagalnik" /></div>}><Komponenta /></Suspense>
             </div>

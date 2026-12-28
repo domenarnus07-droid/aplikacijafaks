@@ -3,6 +3,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { pridobiZapiske } from '../api.js'
 import { odkleniDosezek } from '../dosezki.js'
 import { beriKartice, shraniKartice, karticeZaDanes, izracunajNaslednjiPregled } from '../spacedRepetition.js'
+import Stran, { Preklop, oblika } from '../components/Stran.jsx'
 
 // ── Razčleni kartice iz zapiskov ──────────────────────────────────────────────
 function razcleniKartice(zapiski) {
@@ -181,16 +182,12 @@ function NastavitveKviza({ kartice, predmeti, onZacni }) {
 
   return (
     <div className="kviz-nastavitve">
-      <div style={{ fontSize: '3rem', marginBottom: 12 }}>🃏</div>
-      <h2 style={{ fontWeight: 800, marginBottom: 6 }}>Globalni kviz</h2>
-      <p style={{ color: 'var(--besedilo2)', marginBottom: 24, fontSize: '0.9rem' }}>
-        {filtrirane.length} kartic iz {new Set(filtrirane.map(k => k.zapisek)).size} zapiskov
-      </p>
+      <h2>{filtrirane.length ? 'Sestavi kviz' : 'Še ni kartic'}</h2>
+      {filtrirane.length > 0 && <p className="tiho" style={{ marginBottom: 20 }}>{oblika(filtrirane.length, 'kartica', 'kartici', 'kartice', 'kartic')} iz tvojih zapiskov.</p>}
 
       {filtrirane.length === 0 ? (
-        <div className="prazno-stanje">
-          <div className="prazno-ikona"><Ikona e="📝" /></div>
-          <p>Ni kartic. Dodaj vsebino v zapiske:</p>
+        <div className="tiho">
+          <p>Kartice nastanejo same iz zapiskov, če jih napišeš na enega od teh načinov:</p>
           <ul style={{ textAlign: 'left', marginTop: 10, lineHeight: 2, fontSize: '0.85rem', color: 'var(--besedilo2)' }}>
             <li>Začni vrstico z <code>Q:</code> in odgovor z <code>A:</code></li>
             <li>Uporabi <code>## Naslov</code> + odstavek</li>
@@ -304,7 +301,7 @@ function SRPonavljanje() {
       </div>
 
       <div className="sr-kartica" onClick={() => setObrnjeno(true)}>
-        <div style={{ fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '.08em', color: 'var(--besedilo3)', marginBottom: 8 }}>
+        <div style={{ fontSize: '0.7rem',  color: 'var(--besedilo3)', marginBottom: 8 }}>
           {obrnjeno ? 'Odgovor' : 'Vprašanje'}
         </div>
         <div style={{ fontSize: '1.05rem', fontWeight: 600, lineHeight: 1.6 }}>
@@ -438,32 +435,16 @@ export default function GlobalniKviz() {
   })()
 
   return (
-    <div className="kviz-okvir">
-      <div className="stran-glava">
-        <h1 className="stran-naslov">
-          <i className="ti ti-cards" style={{ color: 'var(--modra)', marginRight: 8 }} />
-          Kviz
-        </h1>
-        {faza === 'kviz' && zavihek === 'kviz' && (
-          <button className="gumb gumb-sekundarni" style={{ padding: '7px 14px', fontSize: '0.82rem' }}
-            onClick={() => setFaza('nastavitve')}>
-            <i className="ti ti-x" /> Zapri kviz
-          </button>
-        )}
-      </div>
-
-      {/* Tabs */}
-      <div className="filtri" style={{ marginBottom: 20 }}>
-        <button className={`filter-gumb ${zavihek === 'kviz' ? 'aktiven' : ''}`} onClick={() => setZavihek('kviz')}>
-          <i className="ti ti-cards" /> Kviz
-        </button>
-        <button className={`filter-gumb ${zavihek === 'sr' ? 'aktiven' : ''}`} onClick={() => setZavihek('sr')}>
-          <i className="ti ti-refresh" /> Ponavljanje (SR)
-          {srKarticeSt > 0 && (
-            <span className="znacka" style={{ marginLeft: 6 }}>{srKarticeSt}</span>
-          )}
-        </button>
-      </div>
+    <Stran
+      naslov="Kviz"
+      povzetek={faza === 'kviz' && zavihek === 'kviz' ? `Kartica ${indeks + 1} od ${kartice.length}` : `${oblika(vsaKartice.length, 'kartica', 'kartici', 'kartice', 'kartic')} iz tvojih zapiskov${srKarticeSt ? `, ${srKarticeSt} za ponovitev danes` : ''}.`}
+      orodja={<>
+        {faza === 'kviz' && zavihek === 'kviz' && <button className="gumb gumb-sekundarni" onClick={() => setFaza('nastavitve')}><i className="ti ti-x" /> Zapri kviz</button>}
+        <Preklop izbrano={zavihek} izberi={setZavihek} moznosti={[{ k: 'kviz', l: 'Kviz', ikona: 'ti-cards' }, { k: 'sr', l: srKarticeSt ? `Ponavljanje (${srKarticeSt})` : 'Ponavljanje', ikona: 'ti-refresh' }]} />
+      </>}
+      className="kviz"
+    >
+      <section>
 
       {zavihek === 'sr' && <SRPonavljanje />}
 
@@ -524,6 +505,7 @@ export default function GlobalniKviz() {
           onNovKviz={() => setFaza('nastavitve')}
         />
       )}
-    </div>
+      </section>
+    </Stran>
   )
 }

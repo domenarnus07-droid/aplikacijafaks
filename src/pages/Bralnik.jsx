@@ -1,6 +1,7 @@
 import Ikona from '../components/Ikona.jsx'
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
+import Stran, { Preklop, oblika } from '../components/Stran.jsx'
 
 const KLJUC = 'studyos-bralnik'
 const KATEGORIJE = ['Članek', 'Video', 'Knjiga', 'Orodje', 'Ostalo']
@@ -60,34 +61,16 @@ export default function Bralnik() {
   const stPr = seznam.filter(x =>  x.prebrano).length
 
   return (
-    <div className="stran-vsebina">
+    <Stran
+      naslov="Bralnik"
+      povzetek={stNe ? `${oblika(stNe, 'stvar čaka', 'stvari čakata', 'stvari čakajo', 'stvari čaka')} na branje.` : 'Članki, videi in strani za pozneje.'}
+      orodja={<button className="gumb gumb-primarni" onClick={odpriModal}><i className="ti ti-plus" /> Dodaj</button>}
+      className="bralnik"
+    >
+      <section>
 
-      {/* Glava */}
-      <div className="stran-glava">
-        <div>
-          <h1 className="stran-naslov"><i className="ti ti-bookmarks" /> Bralnik</h1>
-          <p style={{ color:'var(--besedilo3)', fontSize:'0.85rem', marginTop:2 }}>
-            Shranjeni članki, videi in strani za pozneje
-          </p>
-        </div>
-        <button className="gumb gumb-primarni" onClick={odpriModal}>
-          <i className="ti ti-plus" /> Dodaj
-        </button>
-      </div>
-
-      {/* Filtri */}
-      <div style={{ display:'flex', gap:8, marginBottom:20, flexWrap:'wrap', alignItems:'center' }}>
-        {[
-          { k:'vse',        l:`Vse (${seznam.length})` },
-          { k:'neprebrano', l:`Za prebrat (${stNe})` },
-          { k:'prebrano',   l:`Prebrano (${stPr})` },
-        ].map(({ k, l }) => (
-          <button key={k}
-            className={`gumb ${filter === k ? 'gumb-primarni' : 'gumb-sekundarni'}`}
-            style={{ padding:'6px 14px', fontSize:'0.8rem' }}
-            onClick={() => setFilter(k)}
-          >{l}</button>
-        ))}
+      <div className="vrsta-orodij">
+        <Preklop oznaka="Prikaži" izbrano={filter} izberi={setFilter} moznosti={[{ k: 'vse', l: `Vse (${seznam.length})` }, { k: 'neprebrano', l: `Za branje (${stNe})` }, { k: 'prebrano', l: `Prebrano (${stPr})` }]} />
         <input
           className="vhod"
           style={{ flex:1, minWidth:160, fontSize:'0.82rem', padding:'7px 12px' }}
@@ -99,19 +82,17 @@ export default function Bralnik() {
 
       {/* Seznam */}
       {prikazano.length === 0 ? (
-        <div className="prazno-stanje">
-          <div className="prazno-ikona"><Ikona e="🔖" /></div>
-          <p>{seznam.length === 0 ? 'Ni shranjenih zaznamkov. Dodaj prvega!' : 'Ni zadetkov.'}</p>
+        <div className="prazno">
+          <b>{seznam.length === 0 ? 'Seznam za branje je prazen.' : 'Ni zadetkov.'}</b>
+          {seznam.length === 0 && <><p>Shrani povezavo do članka ali videa in jo odpri, ko imaš čas.</p><button className="gumb gumb-sekundarni" onClick={odpriModal}>Dodaj povezavo</button></>}
         </div>
       ) : (
-        <div style={{ display:'flex', flexDirection:'column', gap:10 }}>
+        <div style={{ display:'flex', flexDirection:'column', gap:0 }}>
           {prikazano.map(v => {
             const barva = KAT_BARVE[v.kategorija] || '#94A3B8'
             return (
               <div key={v.id} style={{
-                background:'var(--ozadje1)', border:'1.5px solid var(--rob)',
-                borderLeft:`4px solid ${v.prebrano ? 'var(--zelena)' : barva}`,
-                borderRadius:12, padding:'14px 16px',
+                borderBottom:'1px solid var(--rob)', padding:'14px 0',
                 display:'flex', gap:14, alignItems:'flex-start',
                 opacity: v.prebrano ? 0.65 : 1,
               }}>
@@ -126,7 +107,7 @@ export default function Bralnik() {
                     display:'inline-block', fontSize:'0.62rem', fontWeight:700,
                     padding:'2px 8px', borderRadius:99,
                     background:`${barva}22`, color:barva,
-                    textTransform:'uppercase', letterSpacing:'0.07em', marginBottom:5,
+                    marginBottom:5,
                   }}>{v.kategorija}</span>
                   <a href={v.url} target="_blank" rel="noopener noreferrer" style={{
                     display:'block', fontWeight:600, fontSize:'0.9rem', color:'var(--besedilo1)',
@@ -229,6 +210,7 @@ export default function Bralnik() {
         </div>,
         document.body
       )}
-    </div>
+      </section>
+    </Stran>
   )
 }

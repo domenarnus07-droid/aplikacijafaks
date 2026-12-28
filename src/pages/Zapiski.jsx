@@ -1170,12 +1170,21 @@ export default function Zapiski() {
             {fullscreen && <div className="fs-indikator"><i className="ti ti-minimize" /> Esc za izhod · Ctrl+F za preklop</div>}
           </>
         ) : (
-          <div className="urednik-brez-izbire">
-            <i className="ti ti-notebook" />
-            <p>Izberi zapisek ali ustvari novega.</p>
-            <button className="gumb gumb-primarni" onClick={novZapisek}>
-              <i className="ti ti-plus" /> Nov zapisek
-            </button>
+          <div className="zapiski-zacetek">
+            <h1>{zapiski.length ? 'Kje nadaljujemo?' : 'Tukaj bodo tvoji zapiski.'}</h1>
+            <div>
+              {[...zapiski].sort((a, b) => new Date(b.posodobljen || b.ustvarjen || 0) - new Date(a.posodobljen || a.ustvarjen || 0)).slice(0, 6).map(z => {
+                const p = predmeti.find(p => p.id === z.predmet)
+                return (
+                  <button key={z._id} onClick={() => izberiZapisek(z)}>
+                    <span style={{ color: p?.barva }}><Ikona e={p?.ikona || '📝'} /></span>
+                    <b>{z.naslov || 'Brez naslova'}</b>
+                    <small>{[p?.ime, new Date(z.posodobljen || z.ustvarjen || Date.now()).toLocaleDateString('sl-SI', { day: 'numeric', month: 'long' })].filter(Boolean).join(', ')}</small>
+                  </button>
+                )
+              })}
+            </div>
+            <button className="gumb gumb-primarni" onClick={novZapisek}><i className="ti ti-plus" /> Nov zapisek</button>
           </div>
         )}
       </div>

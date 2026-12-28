@@ -6,6 +6,8 @@ import {
 } from '../api.js'
 import { prikaziObvestilo } from '../toast.js'
 import { useApp } from '../App.jsx'
+import { barvaUre } from '../barve.js'
+import Stran, { Stevilke, Stolpci, zadnjiDnevi, DAN_KRATKO, oblika } from '../components/Stran.jsx'
 
 const DNEVI = ['ponedeljek', 'torek', 'sreda', 'četrtek', 'petek', 'sobota', 'nedelja']
 
@@ -28,13 +30,13 @@ function slovenskiDatum() {
 const WIDGETI_PRIVZETI = {
   rok: true, nadaljuj: true, cilji: true, pomo_graf: true,
   urnik: true, naloge: true, statistike: true, aktivnost: true,
-  fokus_seznam: true, napredek_predmetov: true, navade: true,
+  fokus_seznam: true, navade: true,
 }
 const WIDGET_IMENA = {
-  rok: 'Naslednji rok', nadaljuj: 'Nadaljuj zapisek', cilji: 'Cilji + Opomba',
-  pomo_graf: 'Fokus timer graf', urnik: 'Današnji urnik', naloge: 'Aktivne naloge',
-  statistike: 'Statistike po predmetih', aktivnost: 'Aktivnost heatmap',
-  fokus_seznam: 'Danes naredim', napredek_predmetov: 'Napredek predmetov',
+  rok: 'Naslednji rok', nadaljuj: 'Nadaljuj zapisek', cilji: 'Cilji tega tedna',
+  pomo_graf: 'Minute fokusa', urnik: 'Današnji urnik', naloge: 'Aktivne naloge',
+  statistike: 'Predmeti', aktivnost: 'Aktivnost',
+  fokus_seznam: 'Danes naredim',
   navade: 'Dnevne navade',
 }
 
@@ -83,12 +85,12 @@ function belezidanes() {
 // ── Aktivnost heatmap ─────────────────────────────────────────────────────────
 function AktivnostMreza({ zapiski, naloge }) {
   const TEDNOV = 10
-  const danes  = new Date(); danes.setHours(0, 0, 0, 0)
+  const danes  = new Date(); danes.setHours(12, 0, 0, 0)
 
   const aktivnost = {}
   const dodaj = (dateStr) => {
     if (!dateStr) return
-    const d = new Date(dateStr); d.setHours(0, 0, 0, 0)
+    const d = new Date(dateStr); d.setHours(12, 0, 0, 0)
     const k = d.toISOString().slice(0, 10)
     aktivnost[k] = (aktivnost[k] || 0) + 1
   }
@@ -127,22 +129,22 @@ function AktivnostMreza({ zapiski, naloge }) {
   const KRATKO = ['P','T','S','Č','P','S','N']
   return (
     <div>
-      <div style={{ display: 'flex', gap: 3, overflowX: 'auto' }}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 3, marginRight: 2 }}>
+      <div style={{ display: 'flex', gap: 4 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginRight: 2 }}>
           {KRATKO.map((d, i) => (
-            <div key={i} style={{ height: 12, fontSize: '0.6rem', color: 'var(--besedilo3)', width: 12, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <div key={i} style={{ height: 14, fontSize: '0.6rem', color: 'var(--besedilo3)', width: 12, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               {i % 2 === 0 ? d : ''}
             </div>
           ))}
         </div>
         {tedni.map((teden, ti) => (
-          <div key={ti} style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+          <div key={ti} style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 4 }}>
             {teden.map((cel, di) => (
               <div
                 key={di}
                 title={cel.stevilo !== null ? `${cel.kljuc}: ${cel.stevilo}` : ''}
                 style={{
-                  width: 12, height: 12, borderRadius: 2,
+                  height: 14, borderRadius: 3,
                   background: barva(cel.stevilo),
                   boxSizing: 'border-box',
                   border: cel.je_danes ? `1.5px solid var(--modra)` : 'none',
@@ -168,31 +170,14 @@ function OdstevalnikRoka({ naloga }) {
   const barva = diff <= 0 ? 'var(--rdeca)' : diff <= 2 ? 'var(--rumena)' : 'var(--modra)'
 
   return (
-    <div style={{
-      display: 'flex', alignItems: 'center', gap: 12,
-      padding: '10px 16px', borderRadius: 10,
-      background: barva + '18', border: `1.5px solid ${barva}44`,
-    }}>
-      <i className="ti ti-clock-bolt" style={{ color: barva, fontSize: '1.2rem' }} />
-      <div style={{ flex: 1 }}>
-        <div style={{ fontWeight: 600, fontSize: '0.875rem' }}>{naloga.besedilo}</div>
-        <div style={{ fontSize: '0.72rem', color: 'var(--besedilo3)', marginTop: 2 }}>
-          {diff < 0    ? `Zamujeno za ${Math.abs(diff)} dni`
-           : diff === 0 ? 'Rok je danes!'
-           : diff === 1 ? 'Rok je jutri'
-           : `Rok čez ${diff} dni`}
-        </div>
-      </div>
-      <span style={{ fontWeight: 700, fontFamily: 'var(--mono)', fontSize: '1.5rem', color: barva }}>
-        {diff <= 0 ? '0' : diff}
-        <span style={{ fontSize: '0.65rem', fontWeight: 400, marginLeft: 2 }}>dni</span>
-      </span>
+    <div className="rok-velik">
+      <strong style={{ color: barva }}>{diff === 0 ? 'Danes' : diff === 1 ? 'Jutri' : oblika(Math.abs(diff), 'dan', 'dneva', 'dni', 'dni')}</strong>
+      <span>{diff < 0 && 'zamuja '}<b>{naloga.besedilo}</b></span>
     </div>
   )
 }
 
 const PRIORITETA_VRSTNI_RED = { visoka: 0, srednja: 1, nizka: 2 }
-const BARVE_STAT = ['var(--modra)', 'var(--zelena)', 'var(--rumena)', 'var(--rdeca)']
 
 // ── Cilji tega tedna ──────────────────────────────────────────────────────────
 function getTeden() {
@@ -250,7 +235,7 @@ function CiljiWidget() {
   return (
     <div className="kartica" style={{ marginBottom: 0 }}>
       <div className="dash-kartica-naslov" style={{ justifyContent: 'space-between' }}>
-        <span><i className="ti ti-target" style={{ color: 'var(--vijolicna)' }} /> Cilji tega tedna</span>
+        <span>Cilji tega tedna</span>
         {skupaj > 0 && <span style={{ fontSize: '0.75rem', fontFamily: 'var(--mono)', color: 'var(--besedilo3)' }}>{opravljenih}/{skupaj}</span>}
       </div>
 
@@ -305,92 +290,6 @@ function CiljiWidget() {
   )
 }
 
-function StickyNote() {
-  const [besedilo, setBesedilo] = useState(() => localStorage.getItem('studyos-sticky') || '')
-  function shrani(v) {
-    setBesedilo(v)
-    localStorage.setItem('studyos-sticky', v)
-  }
-  return (
-    <div className="kartica dash-sticky-kartica" style={{ marginBottom: 0 }}>
-      <div className="dash-kartica-naslov">
-        <i className="ti ti-note" style={{ color: '#F59E0B' }} /> Hitra opomba
-      </div>
-      <textarea
-        className="dash-sticky-textarea"
-        placeholder="Zapiši kar hočeš… shrani se samodejno."
-        value={besedilo}
-        onChange={e => shrani(e.target.value)}
-      />
-    </div>
-  )
-}
-
-// ── Pomodoro tedenski graf ────────────────────────────────────────────────────
-function PomodoroGraf() {
-  const sesije = (() => {
-    try { return JSON.parse(localStorage.getItem('studyos-pomo-sesije') || '[]') } catch { return [] }
-  })()
-
-  const danes = new Date(); danes.setHours(0, 0, 0, 0)
-  const DNI_KR = ['Pon', 'Tor', 'Sre', 'Čet', 'Pet', 'Sob', 'Ned']
-
-  const dnevi = []
-  for (let i = 6; i >= 0; i--) {
-    const d = new Date(danes)
-    d.setDate(danes.getDate() - i)
-    dnevi.push(d.toISOString().slice(0, 10))
-  }
-
-  const minutePoDnevu = {}
-  dnevi.forEach(d => { minutePoDnevu[d] = 0 })
-  sesije.forEach(s => {
-    if (s.tip !== 'fokus') return
-    const d = new Date(s.zacetek).toISOString().slice(0, 10)
-    if (d in minutePoDnevu) minutePoDnevu[d] += (s.trajanje || 0)
-  })
-
-  const maxMin = Math.max(1, ...Object.values(minutePoDnevu))
-  const skupajMin = Object.values(minutePoDnevu).reduce((a, b) => a + b, 0)
-
-  return (
-    <div className="kartica">
-      <div className="dash-kartica-naslov" style={{ justifyContent: 'space-between' }}>
-        <span><i className="ti ti-chart-bar" style={{ color: '#3B82F6' }} /> Fokus — zadnjih 7 dni</span>
-        <span style={{ fontSize: '0.75rem', fontFamily: 'var(--mono)', color: 'var(--besedilo3)' }}>
-          {skupajMin} min skupaj
-        </span>
-      </div>
-      <div className="pomo-graf">
-        {dnevi.map(d => {
-          const min = minutePoDnevu[d] || 0
-          const dayNum = new Date(d).getDay()
-          const kratko = DNI_KR[dayNum === 0 ? 6 : dayNum - 1]
-          const jeDanes = d === danes.toISOString().slice(0, 10)
-          const h = Math.max(4, Math.round((min / maxMin) * 80))
-          return (
-            <div key={d} className="pomo-graf-stolpec">
-              {min > 0 && <div className="pomo-graf-vrednost">{min}</div>}
-              <div
-                className="pomo-graf-palica"
-                style={{
-                  height: h,
-                  background: jeDanes ? '#3B82F6' : '#3B82F6aa',
-                  border: jeDanes ? '2px solid #1D4ED8' : 'none',
-                }}
-                title={`${d}: ${min} min fokusa`}
-              />
-              <div className="pomo-graf-oznaka" style={{ color: jeDanes ? 'var(--modra)' : 'var(--besedilo3)', fontWeight: jeDanes ? 700 : 400 }}>
-                {kratko}
-              </div>
-            </div>
-          )
-        })}
-      </div>
-    </div>
-  )
-}
-
 // ── Fokus seznam za danes ─────────────────────────────────────────────────────
 function FokusSeznam() {
   const danes = new Date().toISOString().slice(0, 10)
@@ -421,7 +320,7 @@ function FokusSeznam() {
   return (
     <div className="kartica" style={{ marginBottom: 0 }}>
       <div className="dash-kartica-naslov" style={{ justifyContent: 'space-between' }}>
-        <span><i className="ti ti-list-check" style={{ color: '#22C55E' }} /> Danes naredim</span>
+        <span>Danes naredim</span>
         {items.length > 0 && (
           <span style={{ fontSize: '0.75rem', fontFamily: 'var(--mono)', color: 'var(--besedilo3)' }}>
             {opravljenih}/{items.length}
@@ -474,59 +373,6 @@ function FokusSeznam() {
           ))}
         </div>
       )}
-    </div>
-  )
-}
-
-// ── Napredek predmetov (SVG rings) ────────────────────────────────────────────
-function NapredekPredmetov({ predmeti, zapiski, naloge }) {
-  const aktivni = predmeti.filter(p =>
-    zapiski.some(z => z.predmet === p.id) || naloge.some(n => n.predmet === p.id)
-  )
-  if (aktivni.length === 0) return null
-
-  return (
-    <div className="kartica">
-      <div className="dash-kartica-naslov">
-        <i className="ti ti-circle-check" style={{ color: 'var(--modra)' }} /> Napredek predmetov
-      </div>
-      <div className="napredek-mrezica">
-        {aktivni.map(p => {
-          const pN = naloge.filter(n => n.predmet === p.id)
-          const pO = pN.filter(n => n.opravljeno)
-          const pct = pN.length > 0 ? Math.round(pO.length / pN.length * 100) : 0
-          const pZ = zapiski.filter(z => z.predmet === p.id).length
-          const r = 22
-          const circ = 2 * Math.PI * r
-          const dash = (pct / 100) * circ
-          return (
-            <div key={p.id} className="napredek-ring-okvir">
-              <svg width={58} height={58} viewBox="0 0 58 58">
-                <circle cx={29} cy={29} r={r} fill="none" stroke="var(--ozadje3)" strokeWidth={5} />
-                {pN.length > 0 && (
-                  <circle
-                    cx={29} cy={29} r={r} fill="none"
-                    stroke={p.barva} strokeWidth={5}
-                    strokeDasharray={`${dash} ${circ - dash}`}
-                    strokeLinecap="round"
-                    transform="rotate(-90 29 29)"
-                    style={{ transition: 'stroke-dasharray 0.6s ease' }}
-                  />
-                )}
-                <text x="29" y="33" textAnchor="middle" fontSize="11" fontWeight="700" fill={p.barva}>
-                  {pN.length > 0 ? `${pct}%` : pZ}
-                </text>
-              </svg>
-              <div style={{ fontSize: '0.7rem', fontWeight: 600, textAlign: 'center', color: 'var(--besedilo2)', marginTop: 4 }}>
-                <Ikona e={p.ikona} /> {p.ime.split(' ')[0]}
-              </div>
-              <div style={{ fontSize: '0.62rem', color: 'var(--besedilo3)', textAlign: 'center' }}>
-                {pZ > 0 && `${pZ} zap.`}{pZ > 0 && pN.length > 0 && ' · '}{pN.length > 0 && `${pO.length}/${pN.length} nal.`}
-              </div>
-            </div>
-          )
-        })}
-      </div>
     </div>
   )
 }
@@ -598,8 +444,7 @@ function HabitTracker() {
   return (
     <div className="kartica">
       <div className="dash-kartica-naslov">
-        <i className="ti ti-checklist" style={{ color: 'var(--zelena)' }} />
-        Dnevne navade
+                Dnevne navade
         <span style={{ marginLeft: 'auto', fontSize: '0.75rem', color: 'var(--besedilo3)', fontFamily: 'var(--mono)' }}>
           {opravljenih}/{vseh}
         </span>
@@ -614,41 +459,14 @@ function HabitTracker() {
         }} />
       </div>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+      <div>
         {NAVADE_SEZNAM.map(n => {
           const done = !!stanje[n.id]
           return (
-            <button
-              key={n.id}
-              onClick={() => preklopi(n.id)}
-              style={{
-                display: 'flex', alignItems: 'center', gap: 10,
-                padding: '8px 12px', borderRadius: 8, border: 'none', cursor: 'pointer',
-                background: done
-                  ? 'color-mix(in srgb, var(--zelena) 12%, var(--ozadje2))'
-                  : 'var(--ozadje2)',
-                textAlign: 'left', fontFamily: 'inherit',
-                borderLeft: `3px solid ${done ? 'var(--zelena)' : 'var(--rob)'}`,
-                transition: 'all 0.18s ease',
-              }}
-            >
-              <span style={{ fontSize: '1.1rem', flexShrink: 0 }}><Ikona e={n.ikona} /></span>
-              <span style={{
-                flex: 1, fontSize: '0.85rem', color: 'var(--besedilo1)',
-                textDecoration: done ? 'line-through' : 'none',
-                opacity: done ? 0.55 : 1, transition: 'all 0.18s',
-              }}>
-                {n.ime}
-              </span>
-              <div style={{
-                width: 20, height: 20, borderRadius: '50%', flexShrink: 0,
-                border: `2px solid ${done ? 'var(--zelena)' : 'var(--rob)'}`,
-                background: done ? 'var(--zelena)' : 'transparent',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                transition: 'all 0.18s',
-              }}>
-                {done && <i className="ti ti-check" style={{ fontSize: '0.65rem', color: 'white' }} />}
-              </div>
+            <button key={n.id} className={`navada-vrsta ${done ? 'opravljen' : ''}`} aria-pressed={done} onClick={() => preklopi(n.id)}>
+              <span className="danes-kljukica"><i className="ti ti-check" /></span>
+              <span>{n.ime}</span>
+              <Ikona e={n.ikona} />
             </button>
           )
         })}
@@ -697,7 +515,7 @@ function StickyNotes() {
   return (
     <div className="kartica">
       <div className="dash-kartica-naslov">
-        <i className="ti ti-notes" style={{ color: '#F59E0B' }} /> Sticky Notes
+        Listki
       </div>
 
       {/* Vhod za novo */}
@@ -729,7 +547,7 @@ function StickyNotes() {
 
       {/* Prikaz */}
       {notes.length === 0 ? (
-        <p style={{ color:'var(--besedilo3)', fontSize:'0.82rem', fontStyle:'italic' }}>Ni opomnikov.</p>
+        <p style={{ color:'var(--besedilo3)', fontSize:'0.82rem', fontStyle:'italic' }}>Zapiši si nekaj na hitro.</p>
       ) : (
         <div style={{ display:'flex', flexWrap:'wrap', gap:8 }}>
           {notes.map(n => (
@@ -810,9 +628,9 @@ Napiši kratek, motivacijski povzetek dneva v 3–4 stavkih. Poudari kaj je nujn
   }
 
   return (
-    <div className="kartica" style={{ borderLeft:'3px solid var(--modra)' }}>
+    <div className="kartica">
       <div className="dash-kartica-naslov" style={{ justifyContent:'space-between' }}>
-        <span><i className="ti ti-sparkles" style={{ color:'var(--modra)' }} /> AI povzetek dneva</span>
+        <span>AI povzetek dneva</span>
         <button
           className="gumb gumb-sekundarni"
           style={{ padding:'5px 12px', fontSize:'0.78rem' }}
@@ -829,7 +647,7 @@ Napiši kratek, motivacijski povzetek dneva v 3–4 stavkih. Poudari kaj je nujn
         <p style={{ fontSize:'0.875rem', lineHeight:1.65, color:'var(--besedilo1)', margin:0 }}>{besedilo}</p>
       ) : (
         <p style={{ color:'var(--besedilo3)', fontSize:'0.85rem', fontStyle:'italic' }}>
-          Klikni "Generiraj" za AI povzetek tvojega dneva na podlagi urnika in nalog.
+          Umetna inteligenca iz urnika in nalog sestavi kratek pregled dneva.
         </p>
       )}
     </div>
@@ -884,16 +702,14 @@ export default function Dashboard() {
   if (nalaga) return <div className="nalagalnik" />
 
   const streak = izracunajStreak()
-  const skupajZapiskov  = zapiski.length
   const opravljenih     = naloge.filter(n => n.opravljeno).length
   const neopravljenih   = naloge.filter(n => !n.opravljeno).length
   const danesDan        = new Date().getDay() === 0 ? 6 : new Date().getDay() - 1
   const danasnjiDogodki = dogodki.filter(d => d.dan === danesDan)
-  const aktivniPredmeti = [...new Set(dogodki.map(d => d.predmet).filter(Boolean))].length
 
   const aktivneNaloge = naloge
     .filter(n => !n.opravljeno)
-    .sort((a, b) => PRIORITETA_VRSTNI_RED[a.prioriteta] - PRIORITETA_VRSTNI_RED[b.prioriteta])
+    .sort((a, b) => (a.rok || '9').localeCompare(b.rok || '9') || PRIORITETA_VRSTNI_RED[a.prioriteta] - PRIORITETA_VRSTNI_RED[b.prioriteta])
     .slice(0, 6)
 
   const zadnjiZapisekId = localStorage.getItem('studyos-zadnji-zapisek')
@@ -913,307 +729,105 @@ export default function Dashboard() {
     }))
     .filter(p => p.zapiskov > 0 || p.nalog > 0 || p.ur > 0)
 
+  const sesije = (() => { try { return JSON.parse(localStorage.getItem('studyos-pomo-sesije') || '[]').filter(x => x.tip === 'fokus') } catch { return [] } })()
+  const fokusDnevi = zadnjiDnevi(7).map(({ kljuc, datum }, i) => ({
+    kljuc, zdaj: i === 6, oznaka: DAN_KRATKO[datum.getDay()], opis: datum.toLocaleDateString('sl-SI'),
+    n: sesije.filter(x => new Date(x.zacetek).toISOString().slice(0, 10) === kljuc).reduce((a, x) => a + (x.trajanje || 0), 0),
+  }))
+  const povzetek = [
+    slovenskiDatum().replace(/^./, c => c.toUpperCase()) + '.',
+    neopravljenih ? `${neopravljenih % 100 === 1 ? 'Čaka' : neopravljenih % 100 === 2 ? 'Čakata' : neopravljenih % 100 < 5 ? 'Čakajo' : 'Čaka'} ${oblika(neopravljenih, 'naloga', 'nalogi', 'naloge', 'nalog')}.` : 'Vse naloge so opravljene.',
+  ].join(' ')
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      {/* Glava */}
-      <div className="stran-glava" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 4, marginBottom: 0 }}>
-        <div style={{ display: 'flex', alignItems: 'flex-start', width: '100%', justifyContent: 'space-between' }}>
-          <div>
-            <h1 style={{ fontSize: '1.8rem', fontWeight: 800, letterSpacing: '-0.03em', marginBottom: 4 }}>
-              {pozdrav()}
-            </h1>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <span style={{
-                fontSize: '0.78rem', fontWeight: 600, fontFamily: 'var(--mono)',
-                background: 'var(--ozadje2)', border: '1px solid var(--rob)',
-                borderRadius: 99, padding: '3px 12px', color: 'var(--besedilo3)',
-              }}>
-                <i className="ti ti-calendar" style={{ marginRight: 5 }} />
-                {slovenskiDatum()}
-              </span>
-            </div>
-          </div>
-          <button
-            className={`gumb-ikona ${nastaviOdprt ? 'aktiven' : ''}`}
-            onClick={() => setNastaviOdprt(o => !o)}
-            title="Prilagodi razdelke"
-            style={{ width: 36, height: 36, marginTop: 4 }}
-          >
-            <i className="ti ti-layout-grid" />
-          </button>
-        </div>
-        {nastaviOdprt && (
-          <DashNastavi
-            widgeti={widgeti}
-            onSprememba={shraniWidgete}
-            onZapri={() => setNastaviOdprt(false)}
-          />
-        )}
-      </div>
-
-      {/* Stat kartice */}
-      <div className="stat-mrezica">
-        {[
-          { oznaka: 'Zapiski',         vrednost: skupajZapiskov,  pod: 'vsi predmeti',    ikona: 'ti-notebook'    },
-          { oznaka: 'Opravljeno',      vrednost: opravljenih,     pod: `od ${naloge.length} nalog`, ikona: 'ti-circle-check' },
-          { oznaka: 'Predmeti',        vrednost: aktivniPredmeti, pod: 'ta teden v urniku', ikona: 'ti-calendar-week' },
-          { oznaka: 'V čakalni vrsti', vrednost: neopravljenih,   pod: 'aktivnih nalog',  ikona: 'ti-clock'       },
-        ].map((s, i) => (
-          <div key={i} className="stat-kartica" style={{ '--barva-vrha': BARVE_STAT[i] }}>
-            <style>{`.stat-kartica:nth-child(${i+1})::before { background: ${BARVE_STAT[i]}; } .stat-kartica:nth-child(${i+1})::after { background: ${BARVE_STAT[i]}; }`}</style>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-              <span className="stat-oznaka" style={{ marginBottom: 0 }}>{s.oznaka}</span>
-              <div style={{
-                width: 32, height: 32, borderRadius: 8, flexShrink: 0,
-                background: `${BARVE_STAT[i]}18`,
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-              }}>
-                <i className={`ti ${s.ikona}`} style={{ color: BARVE_STAT[i], fontSize: '1rem' }} />
-              </div>
-            </div>
-            <span className="stat-vrednost" style={{ color: BARVE_STAT[i] }}>{s.vrednost}</span>
-            <span className="stat-podnapis">{s.pod}</span>
-          </div>
-        ))}
-      </div>
-
-      {/* ── Vrstica 1: Streak + Navade ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
-        <div className="dash-streak" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 12 }}>
-          {/* Zgoraj: število + plamen */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 14, width: '100%' }}>
-            <div className="dash-streak-stevilka">{streak}</div>
-            <div className="dash-streak-info" style={{ flex: 1 }}>
-              <div className="dash-streak-naslov">
-                {streak === 0 ? 'Začni streak!' : streak === 1 ? '1 dan streak' : `${streak} dni streak`}
-              </div>
-              <div className="dash-streak-opis">
-                {streak === 0 ? 'Odpri aplikacijo vsak dan' :
-                 streak < 7  ? `${7 - streak} dni do tedenskega streaka` :
-                 streak < 30 ? `${30 - streak} dni do mesečnega streaka` :
-                 'Odlično! Vztrajaj!'}
-              </div>
-            </div>
-            <div className="dash-streak-plamen">
-              <Ikona e={streak === 0 ? '💤' : streak < 30 ? '🔥' : '🏆'} />
-            </div>
-          </div>
-
-          {/* 7-dnevni pregled */}
-          <div style={{ width: '100%' }}>
-            <div style={{ fontSize: '0.7rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.07em', color: 'var(--besedilo3)', marginBottom: 8 }}>
-              Zadnjih 7 dni
-            </div>
-            <div style={{ display: 'flex', gap: 6, width: '100%' }}>
-              {Array.from({ length: 7 }, (_, i) => {
-                const d = new Date(); d.setDate(d.getDate() - (6 - i)); d.setHours(0,0,0,0)
-                const k = d.toISOString().slice(0, 10)
-                const aktiven = (() => { try { return JSON.parse(localStorage.getItem('studyos-aktivni-dnevi') || '[]').includes(k) } catch { return false } })()
-                const jeDanes = i === 6
-                const dnKratko = ['P','T','S','Č','P','S','N'][(d.getDay() + 6) % 7]
-                return (
-                  <div key={k} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
-                    <div style={{
-                      width: '100%', aspectRatio: '1', borderRadius: 8,
-                      background: aktiven ? 'var(--rumena)' : jeDanes ? 'var(--rumena)22' : 'var(--ozadje3)',
-                      border: jeDanes ? '2px solid var(--rumena)' : '2px solid transparent',
-                      display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      fontSize: '0.7rem',
-                    }}>
-                      {aktiven && <i className="ti ti-check" style={{ color: '#fff', fontSize: '0.75rem', fontWeight: 900 }} />}
-                    </div>
-                    <span style={{ fontSize: '0.62rem', color: 'var(--besedilo3)', fontWeight: jeDanes ? 700 : 400 }}>{dnKratko}</span>
-                  </div>
-                )
-              })}
-            </div>
-          </div>
-
-          {/* Napredek bar do naslednjega mejnika */}
-          {streak > 0 && (
-            <div style={{ width: '100%' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.68rem', color: 'var(--besedilo3)', marginBottom: 4 }}>
-                <span>Napredek do {streak < 7 ? '7' : streak < 30 ? '30' : '100'} dni</span>
-                <span style={{ fontFamily: 'var(--mono)', fontWeight: 700, color: 'var(--rumena)' }}>
-                  {streak}/{streak < 7 ? 7 : streak < 30 ? 30 : 100}
-                </span>
-              </div>
-              <div style={{ height: 6, background: 'var(--ozadje3)', borderRadius: 99, overflow: 'hidden' }}>
-                <div style={{
-                  height: '100%', borderRadius: 99,
-                  background: 'linear-gradient(90deg, var(--rumena), #f97316)',
-                  width: `${Math.min(100, (streak / (streak < 7 ? 7 : streak < 30 ? 30 : 100)) * 100)}%`,
-                  transition: 'width 0.5s ease',
-                }} />
-              </div>
-            </div>
-          )}
-        </div>
-        {widgeti.navade
-          ? <HabitTracker />
-          : <div />
-        }
-      </div>
-
-      {/* ── Vrstica 2: Rok / Hitri dostop + Nadaljuj zapisek ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
-        {widgeti.rok && naslednjRok ? (
+    <Stran
+      naslov={pozdrav()}
+      povzetek={povzetek}
+      stolpci="tri"
+      orodja={<button className="gumb gumb-sekundarni" aria-expanded={nastaviOdprt} onClick={() => setNastaviOdprt(o => !o)}><i className="ti ti-adjustments" /> Prilagodi</button>}
+      pas={<>
+        <Stevilke vrednosti={[
+          { n: streak, opis: oblika(streak, 'dan zapored', 'dneva zapored', 'dni zapored', 'dni zapored').replace(/^\d+ /, '') },
+          { n: zapiski.length, opis: 'zapiskov' },
+          { n: `${opravljenih}/${naloge.length}`, opis: 'opravljenih nalog' },
+          { n: dogodki.reduce((a, d) => a + (d.trajanje || 1), 0), opis: 'ur na teden' },
+        ]} />
+        {widgeti.pomo_graf && fokusDnevi.some(d => d.n) && <figure><figcaption>Minute fokusa, zadnjih 7 dni</figcaption><Stolpci podatki={fokusDnevi} /></figure>}
+      </>}
+    >
+      {nastaviOdprt && <DashNastavi widgeti={widgeti} onSprememba={shraniWidgete} onZapri={() => setNastaviOdprt(false)} />}
+      <section>
+        {widgeti.navade && <HabitTracker />}
+        {widgeti.cilji && <CiljiWidget />}
+        <StickyNotes />
+      </section>
+      <section>
+        {widgeti.rok && naslednjRok && (
           <div className="kartica">
-            <div className="dash-kartica-naslov">
-              <i className="ti ti-alarm" style={{ color: 'var(--rdeca)' }} /> Naslednji rok
-            </div>
+            <div className="dash-kartica-naslov">Naslednji rok</div>
             <OdstevalnikRoka naloga={naslednjRok} />
           </div>
-        ) : (
+        )}
+        {widgeti.naloge && (
           <div className="kartica">
-            <div className="dash-kartica-naslov">
-              <i className="ti ti-bolt" style={{ color: 'var(--rumena)' }} /> Hitri dostop
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-              {[
-                { ikona: 'ti-notebook',       barva: '#3B82F6', ime: 'Nov zapisek',  stran: 'zapiski'    },
-                { ikona: 'ti-check',          barva: '#22C55E', ime: 'Nova naloga',  stran: 'naloge'     },
-                { ikona: 'ti-calendar-event', barva: '#8B5CF6', ime: 'Nov izpit',    stran: 'izpiti'     },
-                { ikona: 'ti-clock',          barva: '#F59E0B', ime: 'Fokus timer',  stran: null, onClick: () => window.dispatchEvent(new CustomEvent('studyos:zacni-pomo')) },
-              ].map((a, i) => (
-                <button key={i}
-                  onClick={() => a.onClick ? a.onClick() : setStran(a.stran)}
-                  style={{
-                    display: 'flex', alignItems: 'center', gap: 10,
-                    padding: '10px 12px', borderRadius: 10,
-                    border: `1.5px solid ${a.barva}30`,
-                    background: `${a.barva}0d`,
-                    cursor: 'pointer', transition: 'all 0.15s',
-                  }}
-                  onMouseEnter={e => { e.currentTarget.style.background = `${a.barva}20`; e.currentTarget.style.borderColor = `${a.barva}60` }}
-                  onMouseLeave={e => { e.currentTarget.style.background = `${a.barva}0d`; e.currentTarget.style.borderColor = `${a.barva}30` }}
-                >
-                  <div style={{ width: 30, height: 30, borderRadius: 8, background: `${a.barva}20`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                    <i className={`ti ${a.ikona}`} style={{ color: a.barva, fontSize: '0.9rem' }} />
-                  </div>
-                  <span style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--besedilo1)', textAlign: 'left' }}>{a.ime}</span>
-                </button>
-              ))}
-            </div>
+            <div className="dash-kartica-naslov">Odprte naloge<button className="povezava" onClick={() => setStran('naloge')}>Vse naloge</button></div>
+            {aktivneNaloge.length === 0 ? <p className="tiho">Vse naloge so opravljene.</p> : aktivneNaloge.map(n => (
+              <div key={n._id} className="danes-rok">
+                <button className="danes-kljukica" aria-label="Označi kot opravljeno" onClick={() => preklopi(n)}><i className="ti ti-check" /></button>
+                <span className="danes-naziv">{n.besedilo}</span>
+                {n.rok && <span className="danes-cez">{new Date(n.rok).toLocaleDateString('sl-SI', { day: 'numeric', month: 'short' })}</span>}
+              </div>
+            ))}
           </div>
         )}
-        {widgeti.nadaljuj && zadnjiZapisek ? (
-          <div className="kartica dash-nadaljuj" style={{ cursor: 'pointer' }} onClick={() => setStran('zapiski')}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flex: 1 }}>
-              <div style={{ width: 36, height: 36, borderRadius: 8, background: zadnjiZapisek.barvaOzadja || 'var(--modra-svetla)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--modra)', fontSize: '1.1rem', flexShrink: 0 }}>
-                <i className="ti ti-notebook" />
-              </div>
-              <div>
-                <div style={{ fontWeight: 600, fontSize: '0.875rem' }}>{zadnjiZapisek.naslov}</div>
-                <div style={{ fontSize: '0.75rem', color: 'var(--besedilo3)', marginTop: 2 }}>Nadaljuj tam, kjer si ostal</div>
-              </div>
-            </div>
-            <i className="ti ti-arrow-right" style={{ color: 'var(--modra)', fontSize: '1.1rem', flexShrink: 0 }} />
-          </div>
-        ) : <div />}
-      </div>
-
-      {/* ── Vrstica 3: Urnik + Naloge ── */}
-      {(widgeti.urnik || widgeti.naloge) && (
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
-          {widgeti.urnik && (
-            <div className="kartica">
-              <div className="dash-kartica-naslov">
-                <i className="ti ti-calendar-event" style={{ color: 'var(--modra)' }} /> Današnje ure
-              </div>
-              {danasnjiDogodki.length === 0 ? (
-                <p style={{ color: 'var(--besedilo3)', fontSize: '0.85rem' }}>
-                  {danesDan <= 4 ? 'Danes ni predavanj.' : 'Vikend — uživaj!'}
-                </p>
-              ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                  {[...danasnjiDogodki].sort((a, b) => a.ura - b.ura).map(d => (
-                    <div key={d._id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 12px', borderRadius: 8, background: d.barva + '18', borderLeft: `3px solid ${d.barva}` }}>
-                      <span style={{ fontFamily: 'var(--mono)', fontSize: '0.72rem', color: 'var(--besedilo3)', minWidth: 38 }}>{d.ura}:00</span>
-                      <span style={{ fontWeight: 600, fontSize: '0.875rem' }}>{d.naslov}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-          {widgeti.naloge && (
-            <div className="kartica">
-              <div className="dash-kartica-naslov">
-                <i className="ti ti-list-check" style={{ color: 'var(--modra)' }} /> Aktivne naloge
-              </div>
-              {aktivneNaloge.length === 0 ? (
-                <p style={{ color: 'var(--besedilo3)', fontSize: '0.85rem' }}>Vse naloge so opravljene! 🎉</p>
-              ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                  {aktivneNaloge.map(n => (
-                    <div key={n._id} style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '7px 0', borderBottom: '1px solid var(--rob)' }}>
-                      <button className={`naloga-krogec ${n.opravljeno ? 'oznacen' : ''}`} style={{ width: 18, height: 18 }} onClick={() => preklopi(n)}>
-                        {n.opravljeno && <i className="ti ti-check" style={{ fontSize: '0.65rem', color: '#fff' }} />}
-                      </button>
-                      <span className={`prioriteta-pika prioriteta-${n.prioriteta}`} />
-                      <span style={{ fontSize: '0.85rem', color: 'var(--besedilo1)', flex: 1 }}>{n.besedilo}</span>
-                      {n.rok && <span style={{ fontSize: '0.68rem', color: 'var(--besedilo3)', fontFamily: 'var(--mono)' }}>{new Date(n.rok).toLocaleDateString('sl-SI', { day: 'numeric', month: 'short' })}</span>}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* ── Vrstica 4: Cilji + Fokus seznam ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
-        {widgeti.cilji && <CiljiWidget />}
         {widgeti.fokus_seznam && <FokusSeznam />}
-      </div>
-
-      {/* ── Vrstica 5: Statistike + Napredek ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+        <AIPovzetekDneva naloge={naloge} urnik={dogodki} />
+      </section>
+      <section>
+        {widgeti.nadaljuj && zadnjiZapisek && (
+          <div className="kartica">
+            <div className="dash-kartica-naslov">Nadaljuj zapisek</div>
+            <button className="nadaljuj" onClick={() => setStran('zapiski')}>
+              <i className="ti ti-note" /><span>{zadnjiZapisek.naslov}</span><i className="ti ti-arrow-right" />
+            </button>
+          </div>
+        )}
+        {widgeti.urnik && (
+          <div className="kartica">
+            <div className="dash-kartica-naslov">Današnje ure<button className="povezava" onClick={() => setStran('urnik')}>Urnik</button></div>
+            {danasnjiDogodki.length === 0 ? <p className="tiho">Danes ni ur.</p> : [...danasnjiDogodki].sort((a, b) => a.ura - b.ura).map(d => (
+              <div key={d._id} className="danes-rok">
+                <span className="pika" style={{ background: barvaUre(d, predmeti) }} />
+                <span className="danes-naziv">{d.naslov}</span>
+                <span className="danes-cez">{d.ura}:00 do {d.ura + (d.trajanje || 1)}:00</span>
+              </div>
+            ))}
+          </div>
+        )}
         {widgeti.statistike && predmetStatistike.length > 0 && (
           <div className="kartica">
-            <div className="dash-kartica-naslov">
-              <i className="ti ti-chart-bar" style={{ color: 'var(--modra)' }} /> Statistike po predmetih
-            </div>
-            <div className="predmet-stat-seznam">
-              {predmetStatistike.map(p => (
-                <div key={p.id} className="predmet-stat-vrstica">
-                  <div className="predmet-stat-ikona" style={{ background: p.barva + '22' }}><Ikona e={p.ikona} /></div>
-                  <span className="predmet-stat-ime">{p.ime}</span>
-                  <div className="predmet-stat-numeri">
-                    {p.zapiskov > 0 && <span className="predmet-stat-n" title="Zapiski"><i className="ti ti-notebook" style={{ fontSize: '0.7rem' }} /> {p.zapiskov}</span>}
-                    {p.nalog > 0 && <span className="predmet-stat-n" title="Naloge"><i className="ti ti-check" style={{ fontSize: '0.7rem' }} /> {p.nalog}</span>}
-                    {p.ur > 0 && <span className="predmet-stat-n" title="Ure"><i className="ti ti-calendar" style={{ fontSize: '0.7rem' }} /> {p.ur}</span>}
-                  </div>
+            <div className="dash-kartica-naslov">Predmeti</div>
+            {predmetStatistike.map(p => {
+              const vse = naloge.filter(n => n.predmet === p.id), opr = vse.filter(n => n.opravljeno).length
+              return (
+                <div key={p.id} className="predmet-vrsta">
+                  <span style={{ color: p.barva }}><Ikona e={p.ikona} /></span>
+                  <b>{p.ime}</b>
+                  <small>{oblika(p.zapiskov, 'zapisek', 'zapiska', 'zapiski', 'zapiskov')}</small>
+                  <small>{vse.length ? `${opr}/${vse.length} nalog` : 'brez nalog'}</small>
+                  <i><i style={{ width: `${vse.length ? opr / vse.length * 100 : 0}%`, background: p.barva }} /></i>
                 </div>
-              ))}
-            </div>
+              )
+            })}
           </div>
         )}
-        {widgeti.napredek_predmetov && <NapredekPredmetov predmeti={predmeti} zapiski={zapiski} naloge={naloge} />}
-      </div>
-
-      {/* ── Vrstica 6: Pomodoro graf — polna širina ── */}
-      {widgeti.pomo_graf && <PomodoroGraf />}
-
-      {/* ── Vrstica 7: Aktivnost heatmap — polna širina ── */}
-      {widgeti.aktivnost && (
-        <div className="kartica">
-          <div className="dash-kartica-naslov">
-            <i className="ti ti-activity" style={{ color: 'var(--modra)' }} /> Aktivnost — zadnjih 10 tednov
+        {widgeti.aktivnost && (
+          <div className="kartica">
+            <div className="dash-kartica-naslov">Aktivnost, zadnjih 10 tednov</div>
+            <AktivnostMreza zapiski={zapiski} naloge={naloge} />
           </div>
-          <AktivnostMreza zapiski={zapiski} naloge={naloge} />
-        </div>
-      )}
-
-      {/* ── Vrstica 8: Sticky + AI povzetek ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
-        <StickyNotes />
-        <AIPovzetekDneva naloge={naloge} urnik={dogodki} />
-      </div>
-
-      <div style={{ height: 8 }} />
-    </div>
+        )}
+      </section>
+    </Stran>
   )
 }

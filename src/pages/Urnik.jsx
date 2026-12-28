@@ -4,6 +4,7 @@ import { pridobiUrnik, ustvariUrniskiVnos, posodobiUrniskiVnos, izbrisiUrniskiVn
 import { prikaziObvestilo } from '../toast.js'
 import { useApp } from '../App.jsx'
 import { barvaUre } from '../barve.js'
+import Stran, { Preklop, oblika } from '../components/Stran.jsx'
 
 const DNEVI = ['Ponedeljek', 'Torek', 'Sreda', 'Četrtek', 'Petek']
 const URE   = Array.from({ length: 9 }, (_, i) => i + 8)   // 8..16
@@ -345,44 +346,19 @@ export default function Urnik() {
   const danesDan = new Date().getDay() === 0 ? -1 : new Date().getDay() - 1  // -1 = vikend
 
   return (
-    <>
-      <div className="stran-glava">
-        <h1 className="stran-naslov">Urnik</h1>
-        <div style={{ display: 'flex', gap: 8 }}>
-          {/* Pogled preklop */}
-          <div className="urnik-pogled-preklop">
-            <button
-              className={`urnik-pogled-gumb ${pogled === 'mrezica' ? 'aktiven' : ''}`}
-              onClick={() => setPogled('mrezica')}
-              title="Mreža"
-            >
-              <i className="ti ti-layout-grid" />
-            </button>
-            <button
-              className={`urnik-pogled-gumb ${pogled === 'seznam' ? 'aktiven' : ''}`}
-              onClick={() => setPogled('seznam')}
-              title="Seznam"
-            >
-              <i className="ti ti-list" />
-            </button>
-          </div>
-          <input ref={icsRef} type="file" accept=".ics" style={{ display:'none' }} onChange={uvozICS} />
-          <button className="gumb gumb-sekundarni" onClick={() => icsRef.current?.click()} title="Uvozi urnik iz .ics (FERI/Moodle)">
-            <i className="ti ti-calendar-up" /> Uvozi .ics
-          </button>
-          {dogodki.length > 0 && (
-            <button className="gumb gumb-sekundarni" onClick={izvozICS} title="Izvozi urnik kot .ics (iCal)">
-              <i className="ti ti-calendar-down" /> .ics
-            </button>
-          )}
-          <button className="gumb gumb-primarni" onClick={() => setModal({})}>
-            <i className="ti ti-plus" /> Dodaj uro
-          </button>
-        </div>
-      </div>
-      <p style={{ color: 'var(--besedilo3)', fontSize: '0.82rem', marginBottom: 20 }}>
-        {pogled === 'mrezica' ? 'Klikni na prazno celico, da dodaš novo uro.' : 'Klikni na uro za urejanje.'}
-      </p>
+    <Stran
+      naslov="Urnik"
+      povzetek={dogodki.length ? `${oblika(dogodki.reduce((a, d) => a + (d.trajanje || 1), 0), 'ura', 'uri', 'ure', 'ur')} na teden. Klikni prazno polje za novo uro.` : 'Klikni prazno polje in dodaj prvo uro.'}
+      className="urnik"
+      orodja={<>
+        <input ref={icsRef} type="file" accept=".ics" style={{ display: 'none' }} onChange={uvozICS} />
+        <Preklop izbrano={pogled} izberi={setPogled} moznosti={[{ k: 'mrezica', l: 'Teden', ikona: 'ti-layout-grid' }, { k: 'seznam', l: 'Seznam', ikona: 'ti-list' }]} />
+        <button className="gumb gumb-sekundarni" onClick={() => icsRef.current?.click()} title="Uvozi urnik iz datoteke .ics (FERI, Moodle)"><i className="ti ti-calendar-up" /> Uvozi</button>
+        {dogodki.length > 0 && <button className="gumb gumb-sekundarni" onClick={izvozICS} title="Izvozi urnik v datoteko .ics"><i className="ti ti-calendar-down" /> Izvozi</button>}
+        <button className="gumb gumb-primarni" onClick={() => setModal({})}><i className="ti ti-plus" /> Dodaj uro</button>
+      </>}
+    >
+      <section>
 
       {nalaga ? <div className="nalagalnik" /> : pogled === 'seznam' ? (
         <SeznmaPogled
@@ -461,6 +437,7 @@ export default function Urnik() {
           predmeti={predmeti}
         />
       )}
-    </>
+      </section>
+    </Stran>
   )
 }

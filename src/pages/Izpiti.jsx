@@ -1,8 +1,9 @@
 import Ikona from '../components/Ikona.jsx'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { prikaziObvestilo } from '../toast.js'
 import { useApp } from '../App.jsx'
 import { aiNacrtUcenja } from '../api.js'
+import Stran, { Preklop, oblika } from '../components/Stran.jsx'
 
 const KLJUC = 'studyos-izpiti'
 
@@ -22,6 +23,8 @@ function steviloDni(datumStr) {
   danes.setHours(0, 0, 0, 0)
   return Math.round((d - danes) / 86400000)
 }
+
+const kdaj = n => n < 0 ? `pred ${oblika(-n, 'dnevom', 'dnevoma', 'dnevi', 'dnevi')}` : n === 0 ? 'danes' : n === 1 ? 'jutri' : `čez ${oblika(n, 'dan', 'dneva', 'dni', 'dni')}`
 
 function barvaOdstevanja(dni) {
   if (dni < 0) return 'var(--besedilo3)'
@@ -140,97 +143,27 @@ function AiNacrtModal({ izpit, predmeti, onZapri }) {
 function IzpitKartica({ izpit, predmeti, onPreklopi, onIzbrisi, onVpiziOceno }) {
   const pred = predmeti.find(p => p.id === izpit.predmet)
   const dni = steviloDni(izpit.datum)
-  const jeDanes = dni === 0
-  const jeKmalu = dni !== null && dni >= 0 && dni < 7
   const [nacrtOdprt,  setNacrtOdprt]  = useState(false)
   const [ocenaOdprt,  setOcenaOdprt]  = useState(false)
 
   return (
-    <div
-      className={`izpit-kartica ${jeDanes ? 'danes' : ''} ${izpit.opravljeno ? 'opravljeno' : ''}`}
-      style={{ borderColor: jeDanes ? 'var(--rdeca)' : undefined }}
-    >
-      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
-        {pred && (
-          <div style={{
-            width: 40, height: 40,
-            borderRadius: 10,
-            background: pred.barva + '22',
-            border: `1.5px solid ${pred.barva}44`,
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            fontSize: '1.3rem', flexShrink: 0,
-          }}>
-            <Ikona e={pred.ikona} />
-          </div>
-        )}
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontWeight: 700, fontSize: '0.95rem', marginBottom: 2 }}>{izpit.naziv}</div>
-          {pred && <div style={{ fontSize: '0.75rem', color: pred.barva, fontWeight: 600 }}>{pred.ime}</div>}
-          {izpit.lokacija && (
-            <div style={{ fontSize: '0.75rem', color: 'var(--besedilo3)', marginTop: 3 }}>
-              <i className="ti ti-map-pin" style={{ fontSize: '0.7rem' }} /> {izpit.lokacija}
-            </div>
-          )}
-          {izpit.opomba && (
-            <div style={{ fontSize: '0.75rem', color: 'var(--besedilo3)', marginTop: 2, fontStyle: 'italic' }}>
-              {izpit.opomba}
-            </div>
-          )}
-        </div>
-
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 8, flexShrink: 0 }}>
-          {dni !== null && !izpit.opravljeno && (
-            <div
-              className={`izpit-odstevalnik ${jeKmalu && !izpit.opravljeno ? 'utripaj' : ''}`}
-              style={{ color: barvaOdstevanja(dni), background: barvaOdstevanja(dni) + '18', border: `1.5px solid ${barvaOdstevanja(dni)}44` }}
-            >
-              {dni === 0 ? 'DANES' : dni < 0 ? `${Math.abs(dni)} dni nazaj` : `${dni} dni`}
-            </div>
-          )}
-          {izpit.datum && (
-            <div style={{ fontSize: '0.7rem', color: 'var(--besedilo3)', fontFamily: 'var(--mono)' }}>
-              {new Date(izpit.datum).toLocaleDateString('sl-SI', { day: 'numeric', month: 'long', year: 'numeric' })}
-            </div>
-          )}
-        </div>
+    <div className={`izpit-vrsta ${izpit.opravljeno ? 'opravljen' : ''}`}>
+      <button className="danes-kljukica" aria-pressed={!!izpit.opravljeno} aria-label={izpit.opravljeno ? 'Označi kot neopravljen' : 'Označi kot opravljen'} onClick={() => onPreklopi(izpit._id)}><i className="ti ti-check" /></button>
+      <time>
+        <b>{new Date(izpit.datum).getDate()}</b>
+        {new Date(izpit.datum).toLocaleDateString('sl-SI', { month: 'short' })}
+      </time>
+      <div className="izpit-opis">
+        <b>{izpit.naziv}</b>
+        <p>{pred && <span><i className="pika" style={{ background: pred.barva }} /> {pred.ime}</span>}{izpit.lokacija && <span>{izpit.lokacija}</span>}{izpit.opomba && <span>{izpit.opomba}</span>}</p>
       </div>
-
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 12 }}>
-        <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: '0.85rem' }}>
-          <input
-            type="checkbox"
-            checked={!!izpit.opravljeno}
-            onChange={() => onPreklopi(izpit._id)}
-            style={{ accentColor: 'var(--zelena)', width: 16, height: 16 }}
-          />
-          <span style={{ color: izpit.opravljeno ? 'var(--zelena)' : 'var(--besedilo3)' }}>
-            {izpit.opravljeno ? '✓ Opravljeno' : 'Označi kot opravljeno'}
-          </span>
-        </label>
-        <div style={{ display:'flex', gap:6, alignItems:'center' }}>
-          {izpit.opravljeno && (
-            izpit.ocena ? (
-              <span style={{ fontSize:'0.78rem', fontWeight:700, background:'var(--zelena)22', color:'var(--zelena)', padding:'3px 10px', borderRadius:99 }}>
-                {izpit.ocena}
-              </span>
-            ) : (
-              <button className="gumb gumb-sekundarni" style={{ fontSize:'0.75rem', padding:'5px 10px' }}
-                onClick={() => setOcenaOdprt(true)}>
-                <i className="ti ti-star" style={{ color:'var(--rumena)' }} /> Vpiši oceno
-              </button>
-            )
-          )}
-          {!izpit.opravljeno && (
-            <button className="gumb gumb-sekundarni" style={{ fontSize:'0.75rem', padding:'5px 10px', gap:5 }}
-              onClick={() => setNacrtOdprt(true)} title="AI učni načrt do izpita">
-              <i className="ti ti-sparkles" style={{ color:'var(--vijolicna)' }} /> AI načrt
-            </button>
-          )}
-          <button className="gumb-ikona rdeca" onClick={() => onIzbrisi(izpit._id)}>
-            <i className="ti ti-trash" style={{ fontSize:'0.75rem' }} />
-          </button>
-        </div>
-      </div>
+      {izpit.opravljeno
+        ? izpit.ocena ? <span className="izpit-ocena">{izpit.ocena}</span> : <button className="gumb gumb-sekundarni" onClick={() => setOcenaOdprt(true)}>Vpiši oceno</button>
+        : <>
+            <span className="izpit-dni" style={{ color: dni >= 0 && dni < 7 ? 'var(--rdeca)' : undefined }}>{kdaj(dni)}</span>
+            <button className="gumb gumb-sekundarni" onClick={() => setNacrtOdprt(true)} title="Umetna inteligenca pripravi načrt učenja do izpita"><i className="ti ti-sparkles" /> Načrt</button>
+          </>}
+      <button className="gumb-ikona rdeca" aria-label="Izbriši izpit" onClick={() => onIzbrisi(izpit._id)}><i className="ti ti-trash" /></button>
       {nacrtOdprt && <AiNacrtModal izpit={izpit} predmeti={predmeti} onZapri={() => setNacrtOdprt(false)} />}
       {ocenaOdprt && <OcenaModal izpit={izpit} predmeti={predmeti} onZapri={() => setOcenaOdprt(false)}
         onShrani={(id, ocena) => onVpiziOceno?.(id, ocena)} />}
@@ -238,42 +171,31 @@ function IzpitKartica({ izpit, predmeti, onPreklopi, onIzbrisi, onVpiziOceno }) 
   )
 }
 
-function KalendarskiTrak({ izpiti }) {
-  const meseci = []
-  const danes = new Date()
-  for (let i = 0; i < 6; i++) {
-    const d = new Date(danes.getFullYear(), danes.getMonth() + i, 1)
-    const mesec = d.toLocaleDateString('sl-SI', { month: 'short', year: '2-digit' })
-    const izpitiMesec = izpiti.filter(iz => {
-      if (!iz.datum) return false
-      const dd = new Date(iz.datum)
-      return dd.getFullYear() === d.getFullYear() && dd.getMonth() === d.getMonth()
-    })
-    meseci.push({ mesec, count: izpitiMesec.length, datum: d })
+// Časovnica: naslednjih deset tednov z oznakami izpitov
+function Tedni({ izpiti, predmeti }) {
+  const TEDNOV = 10, zacetek = new Date()
+  zacetek.setHours(0, 0, 0, 0)
+  const vidni = izpiti.filter(iz => !iz.opravljeno).map(iz => ({ ...iz, n: steviloDni(iz.datum) })).filter(iz => iz.n >= 0 && iz.n < TEDNOV * 7).sort((a, b) => a.n - b.n)
+  // Kjer so izpiti blizu skupaj, gre prejšnji nižje, da se napisi ne prekrivajo
+  for (let i = vidni.length - 2; i >= 0; i--) {
+    const x = iz => iz.n / (TEDNOV * 7) * 100
+    vidni[i].vrsta = x(vidni[i + 1]) - x(vidni[i]) < 16 ? (vidni[i + 1].vrsta || 0) + 1 : 0
   }
-
+  const vrst = Math.min(3, 1 + Math.max(0, ...vidni.map(iz => iz.vrsta || 0)))
   return (
-    <div style={{ display: 'flex', gap: 8, marginBottom: 20, overflowX: 'auto', paddingBottom: 4 }}>
-      {meseci.map((m, i) => (
-        <div
-          key={i}
-          style={{
-            flexShrink: 0,
-            padding: '10px 16px',
-            borderRadius: 10,
-            background: m.count > 0 ? 'var(--modra)' : 'var(--ozadje1)',
-            border: `1.5px solid ${m.count > 0 ? 'var(--modra)' : 'var(--rob)'}`,
-            color: m.count > 0 ? '#fff' : 'var(--besedilo3)',
-            textAlign: 'center',
-            minWidth: 72,
-          }}
-        >
-          <div style={{ fontSize: '0.8rem', fontWeight: 700 }}>{m.mesec}</div>
-          {m.count > 0 && (
-            <div style={{ fontSize: '0.7rem', marginTop: 2, opacity: 0.9 }}>{m.count} izpit{m.count > 1 ? 'i' : ''}</div>
-          )}
-        </div>
-      ))}
+    <div className="tedni" style={{ height: vidni.length ? 12 + vrst * 42 : 8 }}>
+      {Array.from({ length: TEDNOV }, (_, i) => {
+        const d = new Date(zacetek); d.setDate(d.getDate() + i * 7)
+        return <span key={i} style={{ left: `${i * 100 / TEDNOV}%` }}>{i ? d.toLocaleDateString('sl-SI', { day: 'numeric', month: 'short' }) : 'danes'}</span>
+      })}
+      {vidni.map(iz => {
+        const x = iz.n / (TEDNOV * 7) * 100, vrsta = iz.vrsta || 0
+        return (
+          <div key={iz._id} title={`${iz.naziv}, ${kdaj(iz.n)}`} className={x > 84 ? 'levo' : ''} style={{ left: `${x}%`, paddingTop: 10 + Math.min(vrsta, 2) * 42, '--b': predmeti.find(p => p.id === iz.predmet)?.barva || '#8DB4FF' }}>
+            {vrsta < 3 && <><b>{iz.naziv}</b><small>{kdaj(iz.n)}</small></>}
+          </div>
+        )
+      })}
     </div>
   )
 }
@@ -322,7 +244,7 @@ export default function Izpiti() {
       preveriOpomnikeDanes(izpiti)
     }
   }
-  const [obrazecOdprt, setObrazecOdprt] = useState(false)
+  const nazivRef = useRef(null)
   const [novNaziv, setNovNaziv] = useState('')
   const [novPredmet, setNovPredmet] = useState(predmeti[0]?.id || '')
   const [novDatum, setNovDatum] = useState('')
@@ -344,7 +266,6 @@ export default function Izpiti() {
     const novi = [...izpiti, nov].sort((a, b) => a.datum.localeCompare(b.datum))
     setIzpiti(novi); shraniLS(novi)
     setNovNaziv(''); setNovDatum(''); setNovLokacija(''); setNovOpomba('')
-    setObrazecOdprt(false)
     prikaziObvestilo('Izpit dodan', 'uspeh')
   }
 
@@ -365,6 +286,8 @@ export default function Izpiti() {
     setIzpiti(novi); shraniLS(novi)
   }
 
+  const naslednji = izpiti.filter(iz => !iz.opravljeno && steviloDni(iz.datum) >= 0).sort((a, b) => a.datum.localeCompare(b.datum))[0]
+  const predNasl = naslednji && predmeti.find(p => p.id === naslednji.predmet)
   const danes = new Date().toISOString().slice(0, 10)
   const filtrirani = izpiti.filter(iz => {
     if (filter === 'prihodnji') return iz.datum >= danes && !iz.opravljeno
@@ -373,94 +296,31 @@ export default function Izpiti() {
   })
 
   return (
-    <>
-      <div className="stran-glava">
-        <div>
-          <h1 className="stran-naslov">Izpitni roki</h1>
-          <p style={{ color: 'var(--besedilo3)', fontSize: '0.875rem', marginTop: 4 }}>
-            Sledenje izpitom in odštevanje
-          </p>
+    <Stran
+      naslov="Izpiti"
+      povzetek={naslednji
+        ? <><b>{naslednji.naziv}</b> {kdaj(steviloDni(naslednji.datum))}{predNasl ? `, ${predNasl.ime}` : ''}{naslednji.lokacija ? `, ${naslednji.lokacija}` : ''}.</>
+        : 'Vpiši prvi izpit in začne se odštevanje.'}
+      className="izpiti"
+      stolpci="dva"
+      orodja={<>
+        {notifDovoljenje === 'default' && <button className="gumb gumb-sekundarni" onClick={zahtevajOpomnik}><i className="ti ti-bell" /> Vklopi opomnike</button>}
+        {notifDovoljenje === 'granted' && <span className="postavitev-stanje"><i className="ti ti-bell-check" /> Opomniki so vklopljeni</span>}
+      </>}
+      pas={<Tedni izpiti={izpiti} predmeti={predmeti} />}
+    >
+      <section>
+        <div className="vrsta-orodij">
+          <Preklop oznaka="Prikaži" izbrano={filter} izberi={setFilter} moznosti={[{ k: 'prihodnji', l: 'Prihodnji' }, { k: 'pretekli', l: 'Pretekli' }, { k: 'vsi', l: 'Vsi' }]} />
         </div>
-        <div style={{ display: 'flex', gap: 8 }}>
-          {notifDovoljenje !== 'granted' && notifDovoljenje !== 'unsupported' && (
-            <button className="gumb gumb-sekundarni" onClick={zahtevajOpomnik} title="Omogoči opombnike za izpite">
-              <i className="ti ti-bell" /> Opomniki
-            </button>
-          )}
-          {notifDovoljenje === 'granted' && (
-            <span style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: '0.78rem', color: 'var(--zelena)' }}>
-              <i className="ti ti-bell-check" /> Obvestila vkl.
-            </span>
-          )}
-          <button className="gumb gumb-primarni" onClick={() => setObrazecOdprt(o => !o)}>
-            <i className="ti ti-plus" /> Dodaj izpit
-          </button>
-        </div>
-      </div>
-
-      <KalendarskiTrak izpiti={izpiti} />
-
-      {obrazecOdprt && (
-        <div className="kartica" style={{ marginBottom: 20 }}>
-          <div className="dash-kartica-naslov">
-            <i className="ti ti-plus" style={{ color: 'var(--zelena)' }} /> Nov izpit
-          </div>
-          <div className="vnosni-par">
-            <div className="vnosna-vrstica">
-              <label className="vnosna-oznaka">Naziv izpita</label>
-              <input className="vhod" value={novNaziv} onChange={e => setNovNaziv(e.target.value)} placeholder="npr. Pisni izpit" />
-            </div>
-            <div className="vnosna-vrstica">
-              <label className="vnosna-oznaka">Predmet</label>
-              <select className="vhod izbira" value={novPredmet} onChange={e => setNovPredmet(e.target.value)}>
-                {predmeti.map(p => <option key={p.id} value={p.id}>{p.ime}</option>)}
-              </select>
-            </div>
-          </div>
-          <div className="vnosni-par">
-            <div className="vnosna-vrstica">
-              <label className="vnosna-oznaka">Datum</label>
-              <input className="vhod" type="date" value={novDatum} onChange={e => setNovDatum(e.target.value)} />
-            </div>
-            <div className="vnosna-vrstica">
-              <label className="vnosna-oznaka">Lokacija</label>
-              <input className="vhod" value={novLokacija} onChange={e => setNovLokacija(e.target.value)} placeholder="Učilnica, dvorana…" />
-            </div>
-          </div>
-          <div className="vnosna-vrstica">
-            <label className="vnosna-oznaka">Opomba</label>
-            <input className="vhod" value={novOpomba} onChange={e => setNovOpomba(e.target.value)} placeholder="Dovoljeni pripomočki, snov…" />
-          </div>
-          <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 4 }}>
-            <button className="gumb gumb-sekundarni" onClick={() => setObrazecOdprt(false)}>Prekliči</button>
-            <button className="gumb gumb-primarni" onClick={dodaj}>Shrani</button>
-          </div>
-        </div>
-      )}
-
-      <div className="filtri" style={{ marginBottom: 16 }}>
-        {[
-          { k: 'prihodnji', l: 'Prihodnji' },
-          { k: 'pretekli',  l: 'Pretekli'  },
-          { k: 'vsi',       l: 'Vsi'        },
-        ].map(f => (
-          <button
-            key={f.k}
-            className={`filter-gumb ${filter === f.k ? 'aktiven' : ''}`}
-            onClick={() => setFilter(f.k)}
-          >
-            {f.l}
-          </button>
-        ))}
-      </div>
-
       {filtrirani.length === 0 ? (
-        <div className="prazno-stanje">
-          <div className="prazno-ikona"><Ikona e="📅" /></div>
-          <p>Ni izpitov za ta filter. Dodaj prvi izpit!</p>
+        <div className="prazno">
+          <b>{filter === 'pretekli' ? 'Preteklih izpitov še ni.' : 'Ni vpisanih izpitov.'}</b>
+          <p>Vpiši naziv in datum. Izpit se pokaže na časovnici zgoraj, na strani Danes in v koledarju.</p>
+          <button className="gumb gumb-sekundarni" onClick={() => nazivRef.current?.focus()}>Vpiši izpit</button>
         </div>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div>
           {filtrirani.map(iz => (
             <IzpitKartica
               key={iz._id}
@@ -473,6 +333,20 @@ export default function Izpiti() {
           ))}
         </div>
       )}
-    </>
+      </section>
+      <section>
+        <form className="obrazec" onSubmit={e => { e.preventDefault(); dodaj() }}>
+          <h2>Nov izpit</h2>
+          <label>Naziv<input ref={nazivRef} className="vhod" value={novNaziv} onChange={e => setNovNaziv(e.target.value)} placeholder="Pisni izpit" /></label>
+          <label>Predmet<select className="vhod izbira" value={novPredmet} onChange={e => setNovPredmet(e.target.value)}>{predmeti.map(p => <option key={p.id} value={p.id}>{p.ime}</option>)}</select></label>
+          <div className="obrazec-par">
+            <label>Datum<input className="vhod" type="date" value={novDatum} onChange={e => setNovDatum(e.target.value)} /></label>
+            <label>Prostor<input className="vhod" value={novLokacija} onChange={e => setNovLokacija(e.target.value)} placeholder="Učilnica" /></label>
+          </div>
+          <label>Opomba<input className="vhod" value={novOpomba} onChange={e => setNovOpomba(e.target.value)} placeholder="Snov, dovoljeni pripomočki" /></label>
+          <button className="gumb gumb-primarni">Dodaj izpit</button>
+        </form>
+      </section>
+    </Stran>
   )
 }

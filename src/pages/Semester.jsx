@@ -2,13 +2,16 @@ import Ikona from '../components/Ikona.jsx'
 import { useState, useEffect } from 'react'
 import { pridobiNaloge, pridobiUrnik } from '../api.js'
 import { useApp } from '../App.jsx'
+import Stran, { oblika } from '../components/Stran.jsx'
 
 const MESECI_KRATKI = ['Jan','Feb','Mar','Apr','Maj','Jun','Jul','Avg','Sep','Okt','Nov','Dec']
 const MESECI_POLNI  = ['Januar','Februar','Marec','April','Maj','Junij','Julij','Avgust','September','Oktober','November','December']
 
+// Študijsko leto se začne oktobra; privzeta semestra sta vedno iz tekočega
+const LETO = new Date().getMonth() >= 7 ? new Date().getFullYear() : new Date().getFullYear() - 1
 const PRIVZETI_SEMESTRI = [
-  { id: 'zimski',  ime: 'Zimski semester',  od: '2025-10-01', do: '2026-01-31', barva: '#3498db' },
-  { id: 'poletni', ime: 'Poletni semester', od: '2026-02-01', do: '2026-06-30', barva: '#27ae60' },
+  { id: 'zimski',  ime: 'Zimski semester',  od: `${LETO}-10-01`, do: `${LETO + 1}-01-31`, barva: '#3498db' },
+  { id: 'poletni', ime: 'Poletni semester', od: `${LETO + 1}-02-01`, do: `${LETO + 1}-06-30`, barva: '#27ae60' },
 ]
 
 function dniDoRoka(d) {
@@ -141,32 +144,11 @@ function DogodekKartica({ d }) {
   const minul = dni < 0
 
   return (
-    <div className="semes-kartica" style={{ opacity: minul ? 0.55 : 1, borderLeftColor: d.barva || barvaPrioritete(d.prioriteta) }}>
-      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
-        <div style={{ minWidth: 56, textAlign: 'center' }}>
-          <div style={{ fontFamily: 'var(--mono)', fontWeight: 800, fontSize: '1.1rem', lineHeight: 1, color: minul ? 'var(--besedilo3)' : 'var(--besedilo1)' }}>
-            {new Date(d.datum).getDate()}
-          </div>
-          <div style={{ fontSize: '0.65rem', color: 'var(--besedilo3)' }}>
-            {MESECI_KRATKI[new Date(d.datum).getMonth()]}
-          </div>
-        </div>
-        <div style={{ flex: 1 }}>
-          <div style={{ fontWeight: 600, fontSize: '0.88rem' }}>{d.ime}</div>
-          {d.predmet && <div style={{ fontSize: '0.72rem', color: 'var(--besedilo3)', marginTop: 2 }}>{d.predmet}</div>}
-        </div>
-        <div>
-          {minul ? (
-            <span style={{ fontSize: '0.68rem', color: 'var(--besedilo3)' }}>Minulo</span>
-          ) : dni === 0 ? (
-            <span style={{ fontSize: '0.68rem', color: 'var(--rumena)', fontWeight: 700 }}>Danes!</span>
-          ) : (
-            <span style={{ fontSize: '0.72rem', fontFamily: 'var(--mono)', color: dni <= 7 ? 'var(--rdeca)' : 'var(--besedilo3)', fontWeight: dni <= 7 ? 700 : 400 }}>
-              {dni}d
-            </span>
-          )}
-        </div>
-      </div>
+    <div className="danes-rok" style={{ opacity: minul ? 0.55 : 1 }}>
+      <span className="pika" style={{ background: d.barva }} />
+      <span className="danes-naziv">{d.ime}</span>
+      {d.predmet && <span className="danes-predmet">{d.predmet}</span>}
+      <span className="danes-cez">{new Date(d.datum).toLocaleDateString('sl-SI', { day: 'numeric', month: 'short' })}{minul ? '' : dni === 0 ? ', danes' : dni === 1 ? ', jutri' : `, čez ${dni} dni`}</span>
     </div>
   )
 }
@@ -188,18 +170,16 @@ function CiljiSemestra({ predmeti, ocene }) {
   // Povprečna ocena po predmetu iz localStorage ocen
   function povprecjeZaPredmet(predId) {
     try {
-      const oc = JSON.parse(localStorage.getItem('studyos-ocene') || '[]')
-      const filtrirane = oc.filter(o => o.predmet === predId && o.ocena)
-      if (filtrirane.length === 0) return null
-      return (filtrirane.reduce((s, o) => s + parseFloat(o.ocena), 0) / filtrirane.length).toFixed(1)
+      const oc = JSON.parse(localStorage.getItem('studyos-ocene') || '{}')[predId] || []
+      if (oc.length === 0) return null
+      return (oc.reduce((s, o) => s + o.vrednost, 0) / oc.length).toFixed(1)
     } catch { return null }
   }
 
   return (
     <div className="kartica" style={{ marginBottom: 20 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
-        <span style={{ fontWeight: 700, fontSize: '0.9rem', display: 'flex', alignItems: 'center', gap: 6 }}>
-          <i className="ti ti-target" style={{ color: 'var(--modra)' }} /> Cilji semestra
+        <span className="dash-kartica-naslov" style={{ margin: 0 }}>Ciljne ocene
         </span>
         <button className="gumb-ikona" onClick={() => setUredi(u => !u)} title="Uredi cilje">
           <i className={`ti ti-${uredi ? 'check' : 'edit'}`} />
@@ -239,7 +219,7 @@ function CiljiSemestra({ predmeti, ocene }) {
                     }} />
                   </div>
                   <div style={{ fontSize: '0.68rem', color: 'var(--besedilo3)', marginTop: 2, textAlign: 'right' }}>
-                    {cilj > 0 ? `cilj: ${cilj}` : <span style={{ color: 'var(--besedilo3)', fontStyle: 'italic' }}>ni nastavljeno</span>}
+                    {cilj > 0 ? `cilj: ${cilj}` : 'brez cilja'}
                   </div>
                 </div>
               )}
@@ -292,8 +272,8 @@ export default function Semester() {
         ime: n.besedilo,
         tip: 'naloga',
         prioriteta: n.prioriteta,
-        predmet: predmet ? `${predmet.ikona} ${predmet.ime}` : null,
-        barva: barvaPrioritete(n.prioriteta),
+        predmet: predmet?.ime,
+        barva: predmet?.barva || barvaPrioritete(n.prioriteta),
       })
     }
   })
@@ -307,11 +287,19 @@ export default function Semester() {
         datum: u.datum,
         ime: u.ime || u.predmet,
         tip: 'urnik',
-        predmet: predmet ? `${predmet.ikona} ${predmet.ime}` : null,
+        predmet: predmet?.ime,
         barva: predmet?.barva || 'var(--modra)',
       })
     }
   })
+
+  // Izpiti
+  try {
+    JSON.parse(localStorage.getItem('studyos-izpiti') || '[]').filter(i => !i.opravljeno && i.datum).forEach(i => {
+      const dat = new Date(i.datum), predmet = predmeti.find(p => p.id === i.predmet)
+      if (!semester || (dat >= new Date(semester.od) && dat <= new Date(semester.do))) dogodki.push({ datum: i.datum, ime: i.naziv, tip: 'izpit', predmet: predmet?.ime, barva: predmet?.barva || 'var(--modra)' })
+    })
+  } catch {}
 
   // Razvrsti po datumu
   dogodki.sort((a, b) => new Date(a.datum) - new Date(b.datum))
@@ -349,17 +337,14 @@ export default function Semester() {
   }
 
   return (
-    <div>
-      <div className="stran-glava">
-        <h1 className="stran-naslov">
-          <i className="ti ti-timeline" style={{ color: 'var(--modra)', marginRight: 8 }} />
-          Semesterski pregled
-        </h1>
-        <button className="gumb gumb-sekundarni" style={{ padding: '7px 12px', fontSize: '0.82rem' }}
-          onClick={() => setUrejamSem(u => !u)}>
-          <i className="ti ti-settings" /> Semestri
-        </button>
-      </div>
+    <Stran
+      naslov="Semester"
+      povzetek={semester ? `${semester.ime}: ${oblika(dogodki.length, 'rok', 'roka', 'roki', 'rokov')}, ${prihajajoci.length ? `${prihajajoci.length} v naslednjih 14 dneh` : 'v naslednjih 14 dneh nič'}.` : 'Dodaj semester in dobiš pregled rokov.'}
+      orodja={<button className="gumb gumb-sekundarni" aria-expanded={urejamSem} onClick={() => setUrejamSem(u => !u)}><i className="ti ti-settings" /> Semestri</button>}
+      className="semester"
+      stolpci="dva"
+    >
+      <section>
 
       {/* Izbira semestra */}
       <div style={{ display: 'flex', gap: 8, marginBottom: 16, flexWrap: 'wrap' }}>
@@ -395,27 +380,10 @@ export default function Semester() {
         <div className="nalagalnik" />
       ) : (
         <>
-          {/* Cilji semestra */}
-          <CiljiSemestra predmeti={predmeti} />
-
           {/* Časovnica */}
           {semester && (
             <div className="kartica" style={{ marginBottom: 16 }}>
               <Casovnica dogodki={dogodki} semester={semester} />
-            </div>
-          )}
-
-          {/* Prihajajoci */}
-          {prihajajoci.length > 0 && (
-            <div style={{ marginBottom: 20 }}>
-              <h3 style={{ fontWeight: 700, marginBottom: 10, fontSize: '0.9rem', display: 'flex', alignItems: 'center', gap: 6 }}>
-                <i className="ti ti-alert-triangle" style={{ color: 'var(--rumena)' }} />
-                Prihajajoče (14 dni)
-                <span className="znacka" style={{ background: 'var(--rumena)22', color: 'var(--rumena)' }}>{prihajajoci.length}</span>
-              </h3>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                {prihajajoci.map((d, i) => <DogodekKartica key={i} d={d} />)}
-              </div>
             </div>
           )}
 
@@ -438,9 +406,7 @@ export default function Semester() {
           {/* Seznam vseh dogodkov */}
           {filtrirani.length === 0 ? (
             <div className="prazno-stanje">
-              <div className="prazno-ikona"><Ikona e="📅" /></div>
-              <p>Ni dogodkov za ta semester.</p>
-              <p style={{ fontSize: '0.82rem', color: 'var(--besedilo3)' }}>Dodaj naloge z rokom oddaje v Naloge</p>
+              <p>V tem semestru ni rokov. Pokažejo se naloge z rokom in izpiti.</p>
             </div>
           ) : (
             <div>
@@ -464,6 +430,8 @@ export default function Semester() {
           )}
         </>
       )}
-    </div>
+      </section>
+      <section><CiljiSemestra predmeti={predmeti} /></section>
+    </Stran>
   )
 }

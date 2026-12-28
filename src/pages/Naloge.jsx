@@ -6,6 +6,7 @@ import {
 import { prikaziObvestilo } from '../toast.js'
 import { useApp } from '../App.jsx'
 import { odkleniDosezek } from '../dosezki.js'
+import Stran, { Preklop, naslednjiDnevi, DAN_KRATKO, oblika } from '../components/Stran.jsx'
 
 // ── Podnaloge ─────────────────────────────────────────────────────────────────
 function beriPodnaloge(nalogaId) {
@@ -166,6 +167,17 @@ const PRIORITETE = [
 
 const VRSTNI_RED = { visoka: 0, srednja: 1, nizka: 2 }
 
+// Naloge v seznamu so zložene po tem, kdaj so na vrsti
+const SKUPINE = ['Pripeto', 'Zamuja', 'Danes', 'Naslednjih 7 dni', 'Pozneje', 'Brez roka', 'Opravljeno']
+function skupina(n) {
+  if (n.opravljeno) return 6
+  if (n.pripeto) return 0
+  if (!n.rok) return 5
+  const d = new Date(n.rok), danes = new Date(); d.setHours(0, 0, 0, 0); danes.setHours(0, 0, 0, 0)
+  const dni = Math.round((d - danes) / 86400000)
+  return dni < 0 ? 1 : dni === 0 ? 2 : dni <= 7 ? 3 : 4
+}
+
 function rokBesedilo(rok) {
   if (!rok) return null
   const d = new Date(rok)
@@ -274,7 +286,7 @@ function KanbanPogled({ naloge, predmeti, onPremakni, onUredi, onIzbrisi }) {
 
   const kolone = [
     { id: 'caka',        naslov: 'Čaka',       barva: 'var(--besedilo3)', filter: n => !n.opravljeno && !n.vTeku },
-    { id: 'vteku',       naslov: '▶️ V teku',       barva: 'var(--modra)',     filter: n => !!n.vTeku && !n.opravljeno },
+    { id: 'vteku',       naslov: 'V teku',       barva: 'var(--modra)',     filter: n => !!n.vTeku && !n.opravljeno },
     { id: 'opravljeno',  naslov: 'Opravljeno',  barva: 'var(--zelena)',    filter: n => !!n.opravljeno },
   ]
 
@@ -539,10 +551,12 @@ function EisenhowerMatrika({ naloge, predmeti, onUredi, onIzbrisi, onPreklopi })
 
 // ── Glavna stran ──────────────────────────────────────────────────────────────
 export default function Naloge() {
-  const { aktivniPredmet, setNalogeBadge, predmeti } = useApp()
+  const { aktivniPredmet, setAktivniPredmet, setNalogeBadge, predmeti } = useApp()
   const [naloge,       setNaloge]       = useState([])
   const [nalaga,       setNalaga]       = useState(true)
   const [filter,       setFilter]       = useState('vse')
+  const [izbranDan, setIzbranDan] = useState(null)
+  const [novRok, setNovRok] = useState('')
   const [novoBesd,     setNovoBesd]     = useState('')
   const [novaPrior,    setNovaPrior]    = useState('srednja')
   const [urejam,       setUrejam]       = useState(null)
@@ -598,8 +612,10 @@ export default function Naloge() {
       prioriteta: novaPrior,
       predmet:    aktivniPredmet || privzetiPredmet,
       tagi:       [],
+      rok:        novRok || izbranDan || null,
     })
     if (nova) {
+      setNovRok('')
       const seznam = [nova, ...naloge]
       setNaloge(seznam)
       posodobiZnacko(seznam)
@@ -769,6 +785,7 @@ export default function Naloge() {
   function onDragEnd() { setVleceni(null); setNadElementom(null) }
 
   let filtrirane = naloge
+    .filter(n => !izbranDan || pogled !== 'seznam' || n.rok?.slice(0, 10) === izbranDan)
     .filter(n => !aktivniPredmet || n.predmet === aktivniPredmet)
     .filter(n => {
       if (filter === 'aktivne')    return !n.opravljeno
@@ -780,66 +797,51 @@ export default function Naloge() {
     filtrirane = [...filtrirane].sort((a, b) => {
       if (a.pripeto !== b.pripeto) return a.pripeto ? -1 : 1
       if (a.opravljeno !== b.opravljeno) return a.opravljeno ? 1 : -1
-      return VRSTNI_RED[a.prioriteta] - VRSTNI_RED[b.prioriteta]
+      const s = skupina(a) - skupina(b)
+      return s || (a.rok || '').localeCompare(b.rok || '') || VRSTNI_RED[a.prioriteta] - VRSTNI_RED[b.prioriteta]
     })
   }
 
   const skupajAktivnih = naloge.filter(n => !n.opravljeno).length
-  const vTekuStevilo   = naloge.filter(n => n.vTeku && !n.opravljeno).length
+  const zamujenih = naloge.filter(n => skupina(n) === 1).length
 
   return (
-    <>
-      <div className="stran-glava">
-        <h1 className="stran-naslov">Naloge</h1>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-          <span style={{ fontFamily: 'var(--mono)', fontSize: '0.82rem', color: 'var(--besedilo3)' }}>
-            {skupajAktivnih} aktivnih · {vTekuStevilo} v teku · {naloge.filter(n => n.opravljeno).length} opravljenih
-          </span>
-          {/* Preklop pogledov */}
-          <div style={{ display: 'flex', gap: 4 }}>
-            {[
-              { k: 'seznam',      ikona: 'ti-list',           oznaka: 'Seznam'     },
-              { k: 'kanban',      ikona: 'ti-layout-columns', oznaka: 'Kanban'     },
-              { k: 'koledar',     ikona: 'ti-calendar-month', oznaka: 'Koledar'    },
-              { k: 'eisenhower',  ikona: 'ti-layout-grid',    oznaka: 'Eisenhower' },
-            ].map(v => (
-              <button
-                key={v.k}
-                className={`gumb ${pogled === v.k ? 'gumb-primarni' : 'gumb-sekundarni'}`}
-                style={{ padding: '7px 12px', fontSize: '0.82rem' }}
-                onClick={() => { setPogled(v.k); setKolDanNaloge(null); setBulkRezim(false); setIzbrani(new Set()) }}
-                title={v.oznaka}
-              >
-                <i className={`ti ${v.ikona}`} />
-                <span className="skrij-mobilno"> {v.oznaka}</span>
+    <Stran
+      naslov="Naloge"
+      povzetek={[
+        skupajAktivnih ? `${oblika(skupajAktivnih, 'naloga je odprta', 'nalogi sta odprti', 'naloge so odprte', 'nalog je odprtih')}.` : 'Vse je opravljeno.',
+        zamujenih ? `${oblika(zamujenih, 'zamuja', 'zamujata', 'zamujajo', 'zamuja')}.` : '',
+      ].filter(Boolean).join(' ')}
+      className="naloge"
+      stolpci={pogled === 'seznam' ? 'dva' : ''}
+      orodja={<Preklop izbrano={pogled} izberi={k => { setPogled(k); setKolDanNaloge(null); setBulkRezim(false); setIzbrani(new Set()) }} moznosti={[
+        { k: 'seznam', l: 'Seznam', ikona: 'ti-list' }, { k: 'kanban', l: 'Kanban', ikona: 'ti-layout-columns' },
+        { k: 'koledar', l: 'Koledar', ikona: 'ti-calendar-month' }, { k: 'eisenhower', l: 'Eisenhower', ikona: 'ti-layout-grid' },
+      ]} />}
+      pas={pogled === 'seznam' && (
+        <div className="dnevi-trak">
+          {naslednjiDnevi(14).map(({ kljuc, datum }, i) => {
+            const nl = naloge.filter(n => !n.opravljeno && n.rok?.slice(0, 10) === kljuc)
+            return (
+              <button key={kljuc} aria-pressed={izbranDan === kljuc} className={i ? '' : 'zdaj'} title={nl.map(n => n.besedilo).join('\n') || 'Ni rokov'} onClick={() => setIzbranDan(d => d === kljuc ? null : kljuc)}>
+                <span>{i ? DAN_KRATKO[datum.getDay()] : 'danes'}</span>
+                <b>{datum.getDate()}</b>
+                <span className="pike">{nl.slice(0, 4).map(n => <i key={n._id} style={{ background: predmeti.find(p => p.id === n.predmet)?.barva || '#8DB4FF' }} />)}</span>
               </button>
-            ))}
-          </div>
+            )
+          })}
         </div>
-      </div>
-
-      {/* Vnos nove naloge */}
-      <div className="naloge-dodaj">
-        <i className="ti ti-plus" style={{ color: 'var(--besedilo3)', flexShrink: 0 }} />
-        <input
-          ref={vhodRef}
-          className="naloge-dodaj-vhod"
-          placeholder="Dodaj novo nalogo… (Enter)"
-          value={novoBesd}
-          onChange={e => setNovoBesd(e.target.value)}
-          onKeyDown={e => e.key === 'Enter' && dodaj()}
-        />
-        <select
-          className="naloge-dodaj-izbira"
-          value={novaPrior}
-          onChange={e => setNovaPrior(e.target.value)}
-        >
+      )}
+    >
+      <section>
+      <form className="danes-dodaj dodaj-zgoraj" onSubmit={e => { e.preventDefault(); dodaj() }}>
+        <input ref={vhodRef} placeholder="Nova naloga" aria-label="Nova naloga" value={novoBesd} onChange={e => setNovoBesd(e.target.value)} />
+        <select value={novaPrior} onChange={e => setNovaPrior(e.target.value)} aria-label="Prioriteta">
           {PRIORITETE.map(p => <option key={p.vrednost} value={p.vrednost}>{p.oznaka}</option>)}
         </select>
-        <button className="gumb gumb-primarni" style={{ padding: '7px 14px' }} onClick={dodaj}>
-          Dodaj
-        </button>
-      </div>
+        <input type="date" value={novRok || izbranDan || ''} onChange={e => setNovRok(e.target.value)} aria-label="Rok" />
+        <button aria-label="Dodaj nalogo"><i className="ti ti-plus" /></button>
+      </form>
 
       {/* ── Kanban pogled ── */}
       {pogled === 'kanban' && (
@@ -894,19 +896,9 @@ export default function Naloge() {
       {/* ── Seznam pogled ── */}
       {pogled === 'seznam' && (
         <>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'wrap', gap: 8 }}>
-            <div className="filtri">
-              {[
-                { k: 'vse',        oznaka: 'Vse' },
-                { k: 'aktivne',    oznaka: 'Aktivne' },
-                { k: 'opravljene', oznaka: 'Opravljene' },
-              ].map(f => (
-                <button key={f.k} className={`filter-gumb ${filter === f.k ? 'aktiven' : ''}`}
-                  onClick={() => { setFilter(f.k); setRucniRed(false) }}>
-                  {f.oznaka}
-                </button>
-              ))}
-            </div>
+          <div className="vrsta-orodij">
+            <Preklop oznaka="Prikaži" izbrano={filter} izberi={k => { setFilter(k); setRucniRed(false) }} moznosti={[{ k: 'vse', l: 'Vse' }, { k: 'aktivne', l: 'Odprte' }, { k: 'opravljene', l: 'Opravljene' }]} />
+            {izbranDan && <button className="cip" onClick={() => setIzbranDan(null)}>{new Date(izbranDan).toLocaleDateString('sl-SI', { weekday: 'long', day: 'numeric', month: 'long' })}<i className="ti ti-x" /></button>}
             <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
               {rucniRed && (
                 <button style={{ fontSize: '0.72rem', color: 'var(--besedilo3)', background: 'none', border: 'none', cursor: 'pointer' }}
@@ -928,9 +920,9 @@ export default function Naloge() {
           {nalaga ? (
             <div className="nalagalnik" />
           ) : filtrirane.length === 0 ? (
-            <div className="prazno-stanje">
-              <div className="prazno-ikona">✓</div>
-              <p>Ni nalog. Dodaj prvo nalogo!</p>
+            <div className="prazno">
+              <b>{izbranDan ? 'Ta dan ni rokov.' : filter === 'opravljene' ? 'Opravljenih nalog še ni.' : 'Tukaj ni nalog.'}</b>
+              <p>Napiši jo v polje zgoraj in izberi rok, potem se pokaže tudi v traku dni.</p>
             </div>
           ) : (
             <div className="naloge-seznam">
@@ -947,14 +939,15 @@ export default function Naloge() {
                   </span>
                 </div>
               )}
-              {filtrirane.map(n => {
+              {filtrirane.map((n, i) => {
+                const naslovSkupine = !rucniRed && (!i || skupina(filtrirane[i - 1]) !== skupina(n)) && SKUPINE[skupina(n)]
                 const rokInfo = rokBesedilo(n.rok)
                 const jeIzbrna = izbrani.has(n._id)
                 return (
                   <React.Fragment key={n._id}>
+                  {naslovSkupine && <h3 className={`skupina ${naslovSkupine === 'Zamuja' ? 'zamuja' : ''}`}>{naslovSkupine}</h3>}
                   <div
                     className={`naloga-element ${n.opravljeno ? 'opravljena' : ''} ${vleceni === n._id ? 'vleci' : ''} ${nadElementom === n._id ? 'nad-elementom' : ''} ${jeIzbrna ? 'bulk-izbrana' : ''}`}
-                    style={n.pripeto ? { borderColor: 'var(--modra)', borderWidth: '1.5px' } : {}}
                     draggable={!bulkRezim}
                     onDragStart={e => !bulkRezim && onDragStart(e, n._id)}
                     onDragOver={e => !bulkRezim && onDragOver(e, n._id)}
@@ -989,7 +982,7 @@ export default function Naloge() {
                     )}
 
                     {n.vTeku && !n.opravljeno && (
-                      <span style={{ fontSize: '0.65rem', background: 'var(--modra)22', color: 'var(--modra)', borderRadius: 99, padding: '1px 7px', flexShrink: 0, fontWeight: 600 }}>▶ V teku</span>
+                      <span style={{ fontSize: '0.65rem', background: 'var(--modra)22', color: 'var(--modra)', borderRadius: 99, padding: '1px 7px', flexShrink: 0, fontWeight: 600 }}>V teku</span>
                     )}
 
                     <span className="naloga-besedilo">{n.besedilo}</span>
@@ -1014,7 +1007,7 @@ export default function Naloge() {
                       )}
                     </div>
 
-                    {!bulkRezim && <>
+                    {!bulkRezim && <div className="naloga-orodja">
                       <button
                         className={`gumb-ikona ${razsirenePodnaloge.has(n._id) ? 'aktiven' : ''}`}
                         onClick={() => togglePodnaloge(n._id)}
@@ -1040,7 +1033,7 @@ export default function Naloge() {
                       <button className="gumb-ikona rdeca" onClick={() => izbrisi(n._id)} title="Izbriši">
                         <i className="ti ti-trash" />
                       </button>
-                    </>}
+                    </div>}
                   </div>
                   {razsirenePodnaloge.has(n._id) && <PodnalogePanel nalogaId={n._id} />}
                   {razsireniKomentarji.has(n._id) && <KomentarjiPanel nalogaId={n._id} />}
@@ -1050,6 +1043,24 @@ export default function Naloge() {
             </div>
           )}
         </>
+      )}
+
+      </section>
+      {pogled === 'seznam' && (
+        <section>
+          <h2>Po predmetih</h2>
+          {predmeti.map(p => {
+            const vse = naloge.filter(n => n.predmet === p.id), opr = vse.filter(n => n.opravljeno).length
+            return (
+              <button key={p.id} className="predmet-vrsta" aria-pressed={aktivniPredmet === p.id} onClick={() => setAktivniPredmet(aktivniPredmet === p.id ? null : p.id)}>
+                <span style={{ color: p.barva }}><Ikona e={p.ikona} /></span>
+                <b>{p.ime}</b>
+                <small>{vse.length - opr ? oblika(vse.length - opr, 'odprta', 'odprti', 'odprte', 'odprtih') : vse.length ? 'vse opravljeno' : 'ni nalog'}</small>
+                <i><i style={{ width: `${vse.length ? opr / vse.length * 100 : 0}%`, background: p.barva }} /></i>
+              </button>
+            )
+          })}
+        </section>
       )}
 
       {/* ── Bulk akcijska vrstica ── */}
@@ -1085,6 +1096,6 @@ export default function Naloge() {
           predmeti={predmeti}
         />
       )}
-    </>
+    </Stran>
   )
 }
