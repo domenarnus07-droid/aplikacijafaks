@@ -489,7 +489,7 @@ export default function Urnik() {
         />
       ) : (
         <div className="urnik-ovoj">
-          <div className="urnik-mrezica" ref={mreza} key={iso(pon)} style={{ '--dni': dni.length, '--vrst': URE.length }}>
+          <div className="urnik-mrezica" ref={mreza} style={{ '--dni': dni.length, '--vrst': URE.length }}>
             {/* Glava */}
             <div />
             {dni.map((d, i) => (
