@@ -127,7 +127,7 @@ export default function Danes() {
     if (p.kviz) { setStran('kviz'); return }
     if (p.zapisek) localStorage.setItem('studyos-zadnji-zapisek', p.zapisek._id)
     if (p.predmet) setAktivniPredmet(p.predmet)
-    window.dispatchEvent(new CustomEvent('studyos:zacni-pomo'))
+    window.dispatchEvent(new CustomEvent('studyos:zacni-pomo', { detail: 'tiho' }))
     setStran('zapiski')
   }
   async function dodajNalogo(e) {

@@ -192,7 +192,7 @@ body.temno .danes-dodaj input[type=date] { color-scheme: dark; }
   .glava-stolpci { grid-auto-flow: row; grid-template-columns: 1fr 1fr; gap: 20px 8px; padding: 18px 10px 24px; }
   .glava-plosca section > button { padding-block: 11px; }
   .glavna-vsebina { padding: 20px 16px 140px; }
-  .glavna-vsebina.brez-odmika { overflow: visible; padding-bottom: 130px; }
+  .glavna-vsebina.brez-odmika { overflow-x: clip; overflow-y: visible; padding-bottom: 130px; }
   .hitri { right: 16px; bottom: calc(72px + env(safe-area-inset-bottom)); }
   .pomo-ploska, .globalni-ai-panel, .music-panel { right: 16px; bottom: 130px; }
   .stran-danes { height: auto; min-height: 0; padding-bottom: 0; }
@@ -203,6 +203,7 @@ body.temno .danes-dodaj input[type=date] { color-scheme: dark; }
   .casovnica::-webkit-scrollbar { display: none; }
   .casovnica-trak { min-width: calc(var(--ur) * 78px); }
   .cas-bloki p { position: sticky; left: 0; width: calc(100vw - 32px); display: block; height: auto; padding: 18px 14px; line-height: 1.45; }
+  .danes-predmet { font-size: 0; } .danes-cez { min-width: 0; }
   .danes-list { display: block; }
   .danes-list > section { padding: 18px 16px; }
   .danes-list > section + section { border-left: 0; border-top: 1px solid var(--rob); }
