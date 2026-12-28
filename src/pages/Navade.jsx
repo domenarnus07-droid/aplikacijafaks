@@ -1,3 +1,4 @@
+// © 2026 Domen Arnuš. Vse pravice pridržane.
 import Ikona from '../components/Ikona.jsx'
 import { useState, useEffect } from 'react'
 import { createPortal } from 'react-dom'

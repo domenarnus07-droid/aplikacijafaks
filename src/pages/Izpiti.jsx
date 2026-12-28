@@ -1,3 +1,4 @@
+// © 2026 Domen Arnuš. Vse pravice pridržane.
 import { narisiKljukico, Tabla } from '../animacije.jsx'
 import Ikona from '../components/Ikona.jsx'
 import { useState, useEffect, useRef } from 'react'

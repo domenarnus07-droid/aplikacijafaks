@@ -1,3 +1,4 @@
+// © 2026 Domen Arnuš. Vse pravice pridržane.
 const BASE = 'http://localhost:5000/api'
 
 // ─── Toast helper ────────────────────────────────────────────────────────────

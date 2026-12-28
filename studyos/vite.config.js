@@ -1,3 +1,4 @@
+// © 2026 Domen Arnuš. Vse pravice pridržane.
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 

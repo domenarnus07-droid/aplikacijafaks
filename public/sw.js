@@ -1,3 +1,4 @@
+// © 2026 Domen Arnuš. Vse pravice pridržane.
 // ── StudyOS Service Worker ────────────────────────────────────────────────────
 // Stran vedno pride sveža s strežnika, shranjena kopija je samo za delo brez interneta.
 // Datoteke v /assets imajo v imenu odtis vsebine, zato se nikoli ne spremenijo.

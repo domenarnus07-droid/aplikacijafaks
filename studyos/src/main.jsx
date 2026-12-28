@@ -1,3 +1,4 @@
+// © 2026 Domen Arnuš. Vse pravice pridržane.
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App.jsx'

@@ -1,3 +1,4 @@
+// © 2026 Domen Arnuš. Vse pravice pridržane.
 /**
  * Globalni toast sistem — neodvisen od React hooks.
  * App.jsx registrira obravnavo z registrirajToast().

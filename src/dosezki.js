@@ -1,3 +1,4 @@
+// © 2026 Domen Arnuš. Vse pravice pridržane.
 // ── Dosežki (Achievements) ────────────────────────────────────────────────────
 // Definicije in pomožne funkcije za odklepanje dosežkov
 

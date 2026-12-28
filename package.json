@@ -2,6 +2,9 @@
   "name": "studyos",
   "version": "1.0.0",
   "description": "StudyOS – Personal desktop workspace for FERI IPT students",
+  "author": "Domen Arnuš",
+  "license": "UNLICENSED",
+  "private": true,
   "type": "module",
   "scripts": {
     "dev": "node --no-deprecation dev.js",

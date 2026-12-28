@@ -1,6 +1,7 @@
 // © 2026 Domen Arnuš. Vse pravice pridržane.
 // Prijava in registracija ob živi mizi. Obrazec je uporaben takoj, animacije nikoli ne čakajo nanj.
 import { useState, useRef } from 'react'
+import { Noga } from '../components/Stran.jsx'
 import MizaPrijava from '../components/MizaPrijava.jsx'
 import '../prijava.css'
 
@@ -121,6 +122,7 @@ export default function Prijava({ onPrijava }) {
           </button>
           <button type="button" className="prijava-brez" onClick={brezPrijave}>Nadaljuj brez računa</button>
         </form>
+        <Noga />
       </main>
     </div>
   )

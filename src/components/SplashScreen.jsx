@@ -1,3 +1,4 @@
+// © 2026 Domen Arnuš. Vse pravice pridržane.
 import Ikona from './Ikona.jsx'
 import { useState, useEffect } from 'react'
 

@@ -1,3 +1,4 @@
+// © 2026 Domen Arnuš. Vse pravice pridržane.
 import mongoose from 'mongoose'
 
 const zapisekSchema = new mongoose.Schema(

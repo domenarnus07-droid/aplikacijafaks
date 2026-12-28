@@ -1,3 +1,4 @@
+// © 2026 Domen Arnuš. Vse pravice pridržane.
 import { useState, useEffect, useRef } from 'react'
 import Karta3D from './Karta3D.jsx'
 

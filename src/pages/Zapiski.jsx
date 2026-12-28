@@ -1,3 +1,4 @@
+// © 2026 Domen Arnuš. Vse pravice pridržane.
 import Ikona from '../components/Ikona.jsx'
 import { useState, useEffect, useRef, useCallback } from 'react'
 import {
@@ -5,6 +6,7 @@ import {
 } from '../api.js'
 import { prikaziObvestilo } from '../toast.js'
 import { razpri } from '../animacije.jsx'
+import { Skica } from '../vstop.jsx'
 import { useApp } from '../App.jsx'
 import Flashcards from '../components/Flashcards.jsx'
 import GlasovniVnos from '../components/GlasovniVnos.jsx'
@@ -1184,6 +1186,7 @@ export default function Zapiski() {
           </>
         ) : (
           <div className="zapiski-zacetek">
+            <Skica ime="zapiski" />
             <h1>{zapiski.length ? 'Kje nadaljujemo?' : 'Tukaj bodo tvoji zapiski.'}</h1>
             <div>
               {[...zapiski].sort((a, b) => new Date(b.posodobljen || b.ustvarjen || 0) - new Date(a.posodobljen || a.ustvarjen || 0)).slice(0, 6).map(z => {

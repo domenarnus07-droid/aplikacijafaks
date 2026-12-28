@@ -1,3 +1,4 @@
+// © 2026 Domen Arnuš. Vse pravice pridržane.
 import { prikaziObvestilo } from './toast.js'
 
 // Relativna pot — server streže frontend in API na istem izvoru (deluje na Renderju).

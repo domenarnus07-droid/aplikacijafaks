@@ -1,3 +1,4 @@
+// © 2026 Domen Arnuš. Vse pravice pridržane.
 import { useState, useEffect, useRef } from 'react'
 import { prikaziObvestilo } from '../toast.js'
 import { useApp } from '../App.jsx'

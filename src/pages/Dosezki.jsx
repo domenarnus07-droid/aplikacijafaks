@@ -1,3 +1,4 @@
+// © 2026 Domen Arnuš. Vse pravice pridržane.
 import Ikona from '../components/Ikona.jsx'
 import { useState, useEffect } from 'react'
 import { DOSEZKI, REDKOST_BARVA, REDKOST_IME, beriOdklenjene, preveriDosezke, izracunajStreak } from '../dosezki.js'

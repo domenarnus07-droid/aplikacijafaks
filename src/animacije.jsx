@@ -10,7 +10,7 @@ const tiho = () => mirno() || document.hidden
 const brezVstopa = el => tiho() || !!el?.closest('[data-tiho]')
 const NS = 'http://www.w3.org/2000/svg'
 
-const SVINCNIK = `<svg width="24" height="114" viewBox="0 0 40 190"><path d="M20 0 L9 30 L31 30 Z" fill="#E9C9A0"/><path d="M20 0 L16.6 9.4 L23.4 9.4 Z" fill="#26324C"/><rect x="9" y="30" width="7.4" height="128" fill="#1D4ED8"/><rect x="16.4" y="30" width="7.4" height="128" fill="#3B82F6"/><rect x="23.8" y="30" width="7.2" height="128" fill="#1E40AF"/><rect x="9" y="158" width="22" height="12" fill="#C9D2E2"/><path d="M9 170h22v10a8 8 0 0 1-8 8h-6a8 8 0 0 1-8-8z" fill="#F28B9B"/></svg>`
+export const SVINCNIK = `<svg width="24" height="114" viewBox="0 0 40 190"><path d="M20 0 L9 30 L31 30 Z" fill="#E9C9A0"/><path d="M20 0 L16.6 9.4 L23.4 9.4 Z" fill="#26324C"/><rect x="9" y="30" width="7.4" height="128" fill="#1D4ED8"/><rect x="16.4" y="30" width="7.4" height="128" fill="#3B82F6"/><rect x="23.8" y="30" width="7.2" height="128" fill="#1E40AF"/><rect x="9" y="158" width="22" height="12" fill="#C9D2E2"/><path d="M9 170h22v10a8 8 0 0 1-8 8h-6a8 8 0 0 1-8-8z" fill="#F28B9B"/></svg>`
 
 // Svinčnik prileti, nariše kljukico in prečrta besedilo. Obljuba se izpolni, ko je narisano.
 export function narisiKljukico(gumb, besedilo) {

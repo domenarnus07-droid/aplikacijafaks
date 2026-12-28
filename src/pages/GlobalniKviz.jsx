@@ -1,3 +1,4 @@
+// © 2026 Domen Arnuš. Vse pravice pridržane.
 import Ikona from '../components/Ikona.jsx'
 import { useState, useEffect, useCallback, useRef } from 'react'
 import Karta3D from '../components/Karta3D.jsx'

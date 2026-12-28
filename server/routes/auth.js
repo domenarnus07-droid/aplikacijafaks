@@ -1,3 +1,4 @@
+// © 2026 Domen Arnuš. Vse pravice pridržane.
 import { Router } from 'express'
 import User from '../models/User.js'
 import crypto from 'crypto'

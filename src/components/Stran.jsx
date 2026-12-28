@@ -1,6 +1,7 @@
 // © 2026 Domen Arnuš. Vse pravice pridržane.
 // Skupna postavitev vseh strani: temno moder pas z naslovom in glavnim podatkom, čezenj bel list z vsebino.
 import { Stej } from '../animacije.jsx'
+import { Skica } from '../vstop.jsx'
 
 export default function Stran({ naslov, povzetek, orodja, pas, stolpci = '', className = '', children }) {
   return (
@@ -12,6 +13,7 @@ export default function Stran({ naslov, povzetek, orodja, pas, stolpci = '', cla
               <h1>{naslov}</h1>
               {povzetek && <p>{povzetek}</p>}
             </div>
+            <Skica ime={className.split(' ')[0]} />
             {orodja && <div className="postavitev-orodja">{orodja}</div>}
           </div>
           {pas && <div className="postavitev-pas">{pas}</div>}
@@ -21,6 +23,8 @@ export default function Stran({ naslov, povzetek, orodja, pas, stolpci = '', cla
     </div>
   )
 }
+
+export const Noga = () => <footer className="noga">© {new Date().getFullYear()} Domen Arnuš. Vse pravice pridržane.</footer>
 
 // Velike številke v pasu
 export function Stevilke({ vrednosti }) {

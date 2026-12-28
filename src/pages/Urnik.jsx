@@ -1,3 +1,4 @@
+// © 2026 Domen Arnuš. Vse pravice pridržane.
 import Ikona from '../components/Ikona.jsx'
 import { useState, useEffect, useLayoutEffect, useRef } from 'react'
 import { mirno } from '../animacije.jsx'
@@ -286,6 +287,7 @@ export default function Urnik() {
     const el = mreza.current?.querySelector(`[data-ura="${nova}"]`)
     if (!el) return
     el.style.zIndex = 6
+    el.style.animation = 'none'
     el.animate([
       { transform: 'translateY(-46px) rotate(-6deg) scale(1.5)', opacity: 0, boxShadow: '0 60px 60px -20px rgba(10,22,54,.45)', easing: 'cubic-bezier(.5,0,.9,.6)' },
       { opacity: 1, offset: .25 },
@@ -462,6 +464,7 @@ export default function Urnik() {
                           className="urnik-dogodek"
                           data-ura={zacetniDogodek._id}
                           style={{
+                            '--n': dan * 1.6 + (ura - 8) * .7,
                             background: barvaUre(zacetniDogodek, predmeti),
                             height: visinaUre(zacetniDogodek.trajanje),
                           }}

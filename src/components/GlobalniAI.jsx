@@ -1,3 +1,4 @@
+// © 2026 Domen Arnuš. Vse pravice pridržane.
 import { useState, useEffect, useRef } from 'react'
 import { aiRazgovor } from '../api.js'
 import GlasovniVnos from './GlasovniVnos.jsx'

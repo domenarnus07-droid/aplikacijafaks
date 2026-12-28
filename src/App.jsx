@@ -1,5 +1,8 @@
+// © 2026 Domen Arnuš. Vse pravice pridržane.
 import Ikona from './components/Ikona.jsx'
 import { useState, useEffect, useCallback, useRef, createContext, useContext, lazy, Suspense } from 'react'
+import { obrniList } from './vstop.jsx'
+import { Noga } from './components/Stran.jsx'
 import { registrirajToast } from './toast.js'
 import GlobalnoIskanje  from './components/GlobalnoIskanje.jsx'
 import PomodoroTimer    from './components/PomodoroTimer.jsx'
@@ -101,7 +104,7 @@ function beriPrijavo() {
 export default function App() {
   const [splash,          setSplash]          = useState(true)
   const [prijavljenUporabnik, setPrijavljenUporabnik] = useState(beriPrijavo)
-  const [stran,           setStran]           = useState(() => { const p = location.hash.slice(2).split('?')[0]; return STRANI[p] ? p : 'danes' })
+  const [stran,           nastaviStran]       = useState(() => { const p = location.hash.slice(2).split('?')[0]; return STRANI[p] ? p : 'danes' })
   const [temno,           uveljaviTemo]       = useState(() => {
     try { return localStorage.getItem('studyos-tema') === 'temno' } catch { return false }
   })
@@ -159,11 +162,24 @@ export default function App() {
 
   // Ocene, izpiti, navade in projekti v računu; odprta stran pokaže, kar pride z druge naprave
   const [sveze, setSveze] = useState(0)
+  const odprtoOb = useRef(performance.now()), stranRef = useRef(stran)
+  stranRef.current = stran
+  // Pred menjavo se stari list obrne kot v zvezku
+  const setStran = useCallback(k => {
+    if (k !== stranRef.current && STRANI[k]) {
+      const vrsta = Object.keys(STRANI)
+      obrniList(vrsta.indexOf(k) > vrsta.indexOf(stranRef.current) ? 1 : -1)
+      odprtoOb.current = performance.now()
+    }
+    nastaviStran(k)
+  }, [])
   useEffect(() => {
-    const h = () => { setPredmeti(beriPredmete()); setSveze(n => n + 1) }
+    // podatki iz računa počakajo, da se stran do konca sestavi
+    let t = 0
+    const h = () => { clearTimeout(t); t = setTimeout(() => { setPredmeti(beriPredmete()); setSveze(n => n + 1) }, Math.max(0, odprtoOb.current + 1900 - performance.now())) }
     window.addEventListener('studyos:sinhro', h)
     const ustavi = zacniSinhro()
-    return () => { window.removeEventListener('studyos:sinhro', h); ustavi() }
+    return () => { clearTimeout(t); window.removeEventListener('studyos:sinhro', h); ustavi() }
   }, [])
 
   // Preverjanje povezave z backendom
@@ -414,6 +430,7 @@ export default function App() {
               <Suspense fallback={<div className="stran-nalaga"><div className="nalagalnik" /></div>}><Komponenta /></Suspense>
             </div>
           </main>
+          <Noga />
         </div>
 
         {iskanjeOdprto && (

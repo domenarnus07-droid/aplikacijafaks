@@ -1,3 +1,4 @@
+// © 2026 Domen Arnuš. Vse pravice pridržane.
 /**
  * Walk a DOM node tree and convert it to clean Markdown text.
  * Handles nested tags (bold inside a paragraph, etc.) correctly.

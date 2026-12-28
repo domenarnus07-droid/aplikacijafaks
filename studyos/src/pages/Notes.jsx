@@ -1,3 +1,4 @@
+// © 2026 Domen Arnuš. Vse pravice pridržane.
 import { useState, useEffect } from 'react'
 import { getNotes, createNote, updateNote, deleteNote } from '../api'
 

@@ -1,3 +1,4 @@
+// © 2026 Domen Arnuš. Vse pravice pridržane.
 import Ikona from '../components/Ikona.jsx'
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { prikaziObvestilo } from '../toast.js'

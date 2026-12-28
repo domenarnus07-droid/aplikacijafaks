@@ -1,3 +1,4 @@
+// © 2026 Domen Arnuš. Vse pravice pridržane.
 import { useEffect } from 'react'
 
 const SKUPI = [

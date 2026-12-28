@@ -5,6 +5,7 @@ import { useApp } from '../App.jsx'
 import { pridobiUrnik, pridobiNaloge, pridobiZapiske, ustvariNalogo, preklopiOpravljenost } from '../api.js'
 import { karticeZaDanes } from '../spacedRepetition.js'
 import { barvaUre } from '../barve.js'
+import { Skica } from '../vstop.jsx'
 import { narisiKljukico, dopolniDan } from '../animacije.jsx'
 import Ikona from '../components/Ikona.jsx'
 
@@ -41,7 +42,7 @@ function Casovnica({ ure, naslednja, zdaj, predmeti, odpri }) {
   return (
     <div className="casovnica" ref={okvir}>
       <div className="casovnica-trak" style={{ '--ur': doUre - od }}>
-        {Array.from({ length: doUre - od + 1 }, (_, i) => <span key={i} className="cas-ura" style={{ left: x(od + i), opacity: Math.abs(zdaj - od - i) < 0.35 ? 0 : undefined }}>{od + i}</span>)}
+        {Array.from({ length: doUre - od + 1 }, (_, i) => <span key={i} className="cas-ura" style={{ '--d': i / (doUre - od), left: x(od + i), opacity: Math.abs(zdaj - od - i) < 0.35 ? 0 : undefined }}>{od + i}</span>)}
         <div className="cas-bloki">
           {!ure.length && (
             <p>{naslednja ? <>Danes ni ur. Naslednja je <b>{naslednja.naslov}</b>, {naslednja.kdaj} ob {naslednja.ura}:00.</> : <>Urnik je še prazen. <button onClick={odpri}>Vnesi prvo uro</button></>}</p>
@@ -50,14 +51,14 @@ function Casovnica({ ure, naslednja, zdaj, predmeti, odpri }) {
             const konec = u.ura + u.trajanje, poteka = zdaj >= u.ura && zdaj < konec
             return (
               <button key={u._id} className={zdaj >= konec ? 'mimo' : poteka ? 'poteka' : ''} onClick={odpri} title={`${u.naslov}, ${u.ura}:00 do ${konec}:00`}
-                style={{ '--b': barvaUre(u, predmeti), '--do': `${(zdaj - u.ura) / u.trajanje * 100}%`, left: x(u.ura), width: `${u.trajanje / (doUre - od) * 100}%`, top: `${mesto[i] / vrste.length * 100}%`, height: `${100 / vrste.length}%` }}>
+                style={{ '--b': barvaUre(u, predmeti), '--d': (u.ura - od) / (doUre - od), '--do': `${(zdaj - u.ura) / u.trajanje * 100}%`, left: x(u.ura), width: `${u.trajanje / (doUre - od) * 100}%`, top: `${mesto[i] / vrste.length * 100}%`, height: `${100 / vrste.length}%` }}>
                 <b>{u.naslov}</b>
                 <span>{poteka ? `še ${Math.max(1, Math.round((konec - zdaj) * 60))} min` : `${u.ura}:00 do ${konec}:00`}</span>
               </button>
             )
           })}
         </div>
-        {zdaj >= od && <div className="cas-zdaj" style={{ left: x(zdaj) }}><span>{uraMin(zdaj)}</span></div>}
+        {zdaj >= od && <div className="cas-zdaj" style={{ '--d': (zdaj - od) / (doUre - od), left: x(zdaj) }}><span>{uraMin(zdaj)}</span></div>}
       </div>
     </div>
   )
@@ -173,6 +174,7 @@ danesRok ? `Danes ${danesRok % 100 === 1 ? 'poteče 1 rok' : danesRok % 100 === 
         <div className="danes-sirina">
           <div className="danes-naslov">
             <h1>{cas.toLocaleDateString('sl-SI', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, c => c.toUpperCase())}</h1>
+            <Skica ime="danes" />
             <p>{povzetek}</p>
           </div>
           <Casovnica ure={ure} naslednja={naslednja} zdaj={zdaj} predmeti={predmeti} odpri={() => setStran('urnik')} />

@@ -1,3 +1,4 @@
+// © 2026 Domen Arnuš. Vse pravice pridržane.
 import { narisiKljukico, useZdrs, dopolniDan } from '../animacije.jsx'
 import { prijemi, prijemiVrsto } from '../prijem.js'
 import Ikona from '../components/Ikona.jsx'
