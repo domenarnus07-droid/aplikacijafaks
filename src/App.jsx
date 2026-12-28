@@ -12,6 +12,7 @@ import PwaUpdate       from './components/PwaUpdate.jsx'
 import { odkleniDosezek, DOSEZKI } from './dosezki.js'
 import { preveriPovezavo, zamenjajUporabnika } from './api.js'
 import { uskladi, zacniSinhro } from './sinhro.js'
+import { menjajTemo } from './tema.js'
 import { nastaviSlogKode } from './knjiznice.js'
 import StudyMusic        from './components/StudyMusic.jsx'
 import HitraSeja         from './components/HitraSeja.jsx'
@@ -100,7 +101,7 @@ export default function App() {
   const [splash,          setSplash]          = useState(true)
   const [prijavljenUporabnik, setPrijavljenUporabnik] = useState(beriPrijavo)
   const [stran,           setStran]           = useState('danes')
-  const [temno,           setTemno]           = useState(() => {
+  const [temno,           uveljaviTemo]       = useState(() => {
     try { return localStorage.getItem('studyos-tema') === 'temno' } catch { return false }
   })
   const [aktivniPredmet,  setAktivniPredmet]  = useState(null)
@@ -122,6 +123,11 @@ export default function App() {
   const [barvaAkcent,     setBarvaAkcent]     = useState(() =>
     localStorage.getItem('studyos-barva-akcent') || '#2563EB'
   )
+
+  const setTemno = useCallback(nova => {
+    const v = typeof nova === 'function' ? nova(document.body.classList.contains('temno')) : nova
+    if (v !== document.body.classList.contains('temno')) menjajTemo(v, () => uveljaviTemo(v))
+  }, [])
 
   useEffect(() => {
     document.body.classList.toggle('temno', temno)
@@ -397,6 +403,9 @@ export default function App() {
 
         {iskanjeOdprto && (
           <GlobalnoIskanje
+            strani={STRANI}
+            predmeti={predmeti}
+            temno={temno} setTemno={setTemno}
             onZapri={() => setIskanjeOdprto(false)}
             onIzberiZapisek={izberiZapisekIzIskanja}
             onNavigiraj={(stran) => { setStran(stran); setIskanjeOdprto(false) }}

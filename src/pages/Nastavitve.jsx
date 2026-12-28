@@ -187,7 +187,7 @@ function PredmetiUpravljanje({ predmeti, onShrani }) {
           {uredi === p.id
             ? <UrejanjeVrstice p={p} onShrani={shraniUredi} onPreklic={() => setUredi(null)} />
             : (
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 24px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 0' }}>
                 <span style={{ fontSize: '1.2rem', width: 28, textAlign: 'center' }}><Ikona e={p.ikona} /></span>
                 <span style={{ flex: 1, fontWeight: 500, fontSize: '0.9rem' }}>{p.ime}</span>
                 <span style={{
@@ -208,7 +208,7 @@ function PredmetiUpravljanje({ predmeti, onShrani }) {
       ))}
 
       {/* Dodaj novega */}
-      <div style={{ padding: '16px 24px', background: 'var(--ozadje2)' }}>
+      <div style={{ padding: '18px 0' }}>
         <div style={{ fontSize: '0.85rem', fontWeight: 600,
           letterSpacing: '0.07em', color: 'var(--besedilo3)', marginBottom: 10 }}>
           Dodaj nov predmet
@@ -246,7 +246,7 @@ function PredmetiUpravljanje({ predmeti, onShrani }) {
       </div>
 
       {/* Ponastavi */}
-      <div style={{ padding: '12px 24px', borderTop: '1px solid var(--rob)' }}>
+      <div style={{ padding: '10px 0', borderTop: '1px solid var(--rob)' }}>
         <button
           style={{ fontSize: '0.78rem', color: 'var(--besedilo3)', background: 'none', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 5 }}
           onClick={ponastavi}
@@ -264,7 +264,7 @@ function UrejanjeVrstice({ p, onShrani, onPreklic }) {
   const [barva, setBarva] = useState(p.barva)
 
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 24px', background: 'var(--ozadje2)' }}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 0' }}>
       <input
         className="vhod"
         style={{ width: 50, textAlign: 'center', fontSize: '1.1rem', padding: '6px 4px' }}
@@ -429,7 +429,19 @@ const BARVE_AKCENTA = [
   { barva: '#0891B2', ime: 'Cianova' },
 ]
 
+const RAZDELKI = [
+  ['videz', 'ti-palette', 'Videz in ime'],
+  ['predmeti', 'ti-books', 'Predmeti'],
+  ['fokus', 'ti-clock', 'Fokus'],
+  ['obvestila', 'ti-bell', 'Obvestila'],
+  ['ai', 'ti-sparkles', 'Umetna inteligenca'],
+  ['podatki', 'ti-database-export', 'Podatki'],
+]
+
 export default function Nastavitve() {
+  const [razdelek, setRazdelek] = useState(() => sessionStorage.getItem('studyos-nast') || 'videz')
+  const odpri = k => { setRazdelek(k); sessionStorage.setItem('studyos-nast', k) }
+  const uporabnik = localStorage.getItem('studyos-username') || 'Brez prijave, vse ostane na tej napravi.'
   const { temno, setTemno, predmeti, shraniPredmete, barvaAkcent, setBarvaAkcent } = useApp()
 
   const [ime,       setIme]       = useState(() => localStorage.getItem('studyos-ime') || '')
@@ -530,19 +542,70 @@ export default function Nastavitve() {
       const [zs, ns] = await Promise.all([pridobiZapiske(), pridobiNaloge()])
       setObstojeciData({ zapiski: zs, naloge: ns })
       setSmartUvozPodatki(podatki)
-    } catch { prikaziObvestilo('Napaka — napačna datoteka?', 'napaka') }
+    } catch { prikaziObvestilo('Napaka, napačna datoteka?', 'napaka') }
     finally { setUvazam(false) }
   }
 
   return (
-    <Stran naslov="Nastavitve" povzetek="Prilagodi StudyOS po svojih željah." className="nastavitve">
+    <Stran naslov="Nastavitve" povzetek={uporabnik} className="nastavitve">
       <section>
+        <nav className="nast-meni" aria-label="Nastavitve">
+          {RAZDELKI.map(([k, ikona, oznaka]) => (
+            <button key={k} aria-current={razdelek === k ? 'page' : undefined} onClick={() => odpri(k)}><i className={`ti ${ikona}`} />{oznaka}</button>
+          ))}
+        </nav>
 
-      <div className="nastavitve-stolpca">
-
-        {/* Profil */}
-        <Sekcija naslov="Profil">
-          <Vrstica opis="Ime" podnapis="Prikazano v pozdravu na nadzorni plošči">
+        <div className="nast-vsebina" key={razdelek}>
+          {razdelek === 'videz' && <>
+            <h2>Videz</h2>
+            <div className="nast-teme">
+              {[[false, 'Svetla'], [true, 'Temna']].map(([t, oznaka]) => (
+                <button key={oznaka} aria-pressed={temno === t} onClick={() => setTemno(t)}>
+                  <span className={`tema-slika ${t ? 'noc' : 'dan'}`} style={{ '--a': barvaAkcent }} aria-hidden="true"><i /><i /><i /><i /><i /><i /></span>
+                  <b>{oznaka}{temno === t && <i className="ti ti-check" />}</b>
+                </button>
+              ))}
+            </div>
+            <Vrstica opis="Barva akcenta" podnapis="Barva gumbov, poudarkov in aktivnih elementov">
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+              {BARVE_AKCENTA.map(({ barva, ime }) => (
+                <button
+                  key={barva}
+                  title={ime}
+                  onClick={() => setBarvaAkcent(barva)}
+                  style={{
+                    width: 30, height: 30, borderRadius: '50%',
+                    background: barva, cursor: 'pointer',
+                    border: barvaAkcent === barva ? '3px solid var(--besedilo1)' : '2px solid transparent',
+                    boxShadow: barvaAkcent === barva ? `0 0 0 1px ${barva}` : 'none',
+                    transition: 'border 0.15s, box-shadow 0.15s',
+                    boxSizing: 'border-box',
+                  }}
+                />
+              ))}
+              <input
+                type="color"
+                value={barvaAkcent}
+                onChange={e => setBarvaAkcent(e.target.value)}
+                title="Barva po meri"
+                style={{
+                  width: 38, height: 30, padding: 2, borderRadius: 8,
+                  border: '1.5px solid var(--rob)', cursor: 'pointer', background: 'none',
+                }}
+              />
+              <button
+                className="gumb gumb-sekundarni"
+                style={{ padding: '7px 14px', fontSize: '0.78rem' }}
+                onClick={() => setBarvaAkcent('#2563EB')}
+                title="Ponastavi na privzeto modro"
+              >
+                <i className="ti ti-refresh" /> Privzeto
+              </button>
+            </div>
+          </Vrstica>
+        
+            
+          <Vrstica opis="Ime" podnapis="Tako te StudyOS pozdravi">
             <div style={{ display: 'flex', gap: 10 }}>
               <input
                 className="vhod"
@@ -557,53 +620,84 @@ export default function Nastavitve() {
               </button>
             </div>
           </Vrstica>
-        </Sekcija>
+        
+          </>}
 
-        {/* AI asistent */}
-        <Sekcija naslov="AI asistent">
+          {razdelek === 'predmeti' && <><h2>Predmeti</h2><PredmetiUpravljanje predmeti={predmeti} onShrani={shraniPredmete} /></>}
 
-          {/* Izbirnik ponudnika */}
-          <Vrstica opis="AI ponudnik" podnapis="Izberi ponudnika — Groq in Gemini sta popolnoma brezplačna">
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, width: '100%' }}>
-              {[
-                { id: 'groq',      ikona: '⚡', ime: 'Groq',           opis: 'Zastonj · 14.400 klicev/dan · Llama 3.1',   barva: '#f97316', priporocen: true },
-                { id: 'gemini',    ikona: '🌟', ime: 'Google Gemini',   opis: 'Zastonj · 1.500 klicev/dan · Gemini Flash',  barva: '#4285f4' },
-                { id: 'ollama',    ikona: '🦙', ime: 'Ollama (lokalno)', opis: 'Zastonj · Brez interneta · Llama, Mistral…', barva: '#22c55e' },
-                { id: 'anthropic', ikona: '🔶', ime: 'Anthropic Claude', opis: 'Plačljiv · $5 brezplačnih kreditov ob vpisu', barva: '#d97706' },
-              ].map(p => (
-                <label key={p.id} style={{
-                  display: 'flex', alignItems: 'center', gap: 12, padding: '10px 14px',
-                  border: `2px solid ${aiPonudnik === p.id ? p.barva : 'var(--rob)'}`,
-                  borderRadius: 10, cursor: 'pointer',
-                  background: aiPonudnik === p.id ? `${p.barva}12` : 'var(--ozadje1)',
-                  transition: 'all 0.15s',
+          {razdelek === 'fokus' && <><h2>Fokus</h2><PomodoroNastavitve /></>}
+
+          {razdelek === 'obvestila' && <>
+            <h2>Obvestila</h2>
+            
+          <Vrstica
+            opis="Obvestila o rokih"
+            podnapis="Dobi obvestilo dan pred rokom oddaje naloge"
+          >
+            {obvestilaDovoljenja === 'granted' ? (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <span style={{
+                  display: 'flex', alignItems: 'center', gap: 6,
+                  fontSize: '0.85rem', color: 'var(--zelena)', fontWeight: 600,
                 }}>
-                  <input type="radio" name="ponudnik" value={p.id}
-                    checked={aiPonudnik === p.id}
-                    onChange={() => { setAiPonudnik(p.id); localStorage.setItem('studyos-ai-ponudnik', p.id) }}
-                    style={{ accentColor: p.barva }} />
-                  <span style={{ fontSize: '1.3rem' }}><Ikona e={p.ikona} /></span>
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontWeight: 700, fontSize: '0.88rem', display: 'flex', alignItems: 'center', gap: 6 }}>
-                      {p.ime}
-                      {p.priporocen && <span style={{ fontSize: '0.65rem', background: p.barva, color: '#fff', padding: '1px 7px', borderRadius: 99, fontWeight: 700 }}>PRIPOROČENO</span>}
-                      {p.id !== 'ollama' && aiKljuci[p.id] && <span style={{ fontSize: '0.65rem', background: 'var(--zelena)', color: '#fff', padding: '1px 7px', borderRadius: 99, fontWeight: 700 }}>✓ NASTAVLJEN</span>}
-                    </div>
-                    <div style={{ fontSize: '0.75rem', color: 'var(--besedilo3)', marginTop: 1 }}>{p.opis}</div>
-                  </div>
+                  <i className="ti ti-circle-check" /> Dovoljeno
+                </span>
+                <button
+                  className="gumb gumb-sekundarni"
+                  style={{ padding: '8px 16px', fontSize: '0.82rem' }}
+                  onClick={() => {
+                    new Notification('StudyOS', { body: 'To je testno obvestilo!' })
+                    prikaziObvestilo('Testno obvestilo poslano', 'info')
+                  }}
+                >
+                  <i className="ti ti-bell" /> Testiraj
+                </button>
+              </div>
+            ) : obvestilaDovoljenja === 'denied' ? (
+              <div style={{ fontSize: '0.82rem', color: 'var(--rdeca)' }}>
+                <i className="ti ti-ban" /> Zavrnjeno, dovoli v nastavitvah brskalnika
+              </div>
+            ) : (
+              <button
+                className="gumb gumb-primarni"
+                style={{ padding: '10px 20px' }}
+                onClick={zaprosiObvestila}
+              >
+                <i className="ti ti-bell" /> Dovoli obvestila
+              </button>
+            )}
+          </Vrstica>
+        
+            
+          <DnevniOpomnik obvestilaDovoljenja={obvestilaDovoljenja} />
+        
+          </>}
+
+          {razdelek === 'ai' && <>
+            <h2>Umetna inteligenca</h2>
+            <p className="nast-uvod">Pomočnik potrebuje ključ enega od ponudnikov. Ključ ostane samo na tej napravi.</p>
+            <div className="nast-ponudniki">
+              {[
+                ['groq', 'Groq', 'Zastonj, priporočeno za začetek'],
+                ['gemini', 'Google Gemini', 'Zastonj'],
+                ['ollama', 'Ollama', 'Zastonj, teče na tvojem računalniku'],
+                ['anthropic', 'Anthropic Claude', 'Plačljivo'],
+              ].map(([id, oznaka, opis]) => (
+                <label key={id}>
+                  <input type="radio" name="ponudnik" checked={aiPonudnik === id} onChange={() => { setAiPonudnik(id); localStorage.setItem('studyos-ai-ponudnik', id) }} />
+                  <b>{oznaka}</b><span>{opis}</span>
+                  {id !== 'ollama' && aiKljuci[id] && <em><i className="ti ti-circle-check" /> Ključ je vnesen</em>}
                 </label>
               ))}
             </div>
-          </Vrstica>
-
-          {/* API ključ (razen za Ollama) */}
+            {/* API ključ (razen za Ollama) */}
           {aiPonudnik !== 'ollama' && (
             <Vrstica
               opis="API ključ"
               podnapis={
-                aiPonudnik === 'groq'    ? <>Zastonj na <a href="https://console.groq.com" target="_blank" rel="noreferrer" style={{ color: 'var(--modra)' }}>console.groq.com</a> → API Keys → Create API Key</> :
-                aiPonudnik === 'gemini'  ? <>Zastonj na <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noreferrer" style={{ color: 'var(--modra)' }}>aistudio.google.com</a> → Get API Key</> :
-                <>Plačljiv na <a href="https://console.anthropic.com" target="_blank" rel="noreferrer" style={{ color: 'var(--modra)' }}>console.anthropic.com</a> → API Keys</>
+                aiPonudnik === 'groq'    ? <>Zastonj na <a href="https://console.groq.com" target="_blank" rel="noreferrer" style={{ color: 'var(--modra)' }}>console.groq.com</a>, razdelek API Keys</> :
+                aiPonudnik === 'gemini'  ? <>Zastonj na <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noreferrer" style={{ color: 'var(--modra)' }}>aistudio.google.com</a>, gumb Get API Key</> :
+                <>Plačljiv na <a href="https://console.anthropic.com" target="_blank" rel="noreferrer" style={{ color: 'var(--modra)' }}>console.anthropic.com</a>, razdelek API Keys</>
               }
             >
               <div style={{ display: 'flex', gap: 10 }}>
@@ -629,7 +723,7 @@ export default function Nastavitve() {
 
           {/* Ollama nastavitve */}
           {aiPonudnik === 'ollama' && (
-            <Vrstica opis="Ollama nastavitve" podnapis="Potrebuješ nameščen Ollama — brezplačno na ollama.com">
+            <Vrstica opis="Ollama nastavitve" podnapis="Na računalniku mora teči Ollama, dobiš jo na ollama.com">
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                   <span style={{ fontSize: '0.78rem', color: 'var(--besedilo3)', width: 60 }}>URL</span>
@@ -668,173 +762,43 @@ export default function Nastavitve() {
               </div>
             </Vrstica>
           )}
-        </Sekcija>
+        
+          </>}
 
-        {/* Predmeti */}
-        <Sekcija naslov="Predmeti">
-          <PredmetiUpravljanje predmeti={predmeti} onShrani={shraniPredmete} />
-        </Sekcija>
-
-        {/* Pomodoro */}
-        <Sekcija naslov="⏱️  Fokus timer — časi">
-          <PomodoroNastavitve />
-        </Sekcija>
-
-        {/* Obvestila */}
-        <Sekcija naslov="Brskalniška obvestila">
-          <Vrstica
-            opis="Obvestila o rokih"
-            podnapis="Dobi obvestilo dan pred rokom oddaje naloge"
-          >
-            {obvestilaDovoljenja === 'granted' ? (
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <span style={{
-                  display: 'flex', alignItems: 'center', gap: 6,
-                  fontSize: '0.85rem', color: 'var(--zelena)', fontWeight: 600,
-                }}>
-                  <i className="ti ti-circle-check" /> Dovoljeno
-                </span>
-                <button
-                  className="gumb gumb-sekundarni"
-                  style={{ padding: '8px 16px', fontSize: '0.82rem' }}
-                  onClick={() => {
-                    new Notification('StudyOS', { body: 'To je testno obvestilo!' })
-                    prikaziObvestilo('Testno obvestilo poslano', 'info')
-                  }}
-                >
-                  <i className="ti ti-bell" /> Testiraj
-                </button>
-              </div>
-            ) : obvestilaDovoljenja === 'denied' ? (
-              <div style={{ fontSize: '0.82rem', color: 'var(--rdeca)' }}>
-                <i className="ti ti-ban" /> Zavrnjeno — dovoli v nastavitvah brskalnika
-              </div>
-            ) : (
-              <button
-                className="gumb gumb-primarni"
-                style={{ padding: '10px 20px' }}
-                onClick={zaprosiObvestila}
-              >
-                <i className="ti ti-bell" /> Dovoli obvestila
-              </button>
-            )}
-          </Vrstica>
-        </Sekcija>
-
-        {/* Dnevni opomnik */}
-        <Sekcija naslov="Dnevni opomnik za učenje">
-          <DnevniOpomnik obvestilaDovoljenja={obvestilaDovoljenja} />
-        </Sekcija>
-
-        {/* Videz */}
-        <Sekcija naslov="Videz">
-          <Vrstica opis="Barvna tema" podnapis="Preklopi med svetlim in temnim načinom">
-            <div style={{ display: 'flex', gap: 10 }}>
-              <button className={`gumb ${!temno ? 'gumb-primarni' : 'gumb-sekundarni'}`} style={{ padding: '10px 24px' }} onClick={() => setTemno(false)}>
-                <i className="ti ti-sun" /> Svetli
-              </button>
-              <button className={`gumb ${temno ? 'gumb-primarni' : 'gumb-sekundarni'}`} style={{ padding: '10px 24px' }} onClick={() => setTemno(true)}>
-                <i className="ti ti-moon" /> Temni
-              </button>
-            </div>
-          </Vrstica>
-          <Vrstica opis="Barva akcenta" podnapis="Barva gumbov, poudarkov in aktivnih elementov">
-            <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-              {BARVE_AKCENTA.map(({ barva, ime }) => (
-                <button
-                  key={barva}
-                  title={ime}
-                  onClick={() => setBarvaAkcent(barva)}
-                  style={{
-                    width: 30, height: 30, borderRadius: '50%',
-                    background: barva, cursor: 'pointer',
-                    border: barvaAkcent === barva ? '3px solid var(--besedilo1)' : '2px solid transparent',
-                    boxShadow: barvaAkcent === barva ? `0 0 0 1px ${barva}` : 'none',
-                    transition: 'border 0.15s, box-shadow 0.15s',
-                    boxSizing: 'border-box',
-                  }}
-                />
-              ))}
-              <input
-                type="color"
-                value={barvaAkcent}
-                onChange={e => setBarvaAkcent(e.target.value)}
-                title="Barva po meri"
-                style={{
-                  width: 38, height: 30, padding: 2, borderRadius: 8,
-                  border: '1.5px solid var(--rob)', cursor: 'pointer', background: 'none',
-                }}
-              />
-              <button
-                className="gumb gumb-sekundarni"
-                style={{ padding: '7px 14px', fontSize: '0.78rem' }}
-                onClick={() => setBarvaAkcent('#2563EB')}
-                title="Ponastavi na privzeto modro"
-              >
-                <i className="ti ti-refresh" /> Privzeto
-              </button>
-            </div>
-          </Vrstica>
-        </Sekcija>
-
-        {/* Backup */}
-        <Sekcija naslov="Backup in obnova">
-          <Vrstica opis="Izvozi podatke" podnapis="Zapiski, naloge in urnik kot JSON">
+          {razdelek === 'podatki' && <>
+            <h2>Podatki</h2>
+            
+          <Vrstica opis="Izvozi podatke" podnapis="Zapiski, naloge in urnik v eni datoteki">
             <button className="gumb gumb-primarni" style={{ padding: '10px 20px' }} onClick={izvozi}>
               <i className="ti ti-download" /> Izvozi
             </button>
           </Vrstica>
-          <Vrstica opis="Uvozi podatke" podnapis="Pametni uvoz z diff prikazom — vidi kaj se bo uvozilo">
+          <Vrstica opis="Uvozi podatke" podnapis="Najprej vidiš, kaj je novega, šele potem uvoziš">
             <input ref={uvozInputRef} type="file" accept=".json" style={{ display: 'none' }} onChange={uvozi} />
             <button className="gumb gumb-sekundarni" style={{ padding: '10px 20px' }}
               onClick={() => uvozInputRef.current?.click()} disabled={uvazam}>
               {uvazam
                 ? <><div className="nalagalnik" style={{ width: 16, height: 16, borderWidth: 2 }} /> Nalagam…</>
-                : <><i className="ti ti-file-diff" /> Pametni uvoz</>}
+                : <><i className="ti ti-file-diff" /> Uvozi</>}
             </button>
           </Vrstica>
-        </Sekcija>
-
-        {/* Backup & uvoz */}
-        <Sekcija naslov="Backup & Uvoz">
-          <Vrstica opis="Varnostna kopija podatkov" podnapis="Izvozi ali uvozi vse zapiske, naloge, ocene in nastavitve kot JSON datoteko.">
+        
+            
+          <Vrstica opis="Varnostna kopija podatkov" podnapis="Vse skupaj z ocenami in nastavitvami">
             <button className="gumb gumb-sekundarni" style={{ padding: '10px 20px' }} onClick={() => setBackupOdprt(true)}>
-              <i className="ti ti-database-export" /> Backup & Uvoz
+              <i className="ti ti-database-export" /> Odpri
             </button>
           </Vrstica>
-        </Sekcija>
-
-        {/* Nevarne operacije */}
-        <Sekcija naslov="Ponastavi">
+        
+            
           <Vrstica opis="Ponastavi lokalne nastavitve" podnapis="Zbriše ime, temo in lokalne nastavitve. Baza ostane.">
             <button className="gumb gumb-nevarno" style={{ padding: '10px 20px', border: '1.5px solid var(--rdeca)', borderRadius: 8 }} onClick={ponastavi}>
               <i className="ti ti-refresh" /> Ponastavi
             </button>
           </Vrstica>
-        </Sekcija>
-
-        {/* O aplikaciji */}
-        <div style={{
-          background: 'var(--ozadje1)', border: '1.5px solid var(--rob)', borderRadius: 16,
-          padding: '24px 28px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16,
-        }}>
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
-              <div style={{ width: 36, height: 36, background: 'var(--modra)', borderRadius: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.2rem' }}><Ikona e="🎓" /></div>
-              <span style={{ fontWeight: 700, fontSize: '1.1rem' }}>
-                StudyOS <span style={{ color: 'var(--modra)', fontFamily: 'var(--mono)', fontSize: '0.9rem' }}>v2.0</span>
-              </span>
-            </div>
-            <div style={{ fontSize: '0.82rem', color: 'var(--besedilo3)' }}>Osebni delovni prostor za študente FERI</div>
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 5, alignItems: 'flex-end', fontSize: '0.75rem', color: 'var(--besedilo3)', fontFamily: 'var(--mono)' }}>
-            {['React', 'Vite', 'Node.js', 'Express', 'MongoDB'].map(t => (
-              <span key={t} style={{ background: 'var(--ozadje2)', padding: '2px 10px', borderRadius: 99, border: '1px solid var(--rob)' }}>{t}</span>
-            ))}
-          </div>
+        
+          </>}
         </div>
-
-      </div>
 
       {/* Smart uvoz modal */}
       {smartUvozPodatki && (
@@ -854,26 +818,11 @@ export default function Nastavitve() {
 }
 
 /* ── Pomožni komponenti ─────────────────────────────────────────────────────── */
-function Sekcija({ naslov, children }) {
-  return (
-    <div className="nastavitve-skupina">
-      <h2>{naslov}</h2>
-      {children}
-    </div>
-  )
-}
-
 function Vrstica({ opis, podnapis, children }) {
   return (
-    <div className="_nastavitve-vrstica" style={{
-      display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-      padding: '18px 24px', borderBottom: '1px solid var(--rob)', gap: 20,
-    }}>
-      <div>
-        <div style={{ fontWeight: 600, fontSize: '0.9rem', color: 'var(--besedilo1)', marginBottom: 3 }}>{opis}</div>
-        <div style={{ fontSize: '0.78rem', color: 'var(--besedilo3)' }}>{podnapis}</div>
-      </div>
-      <div style={{ flexShrink: 0 }}>{children}</div>
+    <div className="nast-vrstica">
+      <div><b>{opis}</b>{podnapis && <small>{podnapis}</small>}</div>
+      <div>{children}</div>
     </div>
   )
 }

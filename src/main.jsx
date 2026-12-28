@@ -63,3 +63,20 @@ if ('serviceWorker' in navigator && !deljen) {
     })
   })
 }
+
+// ── Nova različica, ko je zavihek že odprt ────────────────────────────────────
+// Stare datoteke strani po objavi ne obstajajo več, zato se stran enkrat naloži znova.
+window.addEventListener('vite:preloadError', e => {
+  if (Date.now() - Number(sessionStorage.getItem('studyos-osvezeno') || 0) < 20000) return
+  e.preventDefault()
+  sessionStorage.setItem('studyos-osvezeno', Date.now())
+  location.reload()
+})
+const glavna = document.querySelector('script[type=module][src*="/assets/"]')?.getAttribute('src')
+if (glavna) document.addEventListener('visibilitychange', async () => {
+  if (document.visibilityState !== 'visible') return
+  try {
+    const html = await (await fetch('/', { cache: 'no-store' })).text()
+    if (html.includes('/assets/') && !html.includes(glavna)) window.dispatchEvent(new CustomEvent('studyos:sw-update-ready'))
+  } catch {}
+})

@@ -101,7 +101,7 @@ export default function Meni({
               <i className="ti ti-search" /><span>Iskanje</span><kbd>Ctrl K</kbd>
             </button>
             <button className="glava-gumb" title={temno ? 'Svetli način' : 'Temni način'} aria-label={temno ? 'Svetli način' : 'Temni način'} onClick={() => setTemno(t => !t)}>
-              <i className={`ti ${temno ? 'ti-sun' : 'ti-moon'}`} />
+              <span className="tema-ikona" data-temno={temno || undefined}><i className="ti ti-moon" /><i className="ti ti-sun" /></span>
             </button>
             <button className="glava-racun" aria-label="Račun" aria-expanded={odprto === 'racun'} title={stanje} onClick={() => preklopi('racun')}>
               {ime[0].toUpperCase()}<i className={jeOnline === false ? 'brez' : jeOnline ? 'ok' : ''} />
