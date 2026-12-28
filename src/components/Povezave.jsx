@@ -10,12 +10,6 @@ const napaka = e => prikaziObvestilo(e.name === 'TimeoutError' ? 'Traja predolgo
 // Wise piše programe z velikimi črkami; kratice in šifra v oklepaju ostanejo
 const lepo = s => s.replace(/\p{L}+/gu, (b, i) => /^(UN|VS|MAG|DR|II|III)$/.test(b) || /\d/.test(s[i + b.length]) ? b : b.toLowerCase()).replace(/\p{L}/u, c => c.toUpperCase())
 
-const Stikalo = ({ vklop, onVklop, oznaka }) => (
-  <label className="stikalo pov-stikalo"><input type="checkbox" checked={vklop} onChange={e => onVklop(e.target.checked)} aria-label={oznaka} /><span className="stikalo-tir" /></label>
-)
-const Vrstica = ({ opis, podnapis, children }) => (
-  <div className="nast-vrstica"><div><b>{opis}</b>{podnapis && <small>{podnapis}</small>}</div><div>{children}</div></div>
-)
 const Glava = ({ ikona, barva, ime, stanje, povezan, children }) => (
   <div className="pov-glava" data-povezan={povezan || undefined}>
     <i className={`ti ${ikona}`} style={{ '--b': barva }} />
@@ -23,46 +17,6 @@ const Glava = ({ ikona, barva, ime, stanje, povezan, children }) => (
     {children}
   </div>
 )
-
-function Discord({ d, nastavi }) {
-  const [naslov, setNaslov] = useState(''), [dela, setDela] = useState(false)
-  const naredi = async (f, uspeh) => { setDela(true); try { const r = await f(); if (r?.discord) nastavi(r); if (uspeh) prikaziObvestilo(uspeh, 'uspeh'); return true } catch (e) { napaka(e) } finally { setDela(false) } }
-  const spremeni = s => { nastavi(p => ({ ...p, discord: { ...p.discord, ...s } })); naredi(() => klic('/discord', 'PUT', s)) }
-  return (
-    <section className="pov-del">
-      <Glava ikona="ti-brand-discord" barva="#5865F2" ime="Discord" povezan={d.povezan} stanje={d.povezan ? `Povezano: ${d.kanal}` : 'Opomniki za roke, izpite in ure pridejo v tvoj kanal.'}>
-        {d.povezan && <button className="gumb gumb-sekundarni" disabled={dela} onClick={() => naredi(() => klic('/discord/poskus', 'POST'), 'Poslano, poglej v Discord')}><i className="ti ti-send" /> Pošlji poskus</button>}
-      </Glava>
-      {d.napaka && <p className="pov-napaka">{d.napaka}</p>}
-      {(!d.povezan || d.napaka) && <>
-        <ol className="pov-koraki">
-          <li>V Discordu odpri nastavitve kanala in izberi Integracije.</li>
-          <li>Klikni Webhooki, nato Nov webhook in Kopiraj URL webhooka.</li>
-          <li>Prilepi ga sem. Shrani se v tvoj račun in ga stran nikoli več ne pokaže.</li>
-        </ol>
-        <form className="pov-vnos" onSubmit={async e => { e.preventDefault(); if (await naredi(() => klic('/discord', 'PUT', { naslov }), 'Discord je povezan')) setNaslov('') }}>
-          <input className="vhod" type="password" autoComplete="off" spellCheck="false" value={naslov} onChange={e => setNaslov(e.target.value)} placeholder="https://discord.com/api/webhooks/…" aria-label="URL webhooka" />
-          <button className="gumb gumb-primarni" disabled={dela || !naslov.trim()}>{dela ? 'Preverjam' : 'Poveži'}</button>
-        </form>
-      </>}
-      {d.povezan && <>
-        <Vrstica opis="Opomniki" podnapis={d.vklopljeno ? 'Pošiljajo se v kanal' : 'Začasno ustavljeni'}><Stikalo vklop={d.vklopljeno} onVklop={v => spremeni({ vklopljeno: v })} oznaka="Opomniki" /></Vrstica>
-        <Vrstica opis="Roki nalog" podnapis="V jutranjem pregledu, dva dni prej"><Stikalo vklop={d.roki} onVklop={v => spremeni({ roki: v })} oznaka="Roki nalog" /></Vrstica>
-        <Vrstica opis="Izpiti" podnapis="V jutranjem pregledu in večer pred izpitom"><Stikalo vklop={d.izpiti} onVklop={v => spremeni({ izpiti: v })} oznaka="Izpiti" /></Vrstica>
-        <Vrstica opis="Ure" podnapis="Pred začetkom vsake ure">
-          <div className="pov-dvoje">
-            {d.ure && <select className="vhod izbira" value={d.prej} onChange={e => spremeni({ prej: +e.target.value })} aria-label="Koliko prej">{[5, 10, 15, 30, 60].map(m => <option key={m} value={m}>{m} min prej</option>)}</select>}
-            <Stikalo vklop={d.ure} onVklop={v => spremeni({ ure: v })} oznaka="Ure" />
-          </div>
-        </Vrstica>
-        <Vrstica opis="Jutranji pregled" podnapis="Ure, roki in izpiti v enem sporočilu">
-          <select className="vhod izbira" value={d.zjutraj} onChange={e => spremeni({ zjutraj: +e.target.value })} aria-label="Ob kateri uri">{[5, 6, 7, 8, 9, 10, 11, 12].map(h => <option key={h} value={h}>ob {h}:00</option>)}</select>
-        </Vrstica>
-        <button className="pov-prekini" onClick={() => naredi(() => klic('/discord', 'DELETE'), 'Discord ni več povezan')}>Prekini povezavo</button>
-      </>}
-    </section>
-  )
-}
 
 function Wise({ w, nastavi, naUrnik }) {
   const [odprto, setOdprto] = useState(!w.povezan), [rocno, setRocno] = useState(false), [dela, setDela] = useState('')
@@ -127,5 +81,5 @@ export default function Povezave({ naUrnik }) {
   const [p, setP] = useState(null), [zakaj, setZakaj] = useState('')
   useEffect(() => { klic('').then(setP).catch(e => setZakaj(e.status === 401 ? 'Za povezave se prijavi v svoj račun.' : 'Ni povezave s strežnikom.')) }, [])
   if (!p) return <p className="nast-uvod" aria-busy={!zakaj}>{zakaj}</p>
-  return <div className="povezave"><Wise w={p.wise} nastavi={setP} naUrnik={naUrnik} /><Discord d={p.discord} nastavi={setP} /></div>
+  return <div className="povezave"><Wise w={p.wise} nastavi={setP} naUrnik={naUrnik} /></div>
 }

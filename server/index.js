@@ -18,7 +18,7 @@ import Zapisek  from './models/Zapisek.js'
 import Naloga   from './models/Naloga.js'
 import UrniskiDogodek from './models/UrniskiDogodek.js'
 import { pripraviSkrivnost } from './middleware/auth.js'
-import { zazeniOpomnike } from './opomniki.js'
+import { zazeniOsvezevanje } from './wise.js'
 
 dotenv.config()
 
@@ -79,7 +79,7 @@ app.listen(PORT, () => {
 async function zazeniBazo() {
   if (!(await connectDB())) return setTimeout(zazeniBazo, 15000)
   await pripraviSkrivnost()
-  zazeniOpomnike()
+  zazeniOsvezevanje()
   // Zapisi iz časa pred ločenimi računi dobijo lastnika, če je naveden njegov račun
   const stari = process.env.LASTNIK_STARIH && await User.findOne({ username: process.env.LASTNIK_STARIH.toLowerCase().trim() })
   if (stari) for (const M of [Zapisek, Naloga, UrniskiDogodek]) await M.updateMany({ lastnik: null }, { lastnik: String(stari._id) })

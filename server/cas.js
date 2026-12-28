@@ -8,5 +8,3 @@ export function krajevni(d = new Date()) {
 }
 export const premakni = (datum, dni) => new Date(Date.parse(datum) + dni * 864e5).toISOString().slice(0, 10)
 export const danTedna = datum => (new Date(datum).getUTCDay() + 6) % 7   // 0 = ponedeljek
-export const razlikaDni = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5)
-export const zapisUre = h => `${Math.floor(h)}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`

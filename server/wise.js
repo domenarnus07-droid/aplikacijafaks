@@ -113,10 +113,19 @@ export async function uvozi(lastnik, naslov) {
 }
 
 // Vsakih šest ur, po en račun na minuto, da Wise ne dobi veliko zahtev naenkrat
-export async function osveziStare() {
+async function osveziStare() {
   const p = await Povezava.findOne({ 'wise.naslov': { $ne: null }, 'wise.osvezeno': { $lt: new Date(Date.now() - SVEZE) } }).sort({ 'wise.osvezeno': 1 }).lean()
   if (!p) return
   try { await uvozi(p.lastnik, p.wise.naslov) } catch (e) {
     await Povezava.updateOne({ _id: p._id }, { $set: { 'wise.osvezeno': new Date(), 'wise.napaka': e instanceof NapakaWise ? e.message : 'Osvežitev ni uspela' } })
   }
+}
+
+let tece = false
+export function zazeniOsvezevanje() {
+  setInterval(async () => {
+    if (tece) return
+    tece = true
+    try { await osveziStare() } catch (e) { console.warn('Osvežitev urnika:', e.message.replace(/https?:\S+/g, '')) } finally { tece = false }
+  }, 60000).unref()
 }
