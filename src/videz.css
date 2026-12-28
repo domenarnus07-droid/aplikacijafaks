@@ -690,3 +690,9 @@ body:not(.temno) .cas-bloki:has(> p) { background: rgba(255,255,255,.6); }
 .ura-modal p { display: flex; align-items: center; gap: 12px; margin: 0; padding: 9px 0; font-size: 1rem; } .ura-modal p .ti { color: var(--modra); font-size: 1.2rem; } .ura-modal .modal-dno { align-items: center; justify-content: space-between; } .ura-modal small { color: var(--besedilo3); }
 @media (max-width: 640px) { .pov-izbira { grid-template-columns: minmax(0, 1fr); } .pov-skupine > div { grid-template-columns: minmax(0, 1fr); padding: 10px 0; } .pov-glava .gumb { flex: 1; } }
 @media (prefers-reduced-motion: reduce) { .pov-skupine > div, .pov-glava > .ti::after { animation: none; } }
+
+/* ── Glasba za učenje ── */
+.zvok-naslov { margin-bottom: 8px; font-size: .84rem; font-weight: 600; color: var(--besedilo2); }
+.zvok-valovi { display: inline-flex; align-items: center; gap: 3px; height: 16px; } .zvok-valovi i { width: 3px; height: 100%; border-radius: 2px; background: currentColor; transform: scaleY(.25); animation: zvok-val 1s ease-in-out infinite alternate; } .zvok-valovi i:nth-child(2) { animation-duration: .7s; } .zvok-valovi i:nth-child(3) { animation-duration: 1.25s; } .zvok-valovi i:nth-child(4) { animation-duration: .85s; } .zvok-valovi.nalaga i { animation: none; opacity: .5; } @keyframes zvok-val { to { transform: scaleY(1); } }
+.toast-vsebnik { bottom: 96px; }
+@media (prefers-reduced-motion: reduce) { .zvok-valovi i { animation: none; transform: scaleY(.7); } }

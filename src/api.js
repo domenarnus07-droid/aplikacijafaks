@@ -39,6 +39,16 @@ async function backendOk() {
 }
 export async function preveriPovezavo() { return backendOk() }
 
+// Kratka prekinitev (nov zagon strežnika) ni vredna obvestila: pove šele, če čez nekaj sekund še ni povezave
+let _cakaObvestilo = null
+function opozoriBrezPovezave() {
+  _cakaObvestilo ??= setTimeout(async () => {
+    _zadnjePrev = 0
+    if (!(await backendOk())) prikaziObvestilo('Ni povezave, prikazujem shranjene podatke', 'info')
+    _cakaObvestilo = null
+  }, 7000)
+}
+
 const prijava = () => localStorage.getItem('studyos-jwt') || ''
 
 export async function apiKlic(pot, moznosti = {}) {
@@ -125,7 +135,7 @@ function zbirka(ime, { sporocilo, naKonec } = {}) {
       } catch {}
     }
     const lok = beriLS(K)
-    if (lok.length && sporocilo) prikaziObvestilo(sporocilo, 'info')
+    if (lok.length && sporocilo) opozoriBrezPovezave()
     return lok
   }
 
@@ -176,7 +186,7 @@ function zbirka(ime, { sporocilo, naKonec } = {}) {
   }
 }
 
-const zapiski = zbirka('zapiski', { sporocilo: 'Ni povezave, prikazujem shranjene zapiske' })
+const zapiski = zbirka('zapiski', { sporocilo: true })
 export const pridobiZapiske = zapiski.pridobi
 export const ustvariZapisek = zapiski.ustvari
 export const posodobiZapisek = zapiski.posodobi
@@ -188,7 +198,7 @@ export async function deliZapisek(id, vklopi = true) {
   return deljenje
 }
 
-const naloge = zbirka('naloge', { sporocilo: 'Ni povezave, prikazujem shranjene naloge' })
+const naloge = zbirka('naloge', { sporocilo: true })
 export const pridobiNaloge = naloge.pridobi
 export const ustvariNalogo = naloge.ustvari
 export const posodobiNalogo = naloge.posodobi

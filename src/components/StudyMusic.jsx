@@ -1,56 +1,13 @@
 // © 2026 Domen Arnuš. Vse pravice pridržane.
 import Ikona from './Ikona.jsx'
 import { useState, useRef, useEffect } from 'react'
+import { prikaziObvestilo } from '../toast.js'
 
-// Each sound = white-noise source + BiquadFilter(s) for colour
-const ZVOKI = [
-  {
-    id: 'dez',       ime: 'Dež',       ikona: '🌧️',
-    filter: { type: 'lowpass',  freq: 400,  Q: 1.2 },
-    gain: 0.55,
-  },
-  {
-    id: 'kavarna',   ime: 'Kavarna',   ikona: '☕',
-    filter: { type: 'bandpass', freq: 700,  Q: 0.8 },
-    gain: 0.45,
-  },
-  {
-    id: 'knjiznica', ime: 'Knjižnica', ikona: '📚',
-    filter: { type: 'lowpass',  freq: 1800, Q: 0.5 },
-    gain: 0.25,
-  },
-  {
-    id: 'ocean',     ime: 'Ocean',     ikona: '🌊',
-    filter: { type: 'lowpass',  freq: 200,  Q: 1.0 },
-    gain: 0.7,
-    lfo: true,   // amplitude modulation for waves
-  },
-  {
-    id: 'narava',    ime: 'Narava',    ikona: '🌿',
-    filter: { type: 'lowpass',  freq: 600,  Q: 1.4 },
-    gain: 0.5,
-  },
-]
-
-// Build a short (2 s) white-noise buffer with a 50 ms cosine fade at both ends
-// so the loop is click-free regardless of audio content
-function noiseBuffer(ctx) {
-  const sr  = ctx.sampleRate
-  const len = sr * 2          // 2-second loop
-  const buf = ctx.createBuffer(1, len, sr)
-  const d   = buf.getChannelData(0)
-
-  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1
-
-  // Cosine fade – 50 ms at each end
-  const fade = Math.floor(sr * 0.05)
-  for (let i = 0; i < fade; i++) {
-    const t = 0.5 - 0.5 * Math.cos(Math.PI * i / fade)  // 0 → 1
-    d[i]           *= t
-    d[len - 1 - i] *= t
-  }
-  return buf
-}
+// Posnetki so izračunani (skripte/zvoki.py) in krožni: 38 s, na obeh straneh še 0,2 s iste zanke
+const naslovi = import.meta.glob('../zvoki/*.mp3', { eager: true, query: '?url', import: 'default' })
+const ZVOKI = [['dez', 'Dež', '🌧️'], ['kavarna', 'Kavarna', '☕'], ['knjiznica', 'Knjižnica', '📚'], ['ocean', 'Ocean', '🌊'], ['narava', 'Narava', '🌿']]
+  .map(([id, ime, ikona]) => ({ id, ime, ikona, naslov: naslovi[`../zvoki/${id}.mp3`] }))
+const ZANKA = 38, ZACETEK = .15
 
 // Extract YouTube video ID from any standard URL form
 function ytId(url) {
@@ -69,11 +26,14 @@ export default function StudyMusic() {
   const [ytViden,      setYtViden]      = useState(null)   // confirmed video ID
   const [ytVnos,       setYtVnos]       = useState(false)
 
+  const [nalaga,       setNalaga]       = useState(new Set())
+
   const ctxRef    = useRef(null)
-  const gainRef   = useRef(null)          // master gain
-  const nodesRef  = useRef({})            // id → { src, filter, lfoOsc?, lfoGain? }
+  const gainRef   = useRef(null)          // skupna glasnost
+  const nodesRef  = useRef({})            // id → { src, g }
+  const zeljeni   = useRef(new Set())     // kar mora igrati, tudi če se posnetek še nalaga
+  const posnetki  = useRef({})            // id → AudioBuffer
   const glasRef   = useRef(glasnost)
-  const bufRef    = useRef(null)          // shared noise buffer (created once per ctx)
 
   useEffect(() => { glasRef.current = glasnost }, [glasnost])
 
@@ -89,117 +49,75 @@ export default function StudyMusic() {
     return () => stopAll()
   }, [])
 
-  // ── AudioContext helpers ─────────────────────────────────────────────────────
+  // ── Predvajanje ──────────────────────────────────────────────────────────────
+
+  const jakost = v => (v / 100) ** 1.6 * 2.6   // uho sliši logaritemsko
 
   function getCtx() {
     if (!ctxRef.current || ctxRef.current.state === 'closed') {
       const ctx  = new (window.AudioContext || window.webkitAudioContext)()
-      const gain = ctx.createGain()
-      gain.gain.value = glasRef.current / 100
-      gain.connect(ctx.destination)
+      const gain = ctx.createGain(), meja = ctx.createDynamicsCompressor()   // več zvokov hkrati ne popači
+      meja.threshold.value = -8; meja.ratio.value = 12
+      gain.gain.value = jakost(glasRef.current)
+      gain.connect(meja).connect(ctx.destination)
       ctxRef.current  = ctx
       gainRef.current = gain
-      bufRef.current  = null   // reset buffer for new context
     }
     return ctxRef.current
   }
 
-  function getBuf(ctx) {
-    if (!bufRef.current) bufRef.current = noiseBuffer(ctx)
-    return bufRef.current
-  }
+  const oznaci = (nastavi, id, da) => nastavi(s => { const n = new Set(s); da ? n.add(id) : n.delete(id); return n })
 
-  // ── Start / stop individual sounds ──────────────────────────────────────────
-
-  function startSound(zvok) {
+  async function startSound({ id, ime, naslov }) {
     const ctx = getCtx()
-
-    const doStart = () => {
-      try {
-        // Kill any existing instance for this id
-        stopSoundNodes(zvok.id)
-
-        const buf  = getBuf(ctx)
-        const src  = ctx.createBufferSource()
-        src.buffer = buf
-        src.loop   = true
-
-        const flt  = ctx.createBiquadFilter()
-        flt.type            = zvok.filter.type
-        flt.frequency.value = zvok.filter.freq
-        flt.Q.value         = zvok.filter.Q
-
-        const localGain = ctx.createGain()
-        localGain.gain.value = zvok.gain
-
-        src.connect(flt)
-
-        const entry = { src, filter: flt, localGain }
-
-        if (zvok.lfo) {
-          // Ocean: slow amplitude oscillation (one wave ≈ 4 s)
-          const lfoOsc  = ctx.createOscillator()
-          const lfoGain = ctx.createGain()
-          lfoOsc.type            = 'sine'
-          lfoOsc.frequency.value = 0.25   // 4-second wave cycle
-          lfoGain.gain.value     = 0.4    // modulation depth
-          lfoOsc.connect(lfoGain)
-          lfoGain.connect(localGain.gain) // modulate localGain
-          localGain.gain.value = 0.45     // DC offset so it stays audible
-          lfoOsc.start()
-          entry.lfoOsc  = lfoOsc
-          entry.lfoGain = lfoGain
-        }
-
-        flt.connect(localGain)
-        localGain.connect(gainRef.current)
-        src.start(0)
-
-        nodesRef.current[zvok.id] = entry
-      } catch (e) {
-        console.warn('Audio start error:', e)
+    zeljeni.current.add(id)
+    oznaci(setAktivni, id, true)
+    ctx.resume()
+    try {
+      if (!posnetki.current[id]) {
+        oznaci(setNalaga, id, true)
+        const r = await fetch(naslov)
+        if (!r.ok) throw new Error(r.status)
+        posnetki.current[id] = await ctx.decodeAudioData(await r.arrayBuffer())
       }
-    }
-
-    if (ctx.state === 'suspended') {
-      ctx.resume().then(doStart)
-    } else {
-      doStart()
-    }
+      if (!zeljeni.current.has(id) || nodesRef.current[id] || ctx !== ctxRef.current) return
+      const src = ctx.createBufferSource(), g = ctx.createGain()
+      src.buffer = posnetki.current[id]
+      src.loop = true; src.loopStart = ZACETEK; src.loopEnd = ZACETEK + ZANKA
+      g.gain.setValueAtTime(0, ctx.currentTime)
+      g.gain.linearRampToValueAtTime(1, ctx.currentTime + 1.2)
+      src.connect(g).connect(gainRef.current)
+      src.start(0, ZACETEK + Math.random() * ZANKA)
+      nodesRef.current[id] = { src, g }
+    } catch {
+      zeljeni.current.delete(id)
+      oznaci(setAktivni, id, false)
+      prikaziObvestilo(`Zvoka ${ime} ni bilo mogoče naložiti`, 'napaka')
+    } finally { oznaci(setNalaga, id, false) }
   }
 
-  function stopSoundNodes(id) {
-    const e = nodesRef.current[id]
+  function stopSound(id) {
+    zeljeni.current.delete(id)
+    oznaci(setAktivni, id, false)
+    const e = nodesRef.current[id], ctx = ctxRef.current
     if (!e) return
-    try { e.src.stop() }       catch {}
-    try { e.lfoOsc?.stop() }   catch {}
     delete nodesRef.current[id]
+    e.g.gain.cancelScheduledValues(ctx.currentTime)
+    e.g.gain.setTargetAtTime(0, ctx.currentTime, .12)
+    e.src.stop(ctx.currentTime + .7)
   }
 
   function stopAll() {
-    Object.keys(nodesRef.current).forEach(stopSoundNodes)
+    zeljeni.current.clear()
+    nodesRef.current = {}
     try { ctxRef.current?.close() } catch {}
-    ctxRef.current  = null
-    gainRef.current = null
-    bufRef.current  = null
+    ctxRef.current = gainRef.current = null
   }
 
-  function toggle(zvok) {
-    if (aktivni.has(zvok.id)) {
-      stopSoundNodes(zvok.id)
-      setAktivni(prev => { const n = new Set(prev); n.delete(zvok.id); return n })
-    } else {
-      startSound(zvok)
-      setAktivni(prev => { const n = new Set(prev); n.add(zvok.id); return n })
-    }
-  }
-
-  // ── Live volume update ───────────────────────────────────────────────────────
+  const toggle = zvok => aktivni.has(zvok.id) ? stopSound(zvok.id) : startSound(zvok)
 
   useEffect(() => {
-    if (gainRef.current && ctxRef.current?.state !== 'closed') {
-      gainRef.current.gain.setTargetAtTime(glasnost / 100, ctxRef.current.currentTime, 0.05)
-    }
+    if (gainRef.current) gainRef.current.gain.setTargetAtTime(jakost(glasnost), ctxRef.current.currentTime, 0.05)
   }, [glasnost])
 
   // ── YouTube helpers ──────────────────────────────────────────────────────────
@@ -258,7 +176,7 @@ export default function StudyMusic() {
           </div>
 
           {/* Ambient zvoki */}
-          <div style={{ fontSize: '0.68rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.07em', color: 'var(--besedilo3)', marginBottom: 6 }}>
+          <div className="zvok-naslov">
             Ambientni zvoki
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 5, marginBottom: 12 }}>
@@ -266,12 +184,13 @@ export default function StudyMusic() {
               <button
                 key={z.id}
                 className={`music-zvok-gumb ${aktivni.has(z.id) ? 'aktiven' : ''}`}
+                aria-pressed={aktivni.has(z.id)}
                 onClick={() => toggle(z)}
               >
                 <span><Ikona e={z.ikona} /></span>
                 <span style={{ flex: 1 }}>{z.ime}</span>
                 {aktivni.has(z.id) && (
-                  <span style={{ fontSize: '0.65rem', opacity: 0.8 }}>▶ predvaja</span>
+                  <span className={`zvok-valovi${nalaga.has(z.id) ? ' nalaga' : ''}`} aria-label={nalaga.has(z.id) ? 'Nalaga' : 'Igra'}><i /><i /><i /><i /></span>
                 )}
               </button>
             ))}
@@ -281,10 +200,7 @@ export default function StudyMusic() {
             <button
               className="gumb gumb-sekundarni"
               style={{ width: '100%', fontSize: '0.78rem', padding: '6px', marginBottom: 12 }}
-              onClick={() => {
-                Object.keys(nodesRef.current).forEach(stopSoundNodes)
-                setAktivni(new Set())
-              }}
+              onClick={() => aktivni.forEach(stopSound)}
             >
               <i className="ti ti-player-stop" /> Ustavi vse zvoke
             </button>
@@ -294,8 +210,8 @@ export default function StudyMusic() {
           <div style={{ borderTop: '1px solid var(--rob)', margin: '4px 0 12px' }} />
 
           {/* YouTube */}
-          <div style={{ fontSize: '0.68rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.07em', color: 'var(--besedilo3)', marginBottom: 8 }}>
-            YouTube player
+          <div className="zvok-naslov">
+            Video z YouTuba
           </div>
 
           {ytViden ? (
