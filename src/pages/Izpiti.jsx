@@ -1,3 +1,4 @@
+import { narisiKljukico } from '../animacije.jsx'
 import Ikona from '../components/Ikona.jsx'
 import { useState, useEffect, useRef } from 'react'
 import { prikaziObvestilo } from '../toast.js'
@@ -148,7 +149,7 @@ function IzpitKartica({ izpit, predmeti, onPreklopi, onIzbrisi, onVpiziOceno }) 
 
   return (
     <div className={`izpit-vrsta ${izpit.opravljeno ? 'opravljen' : ''}`}>
-      <button className="danes-kljukica" aria-pressed={!!izpit.opravljeno} aria-label={izpit.opravljeno ? 'Označi kot neopravljen' : 'Označi kot opravljen'} onClick={() => onPreklopi(izpit._id)}><i className="ti ti-check" /></button>
+      <button className="danes-kljukica" aria-pressed={!!izpit.opravljeno} aria-label={izpit.opravljeno ? 'Označi kot neopravljen' : 'Označi kot opravljen'} onClick={async e => { if (!izpit.opravljeno) await narisiKljukico(e.currentTarget, e.currentTarget.parentNode.querySelector('.izpit-opis b')); onPreklopi(izpit._id) }}><i className="ti ti-check" /></button>
       <time>
         <b>{new Date(izpit.datum).getDate()}</b>
         {new Date(izpit.datum).toLocaleDateString('sl-SI', { month: 'short' })}

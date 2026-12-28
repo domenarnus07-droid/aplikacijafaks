@@ -1,3 +1,4 @@
+import { narisiKljukico, useZdrs } from '../animacije.jsx'
 import Ikona from '../components/Ikona.jsx'
 import React, { useState, useEffect, useRef } from 'react'
 import {
@@ -625,8 +626,12 @@ export default function Naloge() {
     }
   }
 
-  async function preklopi(naloga) {
-    const pos = await preklopiOpravljenost(naloga._id, !naloga.opravljeno)
+  async function preklopi(naloga, gumb) {
+    // shrani takoj, na seznamu pa se premakne, ko svinčnik konča
+    const [pos] = await Promise.all([
+      preklopiOpravljenost(naloga._id, !naloga.opravljeno),
+      !naloga.opravljeno && narisiKljukico(gumb, gumb?.closest('.naloga-element')?.querySelector('.naloga-besedilo')),
+    ])
     if (pos) {
       // Achievement: task completion
       if (!naloga.opravljeno) {
@@ -642,7 +647,7 @@ export default function Naloge() {
           if (rok >= danes) odkleniDosezek('brez_zamude')
         }
       }
-      let seznam = naloge.map(n => n._id === pos._id ? pos : n)
+      let ponovljena = null
       if (!naloga.opravljeno && naloga.ponavljanje && naloga.ponavljanje !== 'nikoli') {
         const novRok = naslednjRok(naloga.rok, naloga.ponavljanje)
         const nova = await ustvariNalogo({
@@ -654,12 +659,15 @@ export default function Naloge() {
           tagi: naloga.tagi || [],
         })
         if (nova) {
-          seznam = [nova, ...seznam]
+          ponovljena = nova
           prikaziObvestilo(`Ponavljajoča naloga obnovljena`, 'info')
         }
       }
-      setNaloge(seznam)
-      posodobiZnacko(seznam)
+      setNaloge(prej => {
+        const seznam = prej.map(n => n._id === pos._id ? pos : n)
+        return ponovljena ? [ponovljena, ...seznam] : seznam
+      })
+      setNalogeBadge(b => Math.max(0, b + (naloga.opravljeno ? 1 : -1) + (ponovljena ? 1 : 0)))
     }
   }
 
@@ -802,6 +810,9 @@ export default function Naloge() {
     })
   }
 
+  const seznamRef = useRef(null)
+  useZdrs(seznamRef)
+
   const skupajAktivnih = naloge.filter(n => !n.opravljeno).length
   const zamujenih = naloge.filter(n => skupina(n) === 1).length
 
@@ -925,7 +936,7 @@ export default function Naloge() {
               <p>Napiši jo v polje zgoraj in izberi rok, potem se pokaže tudi v traku dni.</p>
             </div>
           ) : (
-            <div className="naloge-seznam">
+            <div className="naloge-seznam" ref={seznamRef}>
               {bulkRezim && (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', background: 'var(--ozadje2)', borderRadius: 8, marginBottom: 6, fontSize: '0.8rem' }}>
                   <input
@@ -947,6 +958,7 @@ export default function Naloge() {
                   <React.Fragment key={n._id}>
                   {naslovSkupine && <h3 className={`skupina ${naslovSkupine === 'Zamuja' ? 'zamuja' : ''}`}>{naslovSkupine}</h3>}
                   <div
+                    data-id={n._id}
                     className={`naloga-element ${n.opravljeno ? 'opravljena' : ''} ${vleceni === n._id ? 'vleci' : ''} ${nadElementom === n._id ? 'nad-elementom' : ''} ${jeIzbrna ? 'bulk-izbrana' : ''}`}
                     draggable={!bulkRezim}
                     onDragStart={e => !bulkRezim && onDragStart(e, n._id)}
@@ -967,7 +979,7 @@ export default function Naloge() {
 
                     <button
                       className={`naloga-krogec ${n.opravljeno ? 'oznacen' : ''}`}
-                      onClick={() => preklopi(n)}
+                      onClick={e => preklopi(n, e.currentTarget)}
                       title={n.opravljeno ? 'Označi kot neopravljeno' : 'Označi kot opravljeno'}
                     >
                       {n.opravljeno && <i className="ti ti-check" />}

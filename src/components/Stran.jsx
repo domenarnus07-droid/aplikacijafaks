@@ -1,5 +1,7 @@
 // © 2026 Domen Arnuš. Vse pravice pridržane.
 // Skupna postavitev vseh strani: temno moder pas z naslovom in glavnim podatkom, čezenj bel list z vsebino.
+import { Stej } from '../animacije.jsx'
+
 export default function Stran({ naslov, povzetek, orodja, pas, stolpci = '', className = '', children }) {
   return (
     <div className={`postavitev ${className}`}>
@@ -24,7 +26,7 @@ export default function Stran({ naslov, povzetek, orodja, pas, stolpci = '', cla
 export function Stevilke({ vrednosti }) {
   return (
     <dl className="stevilke">
-      {vrednosti.map(v => <div key={v.opis}><dd>{v.n}</dd><dt>{v.opis}</dt></div>)}
+      {vrednosti.map(v => <div key={v.opis}><dd><Stej v={v.n} zamik={v.zamik} /></dd><dt>{v.opis}</dt></div>)}
     </dl>
   )
 }
@@ -34,8 +36,8 @@ export function Stolpci({ podatki, najvec, visina = 62 }) {
   const m = najvec || Math.max(1, ...podatki.map(p => p.n))
   return (
     <div className="stolpci" style={{ '--v': `${visina}px` }}>
-      {podatki.map(p => (
-        <div key={p.kljuc} className={p.zdaj ? 'zdaj' : ''} title={p.opis}>
+      {podatki.map((p, i) => (
+        <div key={p.kljuc} style={{ '--i': i }} className={p.zdaj ? 'zdaj' : ''} title={p.opis}>
           <b>{p.n > 0 ? p.napis ?? p.n : ''}</b>
           <i style={{ height: `${p.n > 0 ? Math.max(8, p.n / m * 100) : 0}%`, ...(p.barva && { background: p.barva }) }} />
           <span>{p.oznaka}</span>

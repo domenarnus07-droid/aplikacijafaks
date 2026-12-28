@@ -5,6 +5,7 @@ import { useApp } from '../App.jsx'
 import { pridobiUrnik, pridobiNaloge, pridobiZapiske, ustvariNalogo, preklopiOpravljenost } from '../api.js'
 import { karticeZaDanes } from '../spacedRepetition.js'
 import { barvaUre } from '../barve.js'
+import { narisiKljukico } from '../animacije.jsx'
 import Ikona from '../components/Ikona.jsx'
 
 const DAN = 86400000
@@ -142,11 +143,12 @@ export default function Danes() {
     await ustvariNalogo({ besedilo, prioriteta: 'srednja', rok: novaRok || null, predmet: '' })
     setNaloge(beri('studyos-local-naloge'))
   }
-  function odkljukaj(r) {
+  async function odkljukaj(r, gumb) {
     const novo = !r.opravljeno
+    preklopiOpravljenost(r.id, novo)
+    if (novo) await narisiKljukico(gumb, gumb.closest('.danes-rok').querySelector('.danes-naziv'))
     setRavnokar(s => new Set(s).add(r.id))
     setNaloge(ns => ns.map(n => n._id === r.id ? { ...n, opravljeno: novo } : n))
-    preklopiOpravljenost(r.id, novo)
   }
 
   const koraki = [
@@ -193,7 +195,7 @@ danesRok ? `Danes ${danesRok % 100 === 1 ? 'poteče 1 rok' : danesRok % 100 === 
                 <div key={r.id} className={`danes-rok ${r.opravljeno ? 'opravljen' : ''}`}>
                     {r.izpit
                       ? <i className="ti ti-school" title="Izpit" />
-                      : <button className="danes-kljukica" aria-label={r.opravljeno ? 'Označi kot neopravljeno' : 'Označi kot opravljeno'} aria-pressed={!!r.opravljeno} onClick={() => odkljukaj(r)}><i className="ti ti-check" /></button>}
+                      : <button className="danes-kljukica" aria-label={r.opravljeno ? 'Označi kot neopravljeno' : 'Označi kot opravljeno'} aria-pressed={!!r.opravljeno} onClick={e => odkljukaj(r, e.currentTarget)}><i className="ti ti-check" /></button>}
                     <button className="danes-naziv" onClick={() => setStran(r.izpit ? 'izpiti' : 'naloge')}>{r.naziv}</button>
                     {p && <span className="danes-predmet"><i style={{ background: p.barva }} />{p.ime}</span>}
                     <span className={`danes-cez ${r.n < 0 ? 'zamuja' : r.n === 0 ? 'zdaj' : ''}`}>{kdaj(r.n)}</span>

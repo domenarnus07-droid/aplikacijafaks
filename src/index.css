@@ -2913,9 +2913,7 @@ body.temno .bulk-vrstica { background: var(--ozadje3); color: var(--besedilo1); 
   from { opacity: 0; transform: translateY(14px); }
   to   { opacity: 1; transform: translateY(0); }
 }
-.stran-animacija {
-  animation: stranSlideIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-}
+
 
 /* Card entrance stagger */
 @keyframes kartSlide {
@@ -2937,12 +2935,6 @@ body.temno .bulk-vrstica { background: var(--ozadje3); color: var(--besedilo1); 
   from { opacity: 0; transform: translateX(-8px); }
   to   { opacity: 1; transform: translateX(0); }
 }
-.naloga-element {
-  animation: nalogaSlide 0.22s ease both;
-}
-.naloga-element:nth-child(n+2) { animation-delay: 0.03s; }
-.naloga-element:nth-child(n+5) { animation-delay: 0.06s; }
-.naloga-element:nth-child(n+10) { animation-delay: 0.1s; }
 
 /* List item fade */
 @keyframes fadeIn {

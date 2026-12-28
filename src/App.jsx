@@ -1,5 +1,5 @@
 import Ikona from './components/Ikona.jsx'
-import { useState, useEffect, useCallback, createContext, useContext, lazy, Suspense } from 'react'
+import { useState, useEffect, useCallback, useRef, createContext, useContext, lazy, Suspense } from 'react'
 import { registrirajToast } from './toast.js'
 import GlobalnoIskanje  from './components/GlobalnoIskanje.jsx'
 import PomodoroTimer    from './components/PomodoroTimer.jsx'
@@ -64,24 +64,25 @@ function ToastPonudnik({ children }) {
   )
 }
 
+// Vrstni red je enak kot v meniju, po njem se ravna smer prehoda
 const STRANI = {
   danes:      { oznaka: 'Danes',      ikona: 'ti-sun',              nalozi: () => import('./pages/Danes.jsx') },
-  pregled:    { oznaka: 'Pregled',    ikona: 'ti-layout-dashboard', nalozi: () => import('./pages/Dashboard.jsx') },
   zapiski:    { oznaka: 'Zapiski',    ikona: 'ti-notebook',         nalozi: () => import('./pages/Zapiski.jsx') },
-  urnik:      { oznaka: 'Urnik',      ikona: 'ti-calendar-week',    nalozi: () => import('./pages/Urnik.jsx') },
   naloge:     { oznaka: 'Naloge',     ikona: 'ti-checkbox',            nalozi: () => import('./pages/Naloge.jsx') },
+  urnik:      { oznaka: 'Urnik',      ikona: 'ti-calendar-week',    nalozi: () => import('./pages/Urnik.jsx') },
+  izpiti:     { oznaka: 'Izpiti',     ikona: 'ti-calendar-event',   nalozi: () => import('./pages/Izpiti.jsx') },
   ocene:      { oznaka: 'Ocene',      ikona: 'ti-star',             nalozi: () => import('./pages/Ocene.jsx') },
-  statistike: { oznaka: 'Statistike', ikona: 'ti-chart-bar',        nalozi: () => import('./pages/Statistike.jsx') },
   kviz:       { oznaka: 'Kviz',       ikona: 'ti-cards',            nalozi: () => import('./pages/GlobalniKviz.jsx') },
+  vzorec:     { oznaka: 'Miselni vzorci', ikona: 'ti-share',        nalozi: () => import('./pages/MiselniVzorec.jsx') },
+  bralnik:    { oznaka: 'Bralnik',   ikona: 'ti-bookmarks',        nalozi: () => import('./pages/Bralnik.jsx') },
+  koledar:    { oznaka: 'Koledar',    ikona: 'ti-calendar',         nalozi: () => import('./pages/Koledar.jsx') },
   semester:   { oznaka: 'Semester',   ikona: 'ti-timeline',         nalozi: () => import('./pages/Semester.jsx') },
+  projekti:   { oznaka: 'Projekti',   ikona: 'ti-users',            nalozi: () => import('./pages/Projekti.jsx') },
+  pregled:    { oznaka: 'Pregled',    ikona: 'ti-layout-dashboard', nalozi: () => import('./pages/Dashboard.jsx') },
+  statistike: { oznaka: 'Statistike', ikona: 'ti-chart-bar',        nalozi: () => import('./pages/Statistike.jsx') },
+  navade:     { oznaka: 'Navade',    ikona: 'ti-repeat',            nalozi: () => import('./pages/Navade.jsx') },
   dosezki:    { oznaka: 'Dosežki',    ikona: 'ti-trophy',           nalozi: () => import('./pages/Dosezki.jsx') },
   nastavitve: { oznaka: 'Nastavitve', ikona: 'ti-settings',         nalozi: () => import('./pages/Nastavitve.jsx') },
-  projekti:   { oznaka: 'Projekti',   ikona: 'ti-users',            nalozi: () => import('./pages/Projekti.jsx') },
-  izpiti:     { oznaka: 'Izpiti',     ikona: 'ti-calendar-event',   nalozi: () => import('./pages/Izpiti.jsx') },
-  vzorec:     { oznaka: 'Miselni vzorci', ikona: 'ti-share',        nalozi: () => import('./pages/MiselniVzorec.jsx') },
-  koledar:    { oznaka: 'Koledar',    ikona: 'ti-calendar',         nalozi: () => import('./pages/Koledar.jsx') },
-  bralnik:    { oznaka: 'Bralnik',   ikona: 'ti-bookmarks',        nalozi: () => import('./pages/Bralnik.jsx') },
-  navade:     { oznaka: 'Navade',    ikona: 'ti-repeat',            nalozi: () => import('./pages/Navade.jsx') },
 }
 
 // Vsaka stran je svoja datoteka: najprej se naloži odprta, ostale v prostem času
@@ -355,6 +356,13 @@ export default function App() {
     setStran('zapiski')
   }
 
+  // Vsebina pride s tiste strani, na kateri je povezava v meniju; osvežitev podatkov je brez animacije
+  const vstop = useRef({ stran, smer: 0, sveze })
+  if (vstop.current.stran !== stran) {
+    const vrsta = Object.keys(STRANI)
+    vstop.current = { stran, sveze, smer: vrsta.indexOf(stran) > vrsta.indexOf(vstop.current.stran) ? 1 : -1 }
+  }
+
   const Komponenta = (STRANI[stran] ?? STRANI.danes).komponenta
 
   if (splash) return <SplashScreen onDone={konecSplasha} />
@@ -402,7 +410,7 @@ export default function App() {
           />
 
           <main className="glavna-vsebina brez-odmika">
-            <div key={stran === 'zapiski' || stran === 'danes' ? stran : `${stran}-${sveze}`} className="stran-animacija">
+            <div key={stran === 'zapiski' || stran === 'danes' ? stran : `${stran}-${sveze}`} className="stran-animacija" style={{ '--smer': vstop.current.smer }} data-tiho={vstop.current.sveze !== sveze || undefined}>
               <Suspense fallback={<div className="stran-nalaga"><div className="nalagalnik" /></div>}><Komponenta /></Suspense>
             </div>
           </main>

@@ -1,5 +1,5 @@
 import Ikona from '../components/Ikona.jsx'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import {
   pridobiZapiske, pridobiNaloge, pridobiUrnik, preklopiOpravljenost, aiRazgovor
@@ -7,6 +7,7 @@ import {
 import { prikaziObvestilo } from '../toast.js'
 import { useApp } from '../App.jsx'
 import { barvaUre } from '../barve.js'
+import { narisiKljukico, useZdrs } from '../animacije.jsx'
 import Stran, { Stevilke, Stolpci, zadnjiDnevi, DAN_KRATKO, oblika } from '../components/Stran.jsx'
 
 const DNEVI = ['ponedeljek', 'torek', 'sreda', 'četrtek', 'petek', 'sobota', 'nedelja']
@@ -657,6 +658,8 @@ Napiši kratek, motivacijski povzetek dneva v 3–4 stavkih. Poudari kaj je nujn
 // ── Glavna stran ──────────────────────────────────────────────────────────────
 export default function Dashboard() {
   const { aktivniPredmet, setStran, predmeti } = useApp()
+  const nalogeRef = useRef(null)
+  useZdrs(nalogeRef)
   const [zapiski,  setZapiski]  = useState([])
   const [naloge,   setNaloge]   = useState([])
   const [dogodki,  setDogodki]  = useState([])
@@ -769,11 +772,11 @@ export default function Dashboard() {
           </div>
         )}
         {widgeti.naloge && (
-          <div className="kartica">
+          <div className="kartica" ref={nalogeRef}>
             <div className="dash-kartica-naslov">Odprte naloge<button className="povezava" onClick={() => setStran('naloge')}>Vse naloge</button></div>
             {aktivneNaloge.length === 0 ? <p className="tiho">Vse naloge so opravljene.</p> : aktivneNaloge.map(n => (
-              <div key={n._id} className="danes-rok">
-                <button className="danes-kljukica" aria-label="Označi kot opravljeno" onClick={() => preklopi(n)}><i className="ti ti-check" /></button>
+              <div key={n._id} data-id={n._id} className="danes-rok">
+                <button className="danes-kljukica" aria-label="Označi kot opravljeno" onClick={async e => { await narisiKljukico(e.currentTarget, e.currentTarget.nextElementSibling); preklopi(n) }}><i className="ti ti-check" /></button>
                 <span className="danes-naziv">{n.besedilo}</span>
                 {n.rok && <span className="danes-cez">{new Date(n.rok).toLocaleDateString('sl-SI', { day: 'numeric', month: 'short' })}</span>}
               </div>
