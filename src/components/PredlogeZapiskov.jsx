@@ -296,7 +296,7 @@ export default function PredlogeZapiskov({ onIzberi, onZapri }) {
               <div style={{ fontSize: '0.72rem', color: 'var(--besedilo3)', lineHeight: 1.4 }}>{p.opis}</div>
               {izbrana?.id === p.id && (
                 <div style={{ position: 'absolute', top: 8, right: 8, color: 'var(--modra)', fontSize: '0.9rem' }}>
-                  <i className="ti ti-check-circle" />
+                  <i className="ti ti-circle-check" />
                 </div>
               )}
             </button>

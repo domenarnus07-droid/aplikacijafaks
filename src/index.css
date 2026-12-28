@@ -1695,7 +1695,7 @@ body.temno .gumb-ikona.aktiven {
   height: 100%;
   background: linear-gradient(90deg, var(--modra), var(--modra3));
   border-radius: 99px;
-  animation: splash-bar 1.3s cubic-bezier(.4,0,.2,1);
+  animation: splash-bar .65s cubic-bezier(.4,0,.2,1);
 }
 @keyframes splash-bar {
   from { width: 0; }
@@ -4117,3 +4117,6 @@ body.fokus-nacin::after {
   white-space: nowrap;
 }
 
+
+/* medtem ko se stran naloži */
+.stran-nalaga { display: grid; place-items: center; min-height: 50vh; }

@@ -38,142 +38,160 @@ async function backendOk() {
 }
 export async function preveriPovezavo() { return backendOk() }
 
+const prijava = () => localStorage.getItem('studyos-jwt') || ''
+
 async function apiKlic(pot, moznosti = {}) {
+  const zeton = prijava()
   const r = await fetch(`${BASE}${pot}`, {
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${zeton}` },
     signal: AbortSignal.timeout(5000),
     ...moznosti,
   })
   if (!r.ok) {
+    if (r.status === 401 && zeton && zeton === prijava()) {
+      prikaziObvestilo('Prijava je potekla, prijavi se znova', 'info')
+      window.dispatchEvent(new CustomEvent('studyos:prijava-potekla'))
+    }
     const e = await r.json().catch(() => ({}))
-    throw new Error(e.napaka || e.error || `HTTP ${r.status}`)
+    throw Object.assign(new Error(e.napaka || e.error || `HTTP ${r.status}`), { status: r.status })
   }
   return r.json()
 }
 
-// ── ZAPISKI ───────────────────────────────────────────────────────────────────
-export async function pridobiZapiske() {
-  if (await backendOk()) {
-    try { const d = await apiKlic('/zapiski'); shraniLS(KLJUCI.zapiski, d); return d } catch {}
+// ── Več računov na istem računalniku ─────────────────────────────────────────
+// Podatki prejšnjega računa se pospravijo pod njegovo ime in se vrnejo, ko se spet prijavi.
+const SKUPNO = new Set(['studyos-jwt', 'studyos-username', 'studyos-vloga', 'studyos-lastnik', 'studyos-tema', 'studyos-barva-akcent'])
+export function zamenjajUporabnika(novi) {
+  const stari = localStorage.getItem('studyos-lastnik')
+  if (stari === novi) return false
+  if (!stari) { localStorage.setItem('studyos-lastnik', novi); return false }
+  const kljuci = Object.keys(localStorage).filter(k => k.startsWith('studyos-') && !SKUPNO.has(k))
+  try {
+    localStorage.setItem(`racun:${stari}`, JSON.stringify(Object.fromEntries(kljuci.map(k => [k, localStorage.getItem(k)]))))
+  } catch {
+    // ni prostora za kopijo: na strežniku je vse shranjeno, neposlano pa raje prekinemo, kot izgubimo
+    prikaziObvestilo('V brskalniku ni dovolj prostora za drug račun', 'napaka')
   }
-  const lok = beriLS(KLJUCI.zapiski)
-  if (lok.length) prikaziObvestilo('Offline — prikazujem lokalne zapiske', 'info')
-  return lok
-}
-export async function ustvariZapisek(podatki) {
-  const ts = new Date().toISOString()
-  const lok = { ...podatki, _id: genId(), _lokalno: true, createdAt: ts, updatedAt: ts }
-  const s = beriLS(KLJUCI.zapiski); s.unshift(lok); shraniLS(KLJUCI.zapiski, s)
-  if (await backendOk()) {
-    try {
-      const srv = await apiKlic('/zapiski', { method: 'POST', body: JSON.stringify(podatki) })
-      shraniLS(KLJUCI.zapiski, beriLS(KLJUCI.zapiski).map(z => z._id === lok._id ? srv : z))
-      return srv
-    } catch {}
-  }
-  return lok
-}
-export async function posodobiZapisek(id, podatki) {
-  const p = beriLS(KLJUCI.zapiski).map(z => z._id === id ? { ...z, ...podatki, updatedAt: new Date().toISOString() } : z)
-  shraniLS(KLJUCI.zapiski, p)
-  if (await backendOk()) {
-    try {
-      const srv = await apiKlic(`/zapiski/${id}`, { method: 'PUT', body: JSON.stringify(podatki) })
-      shraniLS(KLJUCI.zapiski, beriLS(KLJUCI.zapiski).map(z => z._id === id ? srv : z)); return srv
-    } catch {}
-  }
-  return p.find(z => z._id === id) || null
-}
-export async function izbrisiZapisek(id) {
-  shraniLS(KLJUCI.zapiski, beriLS(KLJUCI.zapiski).filter(z => z._id !== id))
-  if (await backendOk()) { try { await apiKlic(`/zapiski/${id}`, { method: 'DELETE' }) } catch {} }
+  if (localStorage.getItem(`racun:${stari}`) === null) return false
+  kljuci.forEach(k => localStorage.removeItem(k))
+  const shranjeno = JSON.parse(localStorage.getItem(`racun:${novi}`) || '{}')
+  localStorage.removeItem(`racun:${novi}`)
+  for (const [k, v] of Object.entries(shranjeno)) localStorage.setItem(k, v)
+  localStorage.setItem('studyos-lastnik', novi)
   return true
 }
 
-// ── NALOGE ────────────────────────────────────────────────────────────────────
-export async function pridobiNaloge() {
-  if (await backendOk()) {
-    try { const d = await apiKlic('/naloge'); shraniLS(KLJUCI.naloge, d); return d } catch {}
+// ── Zapiski, naloge in urnik: skupna shramba ─────────────────────────────────
+// Vsaka sprememba se najprej shrani v brskalnik, nato na strežnik. Kar nastane brez
+// interneta (_lokalno, _neposlano, izbrisani), se pošlje ob naslednjem branju.
+function zbirka(ime, { sporocilo, naKonec } = {}) {
+  const K = KLJUCI[ime], IZBRISANI = `${K}-izbrisani`, posiljam = new Set()
+  const zamenjaj = (id, f) => shraniLS(K, beriLS(K).map(x => x._id === id ? f(x) : x))
+  const zaStreznik = ({ _id, _lokalno, _neposlano, createdAt, updatedAt, ustvarjen, posodobljen, __v, lastnik, ...p }) => p
+  const zavrnjeno = e => e.status >= 400 && e.status < 500 && e.status !== 401 && e.status !== 429
+  let branje = null
+
+  async function posljiZaostalo() {
+    for (const id of beriLS(IZBRISANI)) {
+      try { await apiKlic(`/${ime}/${id}`, { method: 'DELETE' }) } catch (e) { if (!zavrnjeno(e)) throw e }
+      shraniLS(IZBRISANI, beriLS(IZBRISANI).filter(x => x !== id))
+    }
+    for (const x of beriLS(K)) {
+      if (posiljam.has(x._id) || !(x._lokalno || x._neposlano)) continue
+      try {
+        const srv = x._lokalno
+          ? await apiKlic(`/${ime}`, { method: 'POST', body: JSON.stringify(zaStreznik(x)) })
+          : await apiKlic(`/${ime}/${x._id}`, { method: 'PUT', body: JSON.stringify(zaStreznik(x)) })
+        zamenjaj(x._id, () => srv)
+      } catch (e) {
+        if (!zavrnjeno(e)) throw e
+        // na drugi napravi izbrisano, tu pa spremenjeno: ostane kot nov vnos
+        if (e.status === 404) zamenjaj(x._id, ({ _neposlano, ...y }) => ({ ...y, _id: genId(), _lokalno: true }))
+      }
+    }
   }
-  const lok = beriLS(KLJUCI.naloge)
-  if (lok.length) prikaziObvestilo('Offline — prikazujem lokalne naloge', 'info')
-  return lok
-}
-export async function ustvariNalogo(podatki) {
-  const ts = new Date().toISOString()
-  const lok = { ...podatki, _id: genId(), _lokalno: true, createdAt: ts, updatedAt: ts }
-  const s = beriLS(KLJUCI.naloge); s.unshift(lok); shraniLS(KLJUCI.naloge, s)
-  if (await backendOk()) {
-    try {
-      const srv = await apiKlic('/naloge', { method: 'POST', body: JSON.stringify(podatki) })
-      shraniLS(KLJUCI.naloge, beriLS(KLJUCI.naloge).map(n => n._id === lok._id ? srv : n)); return srv
-    } catch {}
+
+  async function preberi() {
+    if (await backendOk()) {
+      try {
+        await posljiZaostalo()
+        const d = await apiKlic(`/${ime}`)
+        const cakajo = beriLS(K).filter(x => x._lokalno || x._neposlano), ids = new Set(cakajo.map(x => x._id))
+        const vse = [...cakajo, ...d.filter(x => !ids.has(x._id))]
+        shraniLS(K, vse)
+        return vse
+      } catch {}
+    }
+    const lok = beriLS(K)
+    if (lok.length && sporocilo) prikaziObvestilo(sporocilo, 'info')
+    return lok
   }
-  return lok
-}
-export async function preklopiOpravljenost(id, opravljeno) {
-  const p = beriLS(KLJUCI.naloge).map(n => n._id === id ? { ...n, opravljeno, updatedAt: new Date().toISOString() } : n)
-  shraniLS(KLJUCI.naloge, p)
-  if (await backendOk()) {
-    try {
-      const srv = await apiKlic(`/naloge/${id}`, { method: 'PUT', body: JSON.stringify({ opravljeno }) })
-      shraniLS(KLJUCI.naloge, beriLS(KLJUCI.naloge).map(n => n._id === id ? srv : n)); return srv
-    } catch {}
+
+  return {
+    pridobi: () => (branje ??= preberi().finally(() => { branje = null })),
+    async ustvari(podatki) {
+      const ts = new Date().toISOString()
+      const lok = { ...podatki, _id: genId(), _lokalno: true, createdAt: ts, updatedAt: ts }
+      const s = beriLS(K); naKonec ? s.push(lok) : s.unshift(lok); shraniLS(K, s)
+      posiljam.add(lok._id)
+      try {
+        if (await backendOk()) {
+          const srv = await apiKlic(`/${ime}`, { method: 'POST', body: JSON.stringify(podatki) })
+          zamenjaj(lok._id, () => srv)
+          return srv
+        }
+      } catch {} finally { posiljam.delete(lok._id) }
+      return lok
+    },
+    async posodobi(id, podatki) {
+      zamenjaj(id, x => ({ ...x, ...podatki, updatedAt: new Date().toISOString(), ...(x._lokalno ? {} : { _neposlano: true }) }))
+      const trenutni = beriLS(K).find(x => x._id === id)
+      if (trenutni?._lokalno) return trenutni
+      const poslano = JSON.stringify(trenutni)
+      try {
+        if (await backendOk()) {
+          const srv = await apiKlic(`/${ime}/${id}`, { method: 'PUT', body: JSON.stringify(podatki) })
+          // če je vmes prišla nova sprememba, ostane novejša
+          zamenjaj(id, x => JSON.stringify(x) === poslano ? srv : x)
+          return srv
+        }
+      } catch {}
+      return trenutni || null
+    },
+    async izbrisi(id) {
+      const x = beriLS(K).find(x => x._id === id)
+      shraniLS(K, beriLS(K).filter(x => x._id !== id))
+      if (x?._lokalno) return true
+      shraniLS(IZBRISANI, [...beriLS(IZBRISANI), id])
+      try {
+        if (await backendOk()) {
+          await apiKlic(`/${ime}/${id}`, { method: 'DELETE' })
+          shraniLS(IZBRISANI, beriLS(IZBRISANI).filter(x => x !== id))
+        }
+      } catch {}
+      return true
+    },
   }
-  return p.find(n => n._id === id) || null
-}
-export async function posodobiNalogo(id, podatki) {
-  const p = beriLS(KLJUCI.naloge).map(n => n._id === id ? { ...n, ...podatki, updatedAt: new Date().toISOString() } : n)
-  shraniLS(KLJUCI.naloge, p)
-  if (await backendOk()) {
-    try {
-      const srv = await apiKlic(`/naloge/${id}`, { method: 'PUT', body: JSON.stringify(podatki) })
-      shraniLS(KLJUCI.naloge, beriLS(KLJUCI.naloge).map(n => n._id === id ? srv : n)); return srv
-    } catch {}
-  }
-  return p.find(n => n._id === id) || null
-}
-export async function izbrisiNalogo(id) {
-  shraniLS(KLJUCI.naloge, beriLS(KLJUCI.naloge).filter(n => n._id !== id))
-  if (await backendOk()) { try { await apiKlic(`/naloge/${id}`, { method: 'DELETE' }) } catch {} }
-  return true
 }
 
-// ── URNIK ─────────────────────────────────────────────────────────────────────
-export async function pridobiUrnik() {
-  if (await backendOk()) {
-    try { const d = await apiKlic('/urnik'); shraniLS(KLJUCI.urnik, d); return d } catch {}
-  }
-  return beriLS(KLJUCI.urnik)
-}
-export async function ustvariUrniskiVnos(podatki) {
-  const ts = new Date().toISOString()
-  const lok = { ...podatki, _id: genId(), _lokalno: true, createdAt: ts, updatedAt: ts }
-  const s = beriLS(KLJUCI.urnik); s.push(lok); shraniLS(KLJUCI.urnik, s)
-  if (await backendOk()) {
-    try {
-      const srv = await apiKlic('/urnik', { method: 'POST', body: JSON.stringify(podatki) })
-      shraniLS(KLJUCI.urnik, beriLS(KLJUCI.urnik).map(u => u._id === lok._id ? srv : u)); return srv
-    } catch {}
-  }
-  return lok
-}
-export async function posodobiUrniskiVnos(id, podatki) {
-  const p = beriLS(KLJUCI.urnik).map(u => u._id === id ? { ...u, ...podatki, updatedAt: new Date().toISOString() } : u)
-  shraniLS(KLJUCI.urnik, p)
-  if (await backendOk()) {
-    try {
-      const srv = await apiKlic(`/urnik/${id}`, { method: 'PUT', body: JSON.stringify(podatki) })
-      shraniLS(KLJUCI.urnik, beriLS(KLJUCI.urnik).map(u => u._id === id ? srv : u)); return srv
-    } catch {}
-  }
-  return p.find(u => u._id === id) || null
-}
-export async function izbrisiUrniskiVnos(id) {
-  shraniLS(KLJUCI.urnik, beriLS(KLJUCI.urnik).filter(u => u._id !== id))
-  if (await backendOk()) { try { await apiKlic(`/urnik/${id}`, { method: 'DELETE' }) } catch {} }
-  return true
-}
+const zapiski = zbirka('zapiski', { sporocilo: 'Ni povezave, prikazujem shranjene zapiske' })
+export const pridobiZapiske = zapiski.pridobi
+export const ustvariZapisek = zapiski.ustvari
+export const posodobiZapisek = zapiski.posodobi
+export const izbrisiZapisek = zapiski.izbrisi
+
+const naloge = zbirka('naloge', { sporocilo: 'Ni povezave, prikazujem shranjene naloge' })
+export const pridobiNaloge = naloge.pridobi
+export const ustvariNalogo = naloge.ustvari
+export const posodobiNalogo = naloge.posodobi
+export const izbrisiNalogo = naloge.izbrisi
+export const preklopiOpravljenost = (id, opravljeno) => naloge.posodobi(id, { opravljeno })
+
+const urnik = zbirka('urnik', { naKonec: true })
+export const pridobiUrnik = urnik.pridobi
+export const ustvariUrniskiVnos = urnik.ustvari
+export const posodobiUrniskiVnos = urnik.posodobi
+export const izbrisiUrniskiVnos = urnik.izbrisi
 
 // ════════════════════════════════════════════════════════════════════════════
 // AI — podpora za več ponudnikov

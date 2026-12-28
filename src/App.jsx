@@ -1,15 +1,5 @@
-import { useState, useEffect, useCallback, createContext, useContext } from 'react'
+import { useState, useEffect, useCallback, createContext, useContext, lazy, Suspense } from 'react'
 import { registrirajToast } from './toast.js'
-import Dashboard        from './pages/Dashboard.jsx'
-import Zapiski          from './pages/Zapiski.jsx'
-import Urnik            from './pages/Urnik.jsx'
-import Naloge           from './pages/Naloge.jsx'
-import Nastavitve       from './pages/Nastavitve.jsx'
-import Ocene            from './pages/Ocene.jsx'
-import Statistike       from './pages/Statistike.jsx'
-import GlobalniKviz     from './pages/GlobalniKviz.jsx'
-import Dosezki          from './pages/Dosezki.jsx'
-import Semester         from './pages/Semester.jsx'
 import GlobalnoIskanje  from './components/GlobalnoIskanje.jsx'
 import PomodoroTimer    from './components/PomodoroTimer.jsx'
 import SplashScreen     from './components/SplashScreen.jsx'
@@ -20,16 +10,11 @@ import TedeniskiPregled from './components/TedeniskiPregled.jsx'
 import GlobalniAI      from './components/GlobalniAI.jsx'
 import PwaUpdate       from './components/PwaUpdate.jsx'
 import { odkleniDosezek, DOSEZKI } from './dosezki.js'
-import { preveriPovezavo } from './api.js'
-import Projekti          from './pages/Projekti.jsx'
-import Izpiti            from './pages/Izpiti.jsx'
-import MiselniVzorec     from './pages/MiselniVzorec.jsx'
-import Koledar           from './pages/Koledar.jsx'
+import { preveriPovezavo, zamenjajUporabnika } from './api.js'
+import { nastaviSlogKode } from './knjiznice.js'
 import StudyMusic        from './components/StudyMusic.jsx'
 import HitraSeja         from './components/HitraSeja.jsx'
 import ZivaUra           from './components/ZivaUra.jsx'
-import Bralnik           from './pages/Bralnik.jsx'
-import Navade            from './pages/Navade.jsx'
 import Prijava           from './pages/Prijava.jsx'
 
 export const AppKontekst = createContext(null)
@@ -77,23 +62,26 @@ function ToastPonudnik({ children }) {
 }
 
 const STRANI = {
-  pregled:    { oznaka: 'Pregled',    ikona: 'ti-layout-dashboard', komponenta: Dashboard  },
-  zapiski:    { oznaka: 'Zapiski',    ikona: 'ti-notebook',         komponenta: Zapiski    },
-  urnik:      { oznaka: 'Urnik',      ikona: 'ti-calendar-week',    komponenta: Urnik      },
-  naloge:     { oznaka: 'Naloge',     ikona: 'ti-check',            komponenta: Naloge     },
-  ocene:      { oznaka: 'Ocene',      ikona: 'ti-star',             komponenta: Ocene      },
-  statistike: { oznaka: 'Statistike', ikona: 'ti-chart-bar',        komponenta: Statistike },
-  kviz:       { oznaka: 'Kviz',       ikona: 'ti-cards',            komponenta: GlobalniKviz },
-  semester:   { oznaka: 'Semester',   ikona: 'ti-timeline',         komponenta: Semester   },
-  dosezki:    { oznaka: 'Dosežki',    ikona: 'ti-trophy',           komponenta: Dosezki    },
-  nastavitve: { oznaka: 'Nastavitve', ikona: 'ti-settings',         komponenta: Nastavitve },
-  projekti:   { oznaka: 'Projekti',   ikona: 'ti-users',            komponenta: Projekti   },
-  izpiti:     { oznaka: 'Izpiti',     ikona: 'ti-calendar-event',   komponenta: Izpiti     },
-  vzorec:     { oznaka: 'Miselni vzorci', ikona: 'ti-share',        komponenta: MiselniVzorec },
-  koledar:    { oznaka: 'Koledar',    ikona: 'ti-calendar',         komponenta: Koledar    },
-  bralnik:    { oznaka: 'Bralnik',   ikona: 'ti-bookmarks',        komponenta: Bralnik    },
-  navade:     { oznaka: 'Navade',    ikona: 'ti-check',            komponenta: Navade     },
+  pregled:    { oznaka: 'Pregled',    ikona: 'ti-layout-dashboard', nalozi: () => import('./pages/Dashboard.jsx') },
+  zapiski:    { oznaka: 'Zapiski',    ikona: 'ti-notebook',         nalozi: () => import('./pages/Zapiski.jsx') },
+  urnik:      { oznaka: 'Urnik',      ikona: 'ti-calendar-week',    nalozi: () => import('./pages/Urnik.jsx') },
+  naloge:     { oznaka: 'Naloge',     ikona: 'ti-check',            nalozi: () => import('./pages/Naloge.jsx') },
+  ocene:      { oznaka: 'Ocene',      ikona: 'ti-star',             nalozi: () => import('./pages/Ocene.jsx') },
+  statistike: { oznaka: 'Statistike', ikona: 'ti-chart-bar',        nalozi: () => import('./pages/Statistike.jsx') },
+  kviz:       { oznaka: 'Kviz',       ikona: 'ti-cards',            nalozi: () => import('./pages/GlobalniKviz.jsx') },
+  semester:   { oznaka: 'Semester',   ikona: 'ti-timeline',         nalozi: () => import('./pages/Semester.jsx') },
+  dosezki:    { oznaka: 'Dosežki',    ikona: 'ti-trophy',           nalozi: () => import('./pages/Dosezki.jsx') },
+  nastavitve: { oznaka: 'Nastavitve', ikona: 'ti-settings',         nalozi: () => import('./pages/Nastavitve.jsx') },
+  projekti:   { oznaka: 'Projekti',   ikona: 'ti-users',            nalozi: () => import('./pages/Projekti.jsx') },
+  izpiti:     { oznaka: 'Izpiti',     ikona: 'ti-calendar-event',   nalozi: () => import('./pages/Izpiti.jsx') },
+  vzorec:     { oznaka: 'Miselni vzorci', ikona: 'ti-share',        nalozi: () => import('./pages/MiselniVzorec.jsx') },
+  koledar:    { oznaka: 'Koledar',    ikona: 'ti-calendar',         nalozi: () => import('./pages/Koledar.jsx') },
+  bralnik:    { oznaka: 'Bralnik',   ikona: 'ti-bookmarks',        nalozi: () => import('./pages/Bralnik.jsx') },
+  navade:     { oznaka: 'Navade',    ikona: 'ti-check',            nalozi: () => import('./pages/Navade.jsx') },
 }
+
+// Vsaka stran je svoja datoteka: najprej se naloži odprta, ostale v prostem času
+for (const s of Object.values(STRANI)) s.komponenta = lazy(s.nalozi)
 
 // ── Sidebar ───────────────────────────────────────────────────────────────────
 function Sidebar({ stran, setStran, temno, setTemno, nalogeBadge,
@@ -358,16 +346,29 @@ export default function App() {
   useEffect(() => {
     document.body.classList.toggle('temno', temno)
     localStorage.setItem('studyos-tema', temno ? 'temno' : 'svetlo')
-    // Switch highlight.js theme
-    const el = document.getElementById('hljs-tema')
-    if (el) el.href = temno
-      ? 'https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github-dark-dimmed.min.css'
-      : 'https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github.min.css'
+    nastaviSlogKode(temno)
   }, [temno])
 
   useEffect(() => {
     document.title = `${STRANI[stran]?.oznaka ?? 'Pregled'} · StudyOS`
   }, [stran])
+
+  // Ostale strani v prostem času, da je preklop takojšen
+  useEffect(() => {
+    if (!prijavljenUporabnik) return
+    const t = setTimeout(() => Object.values(STRANI).forEach(s => s.nalozi().catch(() => {})), 2500)
+    return () => clearTimeout(t)
+  }, [prijavljenUporabnik])
+
+  function odjava() {
+    for (const k of ['jwt', 'username', 'vloga']) localStorage.removeItem(`studyos-${k}`)
+    setPrijavljenUporabnik(null)
+  }
+  // Prijava je potekla: nazaj na prijavo, podatki v brskalniku ostanejo
+  useEffect(() => {
+    window.addEventListener('studyos:prijava-potekla', odjava)
+    return () => window.removeEventListener('studyos:prijava-potekla', odjava)
+  }, [])
 
   // Preverjanje povezave z backendom
   useEffect(() => {
@@ -514,7 +515,7 @@ export default function App() {
 
     async function narediBackup() {
       const danes = new Date().toISOString().slice(0, 10)
-      if (localStorage.getItem(BACKUP_KLJUC) === danes) return
+      if (localStorage.getItem(BACKUP_KLJUC) === danes || !localStorage.getItem('studyos-jwt')) return
       try {
         const { pridobiZapiske, pridobiNaloge, pridobiUrnik } = await import('./api.js')
         const [z, n, u] = await Promise.all([pridobiZapiske(), pridobiNaloge(), pridobiUrnik()])
@@ -556,13 +557,17 @@ export default function App() {
     setStran('zapiski')
   }
 
-  const Komponenta = STRANI[stran]?.komponenta ?? Dashboard
+  const Komponenta = (STRANI[stran] ?? STRANI.pregled).komponenta
   const brezOdmika = stran === 'zapiski'
 
   if (splash) return <SplashScreen onDone={() => setSplash(false)} />
   if (!prijavljenUporabnik) return (
     <ToastPonudnik>
-      <Prijava onPrijava={u => setPrijavljenUporabnik(u)} />
+      <Prijava onPrijava={u => {
+        // drug račun na istem računalniku dobi svoje podatke, ne tujih
+        if (zamenjajUporabnika(u.username)) { location.reload(); return }
+        setPrijavljenUporabnik(u)
+      }} />
     </ToastPonudnik>
   )
 
@@ -600,17 +605,12 @@ export default function App() {
             onHitraSeja={() => setHitraSeja(true)}
             nedavniZapiski={nedavniZapiski}
             uporabnik={prijavljenUporabnik}
-            onOdjava={() => {
-              localStorage.removeItem('studyos-jwt')
-              localStorage.removeItem('studyos-username')
-              localStorage.removeItem('studyos-vloga')
-              setPrijavljenUporabnik(null)
-            }}
+            onOdjava={odjava}
           />
 
           <main className={`glavna-vsebina ${brezOdmika ? 'brez-odmika' : ''}`}>
             <div key={stran} className="stran-animacija">
-              <Komponenta />
+              <Suspense fallback={<div className="stran-nalaga"><div className="nalagalnik" /></div>}><Komponenta /></Suspense>
             </div>
           </main>
         </div>

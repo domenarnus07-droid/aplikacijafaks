@@ -1,6 +1,8 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App.jsx'
+import './pisave.css'
+import './ikone/ikone.css'
 import './index.css'
 
 ReactDOM.createRoot(document.getElementById('root')).render(
@@ -49,7 +51,8 @@ if ('serviceWorker' in navigator) {
     }
 
     // Ko SW prevzame nadzor → reload
-    let refreshing = false
+    // (ob prvem obisku stare različice ni, zato ni razloga za ponovno nalaganje)
+    let refreshing = !navigator.serviceWorker.controller
     navigator.serviceWorker.addEventListener('controllerchange', () => {
       if (!refreshing) { refreshing = true; window.location.reload() }
     })

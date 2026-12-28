@@ -1,5 +1,5 @@
 import express from 'express'
-import cors from 'cors'
+import compression from 'compression'
 import dotenv from 'dotenv'
 import path from 'path'
 import { fileURLToPath } from 'url'
@@ -10,6 +10,7 @@ import naloge   from './routes/naloge.js'
 import urnik    from './routes/urnik.js'
 import auth     from './routes/auth.js'
 import User     from './models/User.js'
+import { pripraviSkrivnost } from './middleware/auth.js'
 
 dotenv.config()
 
@@ -19,7 +20,13 @@ const DIST = path.join(__dirname, '..', 'dist')
 const app = express()
 const PORT = process.env.PORT || 5000
 
-app.use(cors())
+app.set('trust proxy', 1)
+app.disable('x-powered-by')
+app.use(compression())
+app.use((_req, res, next) => {
+  res.set({ 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'SAMEORIGIN', 'Referrer-Policy': 'strict-origin-when-cross-origin' })
+  next()
+})
 app.use(express.json({ limit: '2mb' }))
 
 // ── Zdravje (vedno vrne OK — server teče) ────────────────────────────────────
@@ -31,51 +38,12 @@ app.use('/api/zapiski', zapiski)
 app.use('/api/naloge',  naloge)
 app.use('/api/urnik',   urnik)
 
-// ── AI proxy ──────────────────────────────────────────────────────────────────
-app.post('/api/ai/povzemi', async (req, res) => {
-  const { vsebina, kljuc } = req.body
-  if (!vsebina || !kljuc) return res.status(400).json({ napaka: 'Manjka vsebina ali API ključ' })
-  try {
-    const odg = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: {
-        'Content-Type':      'application/json',
-        'x-api-key':         kljuc,
-        'anthropic-version': '2023-06-01',
-      },
-      body: JSON.stringify({
-        model: 'claude-haiku-4-5-20251001',
-        max_tokens: 512,
-        messages: [{ role: 'user', content: `Povzemi ta zapisek v 3–5 kratkih točkah (•). Odgovori samo v slovenščini.\n\n${vsebina}` }],
-      }),
-    })
-    if (!odg.ok) { const e = await odg.json().catch(() => ({})); return res.status(odg.status).json({ napaka: e.error?.message || 'Napaka AI' }) }
-    const data = await odg.json()
-    res.json({ povzetek: data.content?.[0]?.text || '' })
-  } catch (err) { res.status(500).json({ napaka: err.message }) }
-})
-
-app.post('/api/ai/razgovor', async (req, res) => {
-  const { vsebina, sporocila, kljuc } = req.body
-  if (!kljuc) return res.status(400).json({ napaka: 'Manjka API ključ' })
-  try {
-    const sistemsko = vsebina
-      ? `Si asistent za učenje. Pomagaš študentu.\n\nZapisek:\n---\n${vsebina.slice(0, 4000)}\n---\n\nOdgovarjaj v slovenščini.`
-      : 'Si asistent za učenje. Odgovarjaj v slovenščini, kratko in jasno.'
-    const odg = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-api-key': kljuc, 'anthropic-version': '2023-06-01' },
-      body: JSON.stringify({ model: 'claude-haiku-4-5-20251001', max_tokens: 1024, system: sistemsko, messages: (sporocila || []).slice(-10) }),
-    })
-    if (!odg.ok) { const e = await odg.json().catch(() => ({})); return res.status(odg.status).json({ napaka: e.error?.message || 'Napaka AI' }) }
-    const data = await odg.json()
-    res.json({ odgovor: data.content?.[0]?.text || '' })
-  } catch (err) { res.status(500).json({ napaka: err.message }) }
-})
-
 // ── Statične datoteke (built React app) ──────────────────────────────────────
 if (existsSync(DIST)) {
+  // Datoteke v /assets imajo v imenu odtis vsebine, zato jih brskalnik lahko hrani leto dni
+  app.use('/assets', express.static(path.join(DIST, 'assets'), { immutable: true, maxAge: '1y', index: false }), (_req, res) => res.status(404).end())
   app.use(express.static(DIST))
+  app.use('/api', (_req, res) => res.status(404).json({ napaka: 'Ni najdeno' }))
   app.get('*', (_req, res) => res.sendFile(path.join(DIST, 'index.html')))
 } else {
   app.get('/', (_req, res) => res.send('<h2>StudyOS: najprej zaženi <code>npm run build</code></h2>'))
@@ -96,14 +64,15 @@ app.listen(PORT, () => {
   console.log(`🚀 StudyOS: http://localhost:${PORT}`)
 })
 
-// MongoDB v ozadju + seed admin
-connectDB().then(async (ok) => {
-  if (!ok) return
-  try {
-    const obstaja = await User.findOne({ username: 'admin' })
-    if (!obstaja) {
-      await User.create({ username: 'admin', geslo: 'domen123', vloga: 'admin' })
-      console.log('✅ Admin ustvarjen (admin / domen123)')
-    }
-  } catch {}
-}).catch(() => {})
+// Baza v ozadju: če ni dosegljiva, poskusi znova, da se strežniku ni treba ponovno zagnati
+async function zazeniBazo() {
+  if (!(await connectDB())) return setTimeout(zazeniBazo, 15000)
+  await pripraviSkrivnost()
+  // Skrbnik nastane samo z geslom iz nastavitve ADMIN_GESLO, geslo ni nikoli v kodi
+  const geslo = process.env.ADMIN_GESLO
+  if (!geslo) return
+  const admin = await User.findOne({ username: 'admin' })
+  if (!admin) { await User.create({ username: 'admin', geslo, vloga: 'admin' }); console.log('✅ Skrbnik ustvarjen') }
+  else if (!(await admin.preveriGeslo(geslo))) { admin.geslo = geslo; await admin.save(); console.log('✅ Geslo skrbnika posodobljeno') }
+}
+zazeniBazo().catch(err => console.warn('⚠️  Zagon baze:', err.message))

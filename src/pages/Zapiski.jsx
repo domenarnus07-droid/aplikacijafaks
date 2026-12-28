@@ -9,6 +9,7 @@ import GlasovniVnos from '../components/GlasovniVnos.jsx'
 import { odkleniDosezek } from '../dosezki.js'
 import PredlogeZapiskov from '../components/PredlogeZapiskov.jsx'
 import UvozDatoteke from '../components/UvozDatoteke.jsx'
+import { pripraviZa, narisiDiagrame } from '../knjiznice.js'
 import { izvleciBesedilo, jePodprtaTip } from '../uvozBesedila.js'
 
 // ── Version history ────────────────────────────────────────────────────────────
@@ -25,6 +26,8 @@ function beriVerzije(id) {
   try { return JSON.parse(localStorage.getItem(`studyos-verzije-${id}`) || '[]') } catch { return [] }
 }
 
+const ubezi = t => t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')
+
 // ── Markdown renderer ─────────────────────────────────────────────────────────
 function renderMd(raw, wikiZapiski = []) {
   if (!raw) return ''
@@ -37,7 +40,7 @@ function renderMd(raw, wikiZapiski = []) {
   // Mermaid blocks
   let s = raw.replace(/```mermaid\r?\n([\s\S]*?)```/g, (_, code) => {
     const id = pid()
-    ph[id] = `<div class="mermaid">${code.trim()}</div>`
+    ph[id] = `<div class="mermaid">${ubezi(code.trim())}</div>`
     return id
   })
 
@@ -63,8 +66,8 @@ function renderMd(raw, wikiZapiski = []) {
     try {
       ph[id] = window.katex
         ? `<div class="math-block">${window.katex.renderToString(math.trim(), { displayMode: true, throwOnError: false })}</div>`
-        : `<div class="math-block"><code>$$${math.trim()}$$</code></div>`
-    } catch { ph[id] = `<div class="math-block"><code>${math.trim()}</code></div>` }
+        : `<div class="math-block"><code>$$${ubezi(math.trim())}$$</code></div>`
+    } catch { ph[id] = `<div class="math-block"><code>${ubezi(math.trim())}</code></div>` }
     return id
   })
 
@@ -74,15 +77,15 @@ function renderMd(raw, wikiZapiski = []) {
     try {
       ph[id] = window.katex
         ? window.katex.renderToString(math.trim(), { displayMode: false, throwOnError: false })
-        : `<code class="math-inline">${math.trim()}</code>`
-    } catch { ph[id] = `<code class="math-inline">${math.trim()}</code>` }
+        : `<code class="math-inline">${ubezi(math.trim())}</code>`
+    } catch { ph[id] = `<code class="math-inline">${ubezi(math.trim())}</code>` }
     return id
   })
 
   // Images (before HTML escape so src survives)
   s = s.replace(/!\[([^\]]*)\]\(((?:data:|https?:)[^)]+)\)/g, (_, alt, src) => {
     const id = pid()
-    ph[id] = `<img src="${src}" alt="${alt || 'slika'}" class="md-slika" />`
+    ph[id] = `<img src="${ubezi(src)}" alt="${ubezi(alt || 'slika')}" class="md-slika" loading="lazy" />`
     return id
   })
 
@@ -377,11 +380,18 @@ export default function Zapiski() {
     return () => window.removeEventListener('keydown', h)
   }, [fullscreen])
 
+  const [, osveziPredogled] = useState(0)
   // Mermaid post-render
   useEffect(() => {
-    if (!predogled) return
-    if (!window.mermaid) return
-    setTimeout(() => { try { window.mermaid.run() } catch {} }, 80)
+    if (!predogled || !aktivni?.vsebina) return
+    let velja = true
+    const t = setTimeout(async () => {
+      try {
+        if (await pripraviZa(aktivni.vsebina) && velja) osveziPredogled(n => n + 1)
+        if (velja) await narisiDiagrame(document.body.classList.contains('temno'))
+      } catch {}
+    }, 80)
+    return () => { velja = false; clearTimeout(t) }
   }, [predogled, aktivni?.vsebina])
 
   // Naloži zapiske
@@ -555,7 +565,7 @@ export default function Zapiski() {
     if (!aktivni) return
     const html = `<!DOCTYPE html><html><head>
     <meta charset="UTF-8"><title>${aktivni.naslov}</title>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    ${[...document.querySelectorAll('link[rel=stylesheet][href*=katex]')].map(l => `<link rel="stylesheet" href="${l.href}">`).join('')}
     <style>body{font-family:system-ui,sans-serif;line-height:1.75;padding:40px;max-width:720px;margin:0 auto;color:#0f172a}
     h1{font-size:2rem;font-weight:800;margin-bottom:8px}h2{font-size:1.4rem;margin-top:28px}h3{font-size:1.1rem;margin-top:20px}
     pre{background:#f1f5f9;padding:16px;border-radius:8px;overflow-x:auto}code{font-family:monospace;font-size:.88em;background:#f1f5f9;padding:1px 5px;border-radius:3px}

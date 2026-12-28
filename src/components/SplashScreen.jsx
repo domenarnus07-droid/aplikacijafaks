@@ -4,8 +4,8 @@ export default function SplashScreen({ onDone }) {
   const [ven, setVen] = useState(false)
 
   useEffect(() => {
-    const t1 = setTimeout(() => setVen(true), 1300)
-    const t2 = setTimeout(() => onDone(),     1800)
+    const t1 = setTimeout(() => setVen(true), 650)
+    const t2 = setTimeout(() => onDone(),     950)
     return () => { clearTimeout(t1); clearTimeout(t2) }
   }, [onDone])
 

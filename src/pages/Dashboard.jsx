@@ -1118,7 +1118,7 @@ export default function Dashboard() {
           {widgeti.urnik && (
             <div className="kartica">
               <div className="dash-kartica-naslov">
-                <i className="ti ti-calendar-today" style={{ color: 'var(--modra)' }} /> Današnje ure
+                <i className="ti ti-calendar-event" style={{ color: 'var(--modra)' }} /> Današnje ure
               </div>
               {danasnjiDogodki.length === 0 ? (
                 <p style={{ color: 'var(--besedilo3)', fontSize: '0.85rem' }}>

@@ -2,6 +2,7 @@ import mongoose from 'mongoose'
 
 const zapisekSchema = new mongoose.Schema(
   {
+    lastnik:      { type: String, default: null, index: true },
     naslov:       { type: String, required: true, trim: true },
     vsebina:      { type: String, default: '' },
     oznaka:       { type: String, enum: ['modra', 'zelena', 'rumena'], default: 'modra' },

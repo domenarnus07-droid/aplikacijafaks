@@ -8,16 +8,6 @@ function veljavenEmail(e) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(e).t
 
 // ── Pozabljeno geslo ─────────────────────────────────────────────────────────
 function PozabljenoGeslo({ onNazaj }) {
-  const [poslan, setPoslan] = useState(false)
-  const [email,  setEmail]  = useState('')
-  const [napaka, setNapaka] = useState('')
-
-  function posreduj() {
-    if (!veljavenEmail(email)) { setNapaka('Vnesi veljaven e-mail naslov'); return }
-    setNapaka('')
-    setPoslan(true)
-  }
-
   return (
     <div style={{
       minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -26,60 +16,16 @@ function PozabljenoGeslo({ onNazaj }) {
       <div style={{
         background: 'var(--ozadje1)', border: '1.5px solid var(--rob)',
         borderRadius: 20, padding: '40px 36px', width: '100%', maxWidth: 400,
-        boxShadow: 'var(--senca-lg)',
+        boxShadow: 'var(--senca-lg)', textAlign: 'center',
       }}>
-        <button onClick={onNazaj} style={{
-          display: 'flex', alignItems: 'center', gap: 6, background: 'none', border: 'none',
-          cursor: 'pointer', color: 'var(--besedilo3)', fontSize: '0.85rem', marginBottom: 24, padding: 0,
-        }}>
+        <div style={{ fontSize: '2rem', marginBottom: 12 }}>🔑</div>
+        <h2 style={{ fontSize: '1.3rem', fontWeight: 800 }}>Pozabljeno geslo</h2>
+        <p style={{ color: 'var(--besedilo3)', fontSize: '0.88rem', margin: '8px 0 22px', lineHeight: 1.6 }}>
+          Ponastavitev po e-pošti še ni na voljo. Piši skrbniku StudyOS, da ti nastavi novo geslo.
+        </p>
+        <button className="gumb gumb-sekundarni" style={{ margin: '0 auto' }} onClick={onNazaj}>
           <i className="ti ti-arrow-left" /> Nazaj na prijavo
         </button>
-
-        <div style={{ textAlign: 'center', marginBottom: 28 }}>
-          <div style={{
-            width: 52, height: 52, background: '#F59E0B22', borderRadius: 14,
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            fontSize: '1.6rem', margin: '0 auto 12px',
-          }}>🔑</div>
-          <h2 style={{ fontSize: '1.3rem', fontWeight: 800 }}>Pozabljeno geslo</h2>
-          <p style={{ color: 'var(--besedilo3)', fontSize: '0.85rem', marginTop: 6, lineHeight: 1.5 }}>
-            Vnesi e-mail in poslali ti bomo navodila za ponastavitev.
-          </p>
-        </div>
-
-        {!poslan ? (
-          <>
-            <div style={{ marginBottom: 16 }}>
-              <label style={{ fontSize: '0.8rem', color: 'var(--besedilo3)', display: 'block', marginBottom: 5 }}>
-                E-mail naslov
-              </label>
-              <input className="vhod" type="text" placeholder="tvoj@email.com"
-                value={email} onChange={e => { setEmail(e.target.value); setNapaka('') }}
-                autoFocus inputMode="email" autoComplete="email"
-                onKeyDown={e => e.key === 'Enter' && posreduj()} />
-              {napaka && <div style={{ color: 'var(--rdeca)', fontSize: '0.78rem', marginTop: 5 }}>{napaka}</div>}
-            </div>
-            <button onClick={posreduj} style={{
-              height: 46, width: '100%',
-              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
-              background: 'var(--modra)', color: '#fff', border: 'none', borderRadius: 10,
-              fontSize: '0.9rem', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit',
-            }}>
-              <i className="ti ti-send" /> Pošlji navodila
-            </button>
-          </>
-        ) : (
-          <div style={{ textAlign: 'center', padding: '16px 0' }}>
-            <div style={{ fontSize: '2.5rem', marginBottom: 14 }}>📬</div>
-            <div style={{ fontWeight: 700, fontSize: '1rem', marginBottom: 8 }}>E-mail poslan!</div>
-            <p style={{ color: 'var(--besedilo3)', fontSize: '0.85rem', lineHeight: 1.6, marginBottom: 20 }}>
-              Preverite mapo <strong>{email}</strong>.
-            </p>
-            <button className="gumb gumb-sekundarni" style={{ margin: '0 auto' }} onClick={onNazaj}>
-              <i className="ti ti-arrow-left" /> Nazaj
-            </button>
-          </div>
-        )}
       </div>
     </div>
   )
@@ -107,7 +53,7 @@ export default function Prijava({ onPrijava }) {
     else if (nacin === 'prijava' && !jeAdmin && !veljavenEmail(email))
       n.email = 'Vnesi veljaven e-mail naslov'
     if (!geslo)                n.geslo = 'Geslo je obvezno'
-    else if (geslo.length < 4) n.geslo = 'Geslo mora imeti vsaj 4 znake'
+    else if (nacin === 'registracija' && geslo.length < 8) n.geslo = 'Geslo mora imeti vsaj 8 znakov'
     setNapake(n)
     return Object.keys(n).length === 0
   }
@@ -238,7 +184,7 @@ export default function Prijava({ onPrijava }) {
               <input
                 className="vhod"
                 type={vidnoGeslo ? 'text' : 'password'}
-                placeholder="vsaj 4 znake"
+                placeholder={nacin === 'registracija' ? 'vsaj 8 znakov' : 'tvoje geslo'}
                 value={geslo}
                 onChange={e => setGeslo(e.target.value)}
                 autoComplete={nacin === 'prijava' ? 'current-password' : 'new-password'}

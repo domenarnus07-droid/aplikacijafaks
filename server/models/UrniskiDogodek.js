@@ -1,6 +1,7 @@
 import mongoose from 'mongoose'
 
 const urniskiDogodekSchema = new mongoose.Schema({
+  lastnik:  { type: String, default: null, index: true },
   naslov:   { type: String, required: true, trim: true },
   dan:      { type: Number, required: true, min: 0, max: 4 },   // 0=pon … 4=pet
   ura:      { type: Number, required: true, min: 8, max: 16 },
