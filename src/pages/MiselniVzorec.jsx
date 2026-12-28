@@ -1,5 +1,8 @@
+// © 2026 Domen Arnuš. Vse pravice pridržane.
+import Ikona from '../components/Ikona.jsx'
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { prikaziObvestilo } from '../toast.js'
+import Stran, { oblika } from '../components/Stran.jsx'
 
 const KLJUC = 'studyos-miselni-vzoreci'
 
@@ -156,36 +159,28 @@ export default function MiselniVzorec() {
 
   if (vzorci.length === 0 || !aktivni) {
     return (
-      <>
-        <div className="stran-glava">
-          <h1 className="stran-naslov">Miselni vzorci</h1>
-        </div>
-        <div className="prazno-stanje" style={{ marginTop: 60 }}>
-          <div className="prazno-ikona">🗺️</div>
-          <p>Ni miselnih vzorcev. Ustvari prvega!</p>
-          <button className="gumb gumb-primarni" style={{ marginTop: 16 }} onClick={dodajVzorec}>
-            <i className="ti ti-plus" /> Nov miselni vzorec
-          </button>
-        </div>
-      </>
+      <Stran naslov="Miselni vzorci" povzetek="Nariši, kako so pojmi povezani." className="vzorec">
+        <section>
+          <div className="prazno">
+            <b>Še ni miselnih vzorcev.</b>
+            <p>Začni z eno temo na sredini in ji dodajaj veje.</p>
+            <button className="gumb gumb-primarni" onClick={dodajVzorec}><i className="ti ti-plus" /> Nov vzorec</button>
+          </div>
+        </section>
+      </Stran>
     )
   }
 
   const W = 900, H = 560
 
   return (
-    <>
-      <div className="stran-glava">
-        <div>
-          <h1 className="stran-naslov">Miselni vzorci</h1>
-          <p style={{ color: 'var(--besedilo3)', fontSize: '0.875rem', marginTop: 4 }}>
-            Vizualno povezovanje idej
-          </p>
-        </div>
-        <button className="gumb gumb-primarni" onClick={dodajVzorec}>
-          <i className="ti ti-plus" /> Nov vzorec
-        </button>
-      </div>
+    <Stran
+      naslov="Miselni vzorci"
+      povzetek={aktivni && `${aktivni.naslov}: ${oblika(aktivni.vozlisca.length, 'misel', 'misli', 'misli', 'misli')}, ${oblika(aktivni.povezave.length, 'povezava', 'povezavi', 'povezave', 'povezav')}.`}
+      orodja={<button className="gumb gumb-primarni" onClick={dodajVzorec}><i className="ti ti-plus" /> Nov vzorec</button>}
+      className="vzorec"
+    >
+      <section>
 
       {/* Tabs */}
       <div style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 4, marginBottom: 16 }}>
@@ -196,7 +191,7 @@ export default function MiselniVzorec() {
               onClick={() => setAktivniId(v._id)}
               style={{ borderRadius: '8px 0 0 8px' }}
             >
-              🗺️ {v.naslov}
+              {v.naslov}
             </button>
             <button
               className="gumb-ikona rdeca"
@@ -257,7 +252,7 @@ export default function MiselniVzorec() {
       </div>
 
       <div style={{ fontSize: '0.72rem', color: 'var(--besedilo3)', marginBottom: 10 }}>
-        💡 Povleci vozlišča za premik · Dvojni klik za urejanje · Desni klik za brisanje · Gumb "Poveži" + klikni dve vozlišči
+        Povleci vozlišča za premik · Dvojni klik za urejanje · Desni klik za brisanje · Gumb "Poveži" + klikni dve vozlišči
       </div>
 
       {/* SVG platno */}
@@ -371,8 +366,9 @@ export default function MiselniVzorec() {
       <div style={{ marginTop: 12, fontSize: '0.72rem', color: 'var(--besedilo3)', display: 'flex', gap: 16, flexWrap: 'wrap' }}>
         <span>Vozlišča: {aktivni.vozlisca.length}</span>
         <span>Povezave: {aktivni.povezave.length}</span>
-        <span>💡 Desni klik za brisanje vozlišča</span>
+        <span><Ikona e="💡" /> Desni klik za brisanje vozlišča</span>
       </div>
-    </>
+      </section>
+    </Stran>
   )
 }

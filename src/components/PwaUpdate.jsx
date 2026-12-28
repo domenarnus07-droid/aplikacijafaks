@@ -1,3 +1,4 @@
+// © 2026 Domen Arnuš. Vse pravice pridržane.
 import { useState, useEffect } from 'react'
 
 export default function PwaUpdate() {

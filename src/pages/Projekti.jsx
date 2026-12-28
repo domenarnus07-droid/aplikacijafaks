@@ -1,7 +1,10 @@
+// © 2026 Domen Arnuš. Vse pravice pridržane.
+import Ikona from '../components/Ikona.jsx'
 import { useState, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { prikaziObvestilo } from '../toast.js'
 import { useApp } from '../App.jsx'
+import Stran, { oblika } from '../components/Stran.jsx'
 
 const KLJUC_PROJ = 'studyos-projekti'
 const KLJUC_NAL  = 'studyos-projekti-naloge'
@@ -23,10 +26,10 @@ function normalizirajClane(arr) {
 
 const BARVE   = ['#2563EB','#EF4444','#22C55E','#F59E0B','#8B5CF6','#EC4899','#06B6D4','#F97316']
 const STOLPCI = [
-  { id: 'todo',        oznaka: '📋 To Do',      barva: '#6B7280' },
-  { id: 'v_delu',      oznaka: '🔧 V delu',      barva: '#3B82F6' },
-  { id: 'preverjanje', oznaka: '👀 Preverjanje', barva: '#F59E0B' },
-  { id: 'koncano',     oznaka: '✅ Končano',     barva: '#22C55E' },
+  { id: 'todo',        oznaka: 'Za narediti',      barva: '#6B7280' },
+  { id: 'v_delu',      oznaka: 'V delu',      barva: '#3B82F6' },
+  { id: 'preverjanje', oznaka: 'Preverjanje', barva: '#F59E0B' },
+  { id: 'koncano',     oznaka: 'Končano',     barva: '#22C55E' },
 ]
 
 /* ── Modal z React Portal ──────────────────────────────────────────────── */
@@ -76,7 +79,7 @@ function Modal({ naslov, onZapri, children }) {
 function VnosnaVrstica({ oznaka, children }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 14 }}>
-      <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--besedilo3)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+      <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--besedilo3)',  }}>
         {oznaka}
       </label>
       {children}
@@ -98,7 +101,7 @@ function NovProjektModal({ predmeti, onShrani, onZapri }) {
   }
 
   return (
-    <Modal naslov="➕ Nov projekt" onZapri={onZapri}>
+    <Modal naslov="Nov projekt" onZapri={onZapri}>
       <VnosnaVrstica oznaka="Ime projekta">
         <input className="vhod" value={ime} onChange={e => setIme(e.target.value)}
           placeholder="Skupinski projekt…" autoFocus onKeyDown={e => e.key === 'Enter' && shrani()} />
@@ -106,7 +109,7 @@ function NovProjektModal({ predmeti, onShrani, onZapri }) {
 
       <VnosnaVrstica oznaka="Predmet">
         <select className="vhod" value={predmet} onChange={e => setPredmet(e.target.value)}>
-          {predmeti.map(p => <option key={p.id} value={p.id}>{p.ikona} {p.ime}</option>)}
+          {predmeti.map(p => <option key={p.id} value={p.id}>{p.ime}</option>)}
         </select>
       </VnosnaVrstica>
 
@@ -150,7 +153,7 @@ function NovaNalogaModal({ projektId, stolpec, clani, privzetaOseba, onShrani, o
   }
 
   return (
-    <Modal naslov="✚ Nova naloga" onZapri={onZapri}>
+    <Modal naslov="Nova naloga" onZapri={onZapri}>
       <VnosnaVrstica oznaka="Naloga *">
         <input className="vhod" value={ime} onChange={e => setIme(e.target.value)}
           placeholder="Opis naloge…" autoFocus onKeyDown={e => e.key === 'Enter' && shrani()} />
@@ -173,15 +176,15 @@ function NovaNalogaModal({ projektId, stolpec, clani, privzetaOseba, onShrani, o
 
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 14 }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--besedilo3)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Rok</label>
+          <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--besedilo3)',  }}>Rok</label>
           <input className="vhod" type="date" value={rok} onChange={e => setRok(e.target.value)} />
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--besedilo3)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Prioriteta</label>
+          <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--besedilo3)',  }}>Prioriteta</label>
           <select className="vhod" value={prioriteta} onChange={e => setPrioriteta(e.target.value)}>
-            <option value="visoka">🔴 Visoka</option>
-            <option value="srednja">🟡 Srednja</option>
-            <option value="nizka">🟢 Nizka</option>
+            <option value="visoka">Visoka</option>
+            <option value="srednja">Srednja</option>
+            <option value="nizka">Nizka</option>
           </select>
         </div>
       </div>
@@ -206,8 +209,8 @@ function KanbanKartica({ n, onIzbrisi, onSpremiStatus }) {
         <span style={{ width: 8, height: 8, borderRadius: '50%', background: barvaP, flexShrink: 0, marginTop: 4 }} />
         <div style={{ flex: 1 }}>
           <div style={{ fontWeight: 600, fontSize: '0.85rem', lineHeight: 1.3 }}>{n.ime}</div>
-          {n.oseba && <div style={{ fontSize: '0.7rem', color: 'var(--besedilo3)', marginTop: 2 }}>👤 {n.oseba}</div>}
-          {n.rok   && <div style={{ fontSize: '0.7rem', color: 'var(--besedilo3)', fontFamily: 'var(--mono)', marginTop: 2 }}>📅 {n.rok}</div>}
+          {n.oseba && <div style={{ fontSize: '0.7rem', color: 'var(--besedilo3)', marginTop: 2 }}><Ikona e="👤" /> {n.oseba}</div>}
+          {n.rok   && <div style={{ fontSize: '0.7rem', color: 'var(--besedilo3)', fontFamily: 'var(--mono)', marginTop: 2 }}><Ikona e="📅" /> {n.rok}</div>}
         </div>
         <button onClick={() => onIzbrisi(n._id)} title="Izbriši"
           style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--rdeca)', fontSize: '0.75rem', padding: 2, opacity: 0.7, lineHeight: 1 }}>
@@ -248,7 +251,7 @@ export default function Projekti() {
     const novi = [...projekti, nov]
     setProjekti(novi); shraniLS(KLJUC_PROJ, novi)
     setAktProjekt(nov); setNovProjekt(false)
-    prikaziObvestilo('Projekt ustvarjen ✓', 'uspeh')
+    prikaziObvestilo('Projekt ustvarjen', 'uspeh')
   }
 
   function izbrisiProjekt(id) {
@@ -265,7 +268,7 @@ export default function Projekti() {
     const nove = [...naloge, nova]
     setNaloge(nove); shraniLS(KLJUC_NAL, nove)
     setNovaNaloga(null)
-    prikaziObvestilo('Naloga dodana ✓', 'uspeh')
+    prikaziObvestilo('Naloga dodana', 'uspeh')
   }
 
   function spremiStatus(nalogaId, novStatus) {
@@ -281,40 +284,20 @@ export default function Projekti() {
   const clani = aktProjekt ? normalizirajClane(aktProjekt.clani || []) : []
 
   return (
-    <div style={{ padding: '32px 36px', height: '100%', overflow: 'auto', boxSizing: 'border-box', width: '100%', maxWidth: '100%' }}>
-
-      {/* Glava */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24, flexWrap: 'wrap', gap: 12 }}>
-        <div>
-          <h1 style={{ fontSize: '1.6rem', fontWeight: 800, margin: 0 }}>
-            <i className="ti ti-users" style={{ marginRight: 10, color: 'var(--modra)' }} />
-            Skupinski projekti
-          </h1>
-          <p style={{ color: 'var(--besedilo3)', fontSize: '0.85rem', marginTop: 4 }}>Kanban tabla za skupinsko delo</p>
-        </div>
-        <button className="gumb gumb-primarni" onClick={() => setNovProjekt(true)}>
-          <i className="ti ti-plus" /> Nov projekt
-        </button>
-      </div>
+    <Stran
+      naslov="Skupinski projekti"
+      povzetek={projekti.length ? `${oblika(projekti.length, 'projekt', 'projekta', 'projekti', 'projektov')}, ${oblika(naloge.filter(n => n.status !== 'koncano').length, 'odprta naloga', 'odprti nalogi', 'odprte naloge', 'odprtih nalog')}.` : 'Razdeli delo v skupini in spremljaj, kdo kaj dela.'}
+      orodja={<button className="gumb gumb-primarni" onClick={() => setNovProjekt(true)}><i className="ti ti-plus" /> Nov projekt</button>}
+      className="projekti"
+    >
+      <section>
 
       {/* Layout: levi panel + desni panel */}
-      <div style={{ display: 'grid', gridTemplateColumns: '210px 1fr', gap: 20, alignItems: 'start', minWidth: 0, overflow: 'hidden' }}>
+      <div className="projekti-stolpca">
 
         {/* ── Levi panel: seznam projektov ── */}
-        <div style={{ background: 'var(--ozadje2)', borderRadius: 12, border: '1.5px solid var(--rob)', position: 'sticky', top: 0, maxHeight: 'calc(100vh - 120px)', overflowY: 'auto', display: 'flex', flexDirection: 'column' }}>
-          <div style={{ display: 'flex', alignItems: 'center', minHeight: 52, padding: '0 12px', borderBottom: '1.5px solid var(--rob)', flexShrink: 0 }}>
-            <span style={{ fontSize: '0.68rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.07em', color: 'var(--besedilo3)' }}>
-              Projekti ({projekti.length})
-            </span>
-          </div>
-          <div style={{ padding: 12 }}>
-
-          {projekti.length === 0 && (
-            <div style={{ padding: '16px 0', textAlign: 'center', color: 'var(--besedilo3)', fontSize: '0.82rem' }}>
-              Ni projektov
-            </div>
-          )}
-
+        <div hidden={!projekti.length}>
+          <div>
           {projekti.map(p => {
             const pred = predmeti.find(pr => pr.id === p.predmet)
             const cL = normalizirajClane(p.clani || [])
@@ -341,7 +324,7 @@ export default function Projekti() {
                 </div>
                 {pred && (
                   <div style={{ fontSize: '0.68rem', marginTop: 2, paddingLeft: 16, opacity: aktiven ? 0.85 : undefined, color: aktiven ? '#fff' : 'var(--besedilo3)' }}>
-                    {pred.ikona} {pred.ime}
+                    <Ikona e={pred.ikona} /> {pred.ime}
                   </div>
                 )}
                 {cL.length > 0 && (
@@ -363,9 +346,10 @@ export default function Projekti() {
 
         {/* ── Desni panel: kanban ── */}
         {!aktProjekt ? (
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 60, color: 'var(--besedilo3)' }}>
-            <div style={{ fontSize: '3rem', marginBottom: 12 }}>📋</div>
-            <p>Izberi ali ustvari projekt</p>
+          <div className="prazno">
+            <b>Še ni projektov.</b>
+            <p>Projekt ima člane, naloge in tablo, na kateri se vidi, kdo kaj dela.</p>
+            <button className="gumb gumb-sekundarni" onClick={() => setNovProjekt(true)}>Ustvari projekt</button>
           </div>
         ) : (
           <div>
@@ -396,11 +380,10 @@ export default function Projekti() {
                 {STOLPCI.map(kol => {
                   const kolNaloge = projNaloge.filter(n => n.status === kol.id)
                   return (
-                    <div key={kol.id} style={{ background: 'var(--ozadje2)', borderRadius: 12, border: '1.5px solid var(--rob)', overflow: 'hidden', minWidth: 0, minHeight: 200 }}>
+                    <div key={kol.id} style={{ background: 'var(--ozadje2)', borderRadius: 12, overflow: 'hidden', minWidth: 160, minHeight: 200 }}>
                       {/* Stolpec glava */}
                       <div style={{
-                        padding: '10px 14px', borderBottom: '1.5px solid var(--rob)',
-                        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                        padding: '10px 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                         background: kol.barva + '15',
                       }}>
                         <span style={{ fontSize: '0.8rem', fontWeight: 700 }}>{kol.oznaka}</span>
@@ -439,9 +422,9 @@ export default function Projekti() {
                 {(() => {
                   const splosne = projNaloge.filter(n => !n.oseba)
                   return (
-                    <div style={{ background: 'var(--ozadje2)', border: '1.5px solid var(--rob)', borderRadius: 12, padding: 14 }}>
+                    <div style={{ background: 'var(--ozadje2)', borderRadius: 12, padding: 14 }}>
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
-                        <span style={{ fontWeight: 700, fontSize: '0.88rem' }}>📋 Splošne naloge</span>
+                        <span style={{ fontWeight: 700, fontSize: '0.88rem' }}><Ikona e="📋" /> Splošne naloge</span>
                         <button className="gumb gumb-sekundarni" style={{ padding: '4px 10px', fontSize: '0.73rem' }}
                           onClick={() => setNovaNaloga({ stolpec: 'todo', oseba: '' })}>
                           <i className="ti ti-plus" /> Dodaj
@@ -459,7 +442,7 @@ export default function Projekti() {
                   const oN = projNaloge.filter(n => n.oseba === oseba)
                   const opr = oN.filter(n => n.status === 'koncano').length
                   return (
-                    <div key={oseba} style={{ background: 'var(--ozadje2)', border: '1.5px solid var(--rob)', borderRadius: 12, padding: 14 }}>
+                    <div key={oseba} style={{ background: 'var(--ozadje2)', borderRadius: 12, padding: 14 }}>
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                           <div style={{
@@ -510,6 +493,7 @@ export default function Projekti() {
           onZapri={() => setNovaNaloga(null)}
         />
       )}
-    </div>
+      </section>
+    </Stran>
   )
 }

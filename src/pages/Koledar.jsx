@@ -1,5 +1,8 @@
+// © 2026 Domen Arnuš. Vse pravice pridržane.
+import Ikona from '../components/Ikona.jsx'
 import { useState, useEffect } from 'react'
 import { useApp } from '../App.jsx'
+import Stran, { Preklop } from '../components/Stran.jsx'
 
 function beriLS(k) { try { return JSON.parse(localStorage.getItem(k) || '[]') } catch { return [] } }
 
@@ -26,7 +29,7 @@ export default function Koledar() {
 
   const [mesec,      setMesec]      = useState(() => new Date(danes.getFullYear(), danes.getMonth(), 1))
   const [teden,      setTeden]      = useState(() => zacetekTedna(danes))
-  const [pogled,     setPogled]     = useState('teden')
+  const [pogled,     setPogled]     = useState('mesec')
   const [izbraniDan, setIzbraniDan] = useState(null)
   const [izpiti,     setIzpiti]     = useState([])
   const [naloge,     setNaloge]     = useState([])
@@ -37,7 +40,7 @@ export default function Koledar() {
   }, [])
 
   function dogodkiZaDan(dan) {
-    const iso = dan.toISOString().slice(0, 10)
+    const iso = `${dan.getFullYear()}-${String(dan.getMonth() + 1).padStart(2, '0')}-${String(dan.getDate()).padStart(2, '0')}`
     return {
       izpiti: izpiti.filter(i => i.datum?.slice(0, 10) === iso && !i.opravljeno),
       naloge: naloge.filter(n => n.rok?.slice(0, 10) === iso && !n.opravljeno),
@@ -76,196 +79,58 @@ export default function Koledar() {
     return `${teden.toLocaleDateString('sl-SI', { day: 'numeric', month: 'short' })} – ${konec.toLocaleDateString('sl-SI', { day: 'numeric', month: 'short', year: 'numeric' })}`
   }
 
-  const prikazaniDogodki = izbraniDan ? dogodkiZaDan(izbraniDan) : null
+  const danesIso = new Date().toLocaleDateString('sv-SE')
+  const izbraniRoki = izbraniDan ? dogodkiZaDan(izbraniDan) : { izpiti: izpiti.filter(i => !i.opravljeno && i.datum >= danesIso), naloge: naloge.filter(n => !n.opravljeno && n.rok?.slice(0, 10) >= danesIso) }
+  const seznamRokov = [
+    ...izbraniRoki.izpiti.map(x => ({ id: x._id, ime: x.naziv, datum: x.datum, predmet: x.predmet, izpit: true })),
+    ...izbraniRoki.naloge.map(x => ({ id: x._id || x.id, ime: x.besedilo, datum: x.rok, predmet: x.predmet })),
+  ].sort((a, b) => a.datum.localeCompare(b.datum)).slice(0, 12)
 
   return (
-    <>
-      {/* ── Glava ── */}
-      <div className="stran-glava">
-        <div>
-          <h1 className="stran-naslov"><i className="ti ti-calendar-event" /> Koledar rokov</h1>
-          <p style={{ color: 'var(--besedilo3)', fontSize: '0.875rem', marginTop: 4 }}>
-            Izpitni roki in naloge z rokom
-          </p>
-        </div>
-        <div style={{ display: 'flex', gap: 8 }}>
-          <button className={`gumb ${pogled === 'mesec' ? 'gumb-primarni' : 'gumb-sekundarni'}`} onClick={() => setPogled('mesec')}>
-            <i className="ti ti-calendar-month" /> Mesec
-          </button>
-          <button className={`gumb ${pogled === 'teden' ? 'gumb-primarni' : 'gumb-sekundarni'}`} onClick={() => setPogled('teden')}>
-            <i className="ti ti-calendar-week" /> Teden
-          </button>
-        </div>
-      </div>
+    <Stran
+      naslov="Koledar rokov"
+      povzetek={naslovObdobja()}
+      className="koledar"
+      stolpci="dva"
+      orodja={<>
+        <button className="gumb-ikona" aria-label="Nazaj" onClick={navNazaj}><i className="ti ti-chevron-left" /></button>
+        <button className="gumb-ikona" aria-label="Naprej" onClick={navNaprej}><i className="ti ti-chevron-right" /></button>
+        <Preklop izbrano={pogled} izberi={setPogled} moznosti={[{ k: 'mesec', l: 'Mesec' }, { k: 'teden', l: 'Teden' }]} />
+      </>}
+    >
+      <section>
 
-      {/* ── Kalendar kartica ── */}
-      <div className="kartica" style={{ marginBottom: 20, padding: '20px 20px 16px' }}>
-
-        {/* Navigacija */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
-          <button className="gumb-ikona" onClick={navNazaj}><i className="ti ti-chevron-left" /></button>
-          <span style={{ fontWeight: 700, fontSize: '1rem' }}>{naslovObdobja()}</span>
-          <button className="gumb-ikona" onClick={navNaprej}><i className="ti ti-chevron-right" /></button>
-        </div>
-
-        {/* Glave dni */}
-        <div style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(7, minmax(0, 1fr))',
-          gap: 3,
-          marginBottom: 3,
-        }}>
-          {IME_DNI.map(d => (
-            <div key={d} style={{
-              textAlign: 'center',
-              fontSize: '0.72rem',
-              fontWeight: 700,
-              color: 'var(--besedilo3)',
-              padding: '4px 0',
-            }}>{d}</div>
-          ))}
-        </div>
-
-        {/* Celice */}
-        <div style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(7, minmax(0, 1fr))',
-          gap: 3,
-        }}>
-          {dnevi.map((dan, i) => {
+        <div className="koledar-mreza" data-pogled={pogled}>
+          {IME_DNI.map(d => <span key={d}>{d}</span>)}
+          {dnevi.map(dan => {
             const { izpiti: iz, naloge: nl } = dogodkiZaDan(dan)
-            const jeDanes  = enakaDan(dan, danes)
-            const jeIzbran = izbraniDan && enakaDan(dan, izbraniDan)
-            const vMesecu  = pogled === 'teden' || dan.getMonth() === mesec.getMonth()
-            const imaDog   = iz.length > 0 || nl.length > 0
-
-            let borderClr = 'var(--rob)'
-            let bgClr     = 'var(--ozadje2)'
-            if (jeIzbran) { borderClr = 'var(--modra)'; bgClr = 'color-mix(in srgb, var(--modra) 12%, transparent)' }
-
+            const izbran = izbraniDan && enakaDan(dan, izbraniDan)
+            const roki = [...iz.map(x => ({ id: x._id, ime: x.naziv, izpit: true, predmet: x.predmet })), ...nl.map(x => ({ id: x._id || x.id, ime: x.besedilo, predmet: x.predmet }))]
+            const vidnih = pogled === 'mesec' ? 2 : 8
             return (
-              <div
-                key={i}
-                onClick={() => setIzbraniDan(jeIzbran ? null : new Date(dan))}
-                style={{
-                  minHeight: pogled === 'mesec' ? 68 : 88,
-                  borderRadius: 8,
-                  border: `1.5px solid ${borderClr}`,
-                  background: bgClr,
-                  padding: '6px 7px 4px',
-                  cursor: imaDog ? 'pointer' : 'default',
-                  opacity: vMesecu ? 1 : 0.3,
-                  transition: 'border-color 0.15s, background 0.15s',
-                  boxSizing: 'border-box',
-                  overflow: 'hidden',
-                }}
-              >
-                <div style={{
-                  fontSize: '0.78rem',
-                  fontWeight: jeDanes ? 800 : 600,
-                  color: 'var(--besedilo1)',
-                  marginBottom: 3,
-                }}>
-                  {dan.getDate()}
-                </div>
-
-                {iz.slice(0, 2).map(ev => (
-                  <div key={ev._id} style={{
-                    fontSize: '0.58rem', borderRadius: 3, padding: '1px 4px', marginBottom: 2,
-                    background: 'var(--modra)', color: '#fff',
-                    overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-                  }} title={ev.naziv}>
-                    {ev.naziv}
-                  </div>
-                ))}
-                {nl.slice(0, 2).map(n => (
-                  <div key={n._id || n.id} style={{
-                    fontSize: '0.58rem', borderRadius: 3, padding: '1px 4px', marginBottom: 2,
-                    background: '#F59E0B', color: '#fff',
-                    overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-                  }} title={n.besedilo}>
-                    {n.besedilo}
-                  </div>
-                ))}
-                {(iz.length + nl.length > 2) && (
-                  <div style={{ fontSize: '0.55rem', color: 'var(--besedilo3)', marginTop: 1 }}>
-                    +{iz.length + nl.length - 2} več
-                  </div>
-                )}
-              </div>
+              <button key={+dan} aria-pressed={!!izbran} className={`${enakaDan(dan, danes) ? 'danes' : ''} ${pogled === 'mesec' && dan.getMonth() !== mesec.getMonth() ? 'drug' : ''}`} onClick={() => setIzbraniDan(izbran ? null : new Date(dan))}>
+                <b>{dan.getDate()}</b>
+                {roki.slice(0, vidnih).map(x => <span key={x.id} className={x.izpit ? 'izpit' : ''} style={{ '--b': predmeti.find(p => p.id === x.predmet)?.barva || 'var(--modra)' }} title={x.ime}>{x.ime}</span>)}
+                {roki.length > vidnih && <small>in še {roki.length - vidnih}</small>}
+              </button>
             )
           })}
         </div>
-
-        {/* Legenda */}
-        <div style={{ display: 'flex', gap: 16, marginTop: 12, fontSize: '0.72rem', color: 'var(--besedilo3)', alignItems: 'center' }}>
-          <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-            <span style={{ width: 10, height: 10, borderRadius: 2, background: 'var(--modra)', display: 'inline-block' }} /> Izpit
-          </span>
-          <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-            <span style={{ width: 10, height: 10, borderRadius: 2, background: '#F59E0B', display: 'inline-block' }} /> Rok naloge
-          </span>
-        </div>
-      </div>
-
-      {/* ── Detail panel za izbrani dan ── */}
-      {izbraniDan && (
-        <div className="kartica">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14 }}>
-            <i className="ti ti-calendar-event" style={{ color: 'var(--modra)', fontSize: '1.1rem' }} />
-            <span style={{ fontWeight: 700, fontSize: '0.95rem' }}>
-              {izbraniDan.toLocaleDateString('sl-SI', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
-            </span>
-            <button className="gumb-ikona" style={{ marginLeft: 'auto', width: 28, height: 28 }} onClick={() => setIzbraniDan(null)}>
-              <i className="ti ti-x" style={{ fontSize: '0.75rem' }} />
-            </button>
-          </div>
-
-          {prikazaniDogodki && prikazaniDogodki.izpiti.length === 0 && prikazaniDogodki.naloge.length === 0 ? (
-            <p style={{ color: 'var(--besedilo3)', fontSize: '0.875rem' }}>Ni dogodkov ta dan.</p>
-          ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              {prikazaniDogodki?.izpiti.map(iz => {
-                const pred = predmeti.find(p => p.id === iz.predmet)
-                return (
-                  <div key={iz._id} className="kol-event izpit" style={{
-                    display: 'flex', alignItems: 'center', gap: 12,
-                    padding: '10px 14px', borderRadius: 10,
-                    border: '1.5px solid var(--modra)',
-                    background: 'color-mix(in srgb, var(--modra) 8%, transparent)',
-                  }}>
-                    <span style={{ fontSize: '1.4rem' }}>{pred?.ikona ?? '📅'}</span>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontWeight: 700, fontSize: '0.9rem' }}>{iz.naziv}</div>
-                      {pred && <div style={{ fontSize: '0.75rem', color: pred.barva }}>{pred.ime}</div>}
-                      {iz.lokacija && <div style={{ fontSize: '0.72rem', color: 'var(--besedilo3)' }}>📍 {iz.lokacija}</div>}
-                    </div>
-                    <span style={{ flexShrink: 0, fontSize: '0.72rem', background: 'var(--modra)', color: '#fff', borderRadius: 6, padding: '2px 8px' }}>Izpit</span>
-                  </div>
-                )
-              })}
-              {prikazaniDogodki?.naloge.map(n => {
-                const pred = predmeti.find(p => p.id === n.predmet)
-                return (
-                  <div key={n._id || n.id} style={{
-                    display: 'flex', alignItems: 'center', gap: 12,
-                    padding: '10px 14px', borderRadius: 10,
-                    border: '1.5px solid #F59E0B',
-                    background: 'color-mix(in srgb, #F59E0B 8%, transparent)',
-                  }}>
-                    <span style={{ fontSize: '1.4rem' }}>✅</span>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontWeight: 700, fontSize: '0.9rem' }}>{n.besedilo}</div>
-                      {pred && <div style={{ fontSize: '0.75rem', color: pred.barva }}>{pred.ikona} {pred.ime}</div>}
-                    </div>
-                    <span style={{ flexShrink: 0, fontSize: '0.72rem', background: '#F59E0B', color: '#fff', borderRadius: 6, padding: '2px 8px' }}>Rok</span>
-                  </div>
-                )
-              })}
+      </section>
+      <section>
+        <h2>{izbraniDan ? izbraniDan.toLocaleDateString('sl-SI', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, c => c.toUpperCase()) : 'Prihaja'}</h2>
+        {seznamRokov.length === 0 && <p className="tiho">{izbraniDan ? 'Ta dan ni rokov.' : 'Ni prihajajočih rokov. Dodaš jih na straneh Naloge in Izpiti.'}</p>}
+        {seznamRokov.map(x => {
+          const pred = predmeti.find(p => p.id === x.predmet)
+          return (
+            <div key={x.id} className="danes-rok">
+              <i className={`ti ${x.izpit ? 'ti-school' : 'ti-circle-check'}`} title={x.izpit ? 'Izpit' : 'Naloga'} style={{ color: pred?.barva }} />
+              <span className="danes-naziv">{x.ime}</span>
+              <span className="danes-cez">{new Date(x.datum).toLocaleDateString('sl-SI', { day: 'numeric', month: 'short' })}</span>
             </div>
-          )}
-        </div>
-      )}
-    </>
+          )
+        })}
+      </section>
+    </Stran>
   )
 }

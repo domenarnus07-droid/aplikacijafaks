@@ -1,3 +1,5 @@
+// © 2026 Domen Arnuš. Vse pravice pridržane.
+import Ikona from './Ikona.jsx'
 import { useState, useRef, useEffect } from 'react'
 import { ustvariZapisek, ustvariNalogo } from '../api.js'
 import { prikaziObvestilo } from '../toast.js'
@@ -44,7 +46,7 @@ export default function HitroZajemanje({ onZapri, onNovZapisek }) {
           besedilo: besedilo.trim(), prioriteta: 'srednja',
           predmet: predmet || '', tagi: [],
         })
-        if (nov) prikaziObvestilo('Naloga dodana ✓', 'uspeh')
+        if (nov) prikaziObvestilo('Naloga dodana', 'uspeh')
       }
       onZapri()
     } finally {
@@ -112,7 +114,7 @@ export default function HitroZajemanje({ onZapri, onNovZapisek }) {
               style={predmet === p.id ? { borderColor: p.barva, background: p.barva + '22', color: p.barva } : {}}
               onClick={() => setPredmet(p.id)}
             >
-              {p.ikona} {p.ime}
+              <Ikona e={p.ikona} /> {p.ime}
             </button>
           ))}
         </div>

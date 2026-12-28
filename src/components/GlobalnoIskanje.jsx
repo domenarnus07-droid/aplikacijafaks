@@ -1,244 +1,115 @@
-import { useState, useEffect, useRef } from 'react'
+// © 2026 Domen Arnuš. Vse pravice pridržane.
+// Iskanje (Ctrl K): strani, zapiski, naloge, izpiti in hitra dejanja. Vse gre tudi s puščicami in Enter.
+import { useState, useEffect, useLayoutEffect, useRef, useMemo } from 'react'
 import { pridobiZapiske, pridobiNaloge, ustvariZapisek, ustvariNalogo } from '../api.js'
 import { prikaziObvestilo } from '../toast.js'
 
-const UKAZI = [
-  { vzorec: /^\/z\s+(.+)/,  ikona: '📝', opis: 'Nov zapisek: ',   tip: 'zapisek' },
-  { vzorec: /^\/t\s+(.+)/,  ikona: '✅', opis: 'Nova naloga: ',   tip: 'naloga'  },
-  { vzorec: /^\/nav\s+(.+)/,ikona: '🧭', opis: 'Pojdi na stran:', tip: 'nav'     },
-]
-const STRANI_NAV = ['pregled', 'zapiski', 'urnik', 'naloge', 'nastavitve']
+const HITRE = ['danes', 'naloge', 'urnik', 'izpiti', 'ocene', 'nastavitve']
+const cisto = t => (t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+const beri = k => { try { return JSON.parse(localStorage.getItem(k) || '[]') } catch { return [] } }
+const datum = d => new Date(d).toLocaleDateString('sl-SI', { day: 'numeric', month: 'long' })
 
-export default function GlobalnoIskanje({ onZapri, onIzberiZapisek, onNavigiraj }) {
+function Poudari({ t, q }) {
+  const i = q ? cisto(t).indexOf(cisto(q)) : -1
+  return i < 0 ? t : <>{t.slice(0, i)}<mark>{t.slice(i, i + q.length)}</mark>{t.slice(i + q.length)}</>
+}
+
+export default function GlobalnoIskanje({ strani, predmeti, temno, setTemno, onZapri, onIzberiZapisek, onNavigiraj }) {
   const [iskanje, setIskanje] = useState('')
-  const [zapiski, setZapiski] = useState([])
-  const [naloge,  setNaloge]  = useState([])
-  const [nalagam, setNalagam] = useState(true)
-  const vhodRef = useRef(null)
-
-  useEffect(() => {
-    Promise.all([pridobiZapiske(), pridobiNaloge()])
-      .then(([z, n]) => { setZapiski(z); setNaloge(n) })
-      .finally(() => { setNalagam(false); setTimeout(() => vhodRef.current?.focus(), 30) })
-  }, [])
-
-  useEffect(() => {
-    const h = e => { if (e.key === 'Escape') onZapri() }
-    window.addEventListener('keydown', h)
-    return () => window.removeEventListener('keydown', h)
-  }, [onZapri])
-
+  const [zapiski, setZapiski] = useState(() => beri('studyos-local-zapiski'))
+  const [naloge, setNaloge] = useState(() => beri('studyos-local-naloge'))
+  const [izbran, setIzbran] = useState(0)
+  const telo = useRef(null), okno = useRef(null)
   const q = iskanje.trim()
-  const qL = q.toLowerCase()
 
-  // ── Hitri ukazi z `/` ───────────────────────────────────────────────────────
-  function jeUkaz() {
-    return q.startsWith('/')
+  useEffect(() => { Promise.all([pridobiZapiske(), pridobiNaloge()]).then(([z, n]) => { setZapiski(z); setNaloge(n) }).catch(() => {}) }, [])
+  // Okno zraste iz iskalnega polja v glavi
+  useLayoutEffect(() => {
+    const o = document.querySelector('.glava-iskanje')?.getBoundingClientRect(), el = okno.current
+    if (!o?.width || !el || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const c = el.getBoundingClientRect()
+    const dx = o.left + o.width / 2 - c.left - c.width / 2
+    el.animate([
+      { transform: `translate(${dx}px, ${o.top - c.top}px) scale(${o.width / c.width})`, clipPath: `inset(0 0 ${Math.max(0, c.height - o.height * c.width / o.width)}px 0 round 24px)` },
+      { transform: 'none', clipPath: 'inset(0 0 0 0 round 18px)' },
+    ], { duration: 380, easing: 'cubic-bezier(.32,.72,0,1)' })
+  }, [])
+  useEffect(() => setIzbran(0), [q])
+
+  async function nov(tip, besedilo) {
+    const z = tip === 'zapisek'
+      ? await ustvariZapisek({ naslov: besedilo, vsebina: '', oznaka: 'modra', predmet: '' })
+      : await ustvariNalogo({ besedilo, prioriteta: 'srednja', predmet: '' })
+    if (!z) return
+    if (tip === 'zapisek') localStorage.setItem('studyos-zadnji-zapisek', z._id)
+    prikaziObvestilo(tip === 'zapisek' ? 'Zapisek ustvarjen' : 'Naloga dodana', 'uspeh')
+    onNavigiraj(tip === 'zapisek' ? 'zapiski' : 'naloge')
   }
 
-  function najdiUkaz() {
-    for (const u of UKAZI) {
-      const m = q.match(u.vzorec)
-      if (m) return { ...u, vrednost: m[1].trim() }
+  const skupine = useMemo(() => {
+    const predmet = id => predmeti.find(p => p.id === id)
+    const vrstaZapiska = z => {
+      const p = predmet(z.predmet), i = q ? cisto(z.vsebina).indexOf(cisto(q)) : -1
+      const odlomek = (z.vsebina || '').slice(Math.max(0, i - 24), i + 80).replace(/[#*_>`\n]+/g, ' ').trim()
+      return { k: z._id, ikona: 'ti-notebook', barva: p?.barva, ime: z.naslov || 'Brez naslova', opis: i >= 0 && odlomek ? odlomek : p?.ime || '', ob: z.posodobljen || z.ustvarjen ? datum(z.posodobljen || z.ustvarjen) : '', klik: () => { onIzberiZapisek(z); onZapri() } }
     }
-    return null
-  }
+    const vrstaStrani = k => ({ k, ikona: strani[k].ikona, ime: strani[k].oznaka, klik: () => onNavigiraj(k) })
+    const tema = { k: 'tema', ikona: temno ? 'ti-sun' : 'ti-moon', ime: temno ? 'Svetla tema' : 'Temna tema', klik: () => setTemno(t => !t) }
+    if (!q) return [
+      ['Nazadnje odprto', [...zapiski].sort((a, b) => new Date(b.posodobljen || b.ustvarjen || 0) - new Date(a.posodobljen || a.ustvarjen || 0)).slice(0, 4).map(vrstaZapiska)],
+      ['Pojdi na', HITRE.map(vrstaStrani), 'mreza'],
+    ]
+    const c = cisto(q), najdi = t => cisto(t).includes(c)
+    return [
+      ['Strani', [...Object.keys(strani).filter(k => najdi(strani[k].oznaka)).slice(0, 4).map(vrstaStrani), ...(najdi(tema.ime) ? [tema] : [])]],
+      ['Zapiski', zapiski.filter(z => najdi(z.naslov) || najdi(z.vsebina)).slice(0, 5).map(vrstaZapiska)],
+      ['Naloge', naloge.filter(n => najdi(n.besedilo)).slice(0, 5).map(n => ({ k: n._id, ikona: n.opravljeno ? 'ti-circle-check' : 'ti-circle', barva: predmet(n.predmet)?.barva, ime: n.besedilo, opis: predmet(n.predmet)?.ime || '', ob: n.rok ? datum(n.rok) : '', crtano: n.opravljeno, klik: () => onNavigiraj('naloge') }))],
+      ['Izpiti', beri('studyos-izpiti').filter(i => najdi(i.naziv)).slice(0, 4).map(i => ({ k: i._id, ikona: 'ti-calendar-event', barva: predmet(i.predmet)?.barva, ime: i.naziv, opis: predmet(i.predmet)?.ime || '', ob: i.datum ? datum(i.datum) : '', klik: () => onNavigiraj('izpiti') }))],
+      ['Ustvari', [
+        { k: 'nz', ikona: 'ti-plus', ime: <>Nov zapisek <b>{q}</b></>, klik: () => nov('zapisek', q) },
+        { k: 'nn', ikona: 'ti-plus', ime: <>Nova naloga <b>{q}</b></>, klik: () => nov('naloga', q) },
+      ]],
+    ]
+  }, [q, zapiski, naloge, predmeti, strani, temno])   // eslint-disable-line
 
-  function pokaziUkazniMeni() {
-    if (!q.startsWith('/')) return false
-    return !najdiUkaz() || q.endsWith(' ')
-  }
+  const vidne = skupine.filter(s => s[1].length), vse = vidne.flatMap(s => s[1])
 
-  async function izvediUkaz(u) {
-    if (u.tip === 'zapisek') {
-      const nov = await ustvariZapisek({ naslov: u.vrednost, vsebina: '', oznaka: 'modra', predmet: '' })
-      if (nov) {
-        prikaziObvestilo(`Zapisek "${u.vrednost}" ustvarjen`, 'uspeh')
-        localStorage.setItem('studyos-zadnji-zapisek', nov._id)
-        if (onNavigiraj) onNavigiraj('zapiski')
-      }
-    } else if (u.tip === 'naloga') {
-      const nova = await ustvariNalogo({ besedilo: u.vrednost, prioriteta: 'srednja', predmet: '' })
-      if (nova) {
-        prikaziObvestilo(`Naloga "${u.vrednost}" dodana`, 'uspeh')
-        if (onNavigiraj) onNavigiraj('naloge')
-      }
-    } else if (u.tip === 'nav') {
-      const stran = STRANI_NAV.find(s => s.startsWith(u.vrednost.toLowerCase()))
-      if (stran && onNavigiraj) { onNavigiraj(stran); prikaziObvestilo(`Pojdi na ${stran}`, 'info') }
+  function tipka(e) {
+    if (e.key === 'Escape') { e.stopPropagation(); onZapri() }
+    const premik = { ArrowDown: 1, ArrowUp: -1 }[e.key]
+    if (premik) {
+      e.preventDefault()
+      const n = (izbran + premik + vse.length) % vse.length
+      setIzbran(n)
+      telo.current?.querySelector(`[data-n="${n}"]`)?.scrollIntoView({ block: 'nearest' })
     }
-    onZapri()
+    if (e.key === 'Enter' && vse[izbran]) { e.preventDefault(); vse[izbran].klik() }
   }
 
-  // ── Rezultati iskanja ───────────────────────────────────────────────────────
-  const najdeniZapiski = q && !jeUkaz()
-    ? zapiski.filter(z =>
-        z.naslov.toLowerCase().includes(qL) ||
-        z.vsebina?.toLowerCase().includes(qL)
-      ).slice(0, 5)
-    : []
-
-  const najdeneNaloge = q && !jeUkaz()
-    ? naloge.filter(n => n.besedilo.toLowerCase().includes(qL)).slice(0, 5)
-    : []
-
-  const noben = q && !jeUkaz() && najdeniZapiski.length === 0 && najdeneNaloge.length === 0
-
-  // Resolved command (fully typed)
-  const aktivniUkaz = najdiUkaz()
-
+  let n = -1
   return (
-    <div className="gi-ozadje" onMouseDown={e => e.target === e.currentTarget && onZapri()}>
-      <div className="gi-modal">
-
-        {/* Vnosno polje */}
-        <div className="gi-vhod-okvir">
-          <i className={`ti ${jeUkaz() ? 'ti-terminal-2' : 'ti-search'}`}
-             style={{ color: jeUkaz() ? 'var(--modra)' : 'var(--besedilo3)', fontSize: '1.1rem', flexShrink: 0 }} />
-          <input
-            ref={vhodRef}
-            className="gi-vhod"
-            placeholder="Išči… ali /z zapisek, /t naloga, /nav stran"
-            value={iskanje}
-            onChange={e => setIskanje(e.target.value)}
-          />
-          {iskanje && (
-            <button className="gi-pocisti" onClick={() => setIskanje('')}>
-              <i className="ti ti-x" />
-            </button>
-          )}
-          <kbd className="gi-esc" onClick={onZapri}>Esc</kbd>
-        </div>
-
-        {/* Telo */}
-        <div className="gi-telo">
-          {nalagam ? (
-            <div style={{ padding: 28, display: 'flex', justifyContent: 'center' }}>
-              <div className="nalagalnik" />
-            </div>
-
-          ) : jeUkaz() ? (
-            /* ── Ukazi ── */
-            <div className="gi-skupina">
-              {/* Razrešen ukaz — klikni za izvedbo */}
-              {aktivniUkaz && (
-                <button
-                  className="gi-element"
-                  style={{ background: 'var(--modra-svetla)', borderRadius: 8 }}
-                  onClick={() => izvediUkaz(aktivniUkaz)}
-                >
-                  <span style={{ fontSize: '1.1rem' }}>{aktivniUkaz.ikona}</span>
-                  <div className="gi-element-vsebina">
-                    <span className="gi-element-naslov" style={{ color: 'var(--modra)' }}>
-                      {aktivniUkaz.opis} „{aktivniUkaz.vrednost}"
-                    </span>
-                    <span className="gi-element-predogled">Pritisni Enter ali klikni za izvedbo</span>
-                  </div>
-                  <i className="ti ti-arrow-right" style={{ color: 'var(--modra)', flexShrink: 0 }} />
+    <div className="iskalnik-ozadje" onMouseDown={e => e.target === e.currentTarget && onZapri()}>
+      <div className="iskalnik" ref={okno} role="dialog" aria-label="Iskanje" onKeyDown={tipka}>
+        <label className="iskalnik-vrh">
+          <i className="ti ti-search" />
+          <input autoFocus value={iskanje} onChange={e => setIskanje(e.target.value)} placeholder="Kaj iščeš?" aria-label="Išči" spellCheck="false" />
+          <button onClick={() => iskanje ? setIskanje('') : onZapri()} aria-label={iskanje ? 'Počisti' : 'Zapri'}><i className="ti ti-x" /></button>
+        </label>
+        <div className="iskalnik-telo" ref={telo}>
+          {vidne.map(([ime, vrste, razred]) => (
+            <section key={ime} className={razred}>
+              <h2>{ime}</h2>
+              {vrste.map(v => { const i = ++n; return (
+                <button key={v.k} data-n={i} className={i === izbran ? 'izbran' : ''} onPointerMove={() => i !== izbran && setIzbran(i)} onClick={v.klik}>
+                  <i className={`ti ${v.ikona}`} style={{ color: v.barva }} />
+                  <span className={v.crtano ? 'crtano' : ''}>{typeof v.ime === 'string' ? <Poudari t={v.ime} q={q} /> : v.ime}{v.opis && <small><Poudari t={v.opis} q={q} /></small>}</span>
+                  {v.ob && <em>{v.ob}</em>}
                 </button>
-              )}
-
-              {/* Seznam ukazov */}
-              <div className="gi-skupina-naslov" style={{ marginTop: aktivniUkaz ? 12 : 0 }}>
-                <i className="ti ti-command" /> Razpoložljivi ukazi
-              </div>
-              {[
-                { primer: '/z Naslov',       ikona: '📝', opis: 'Nov zapisek'           },
-                { primer: '/t Besedilo',     ikona: '✅', opis: 'Nova naloga'           },
-                { primer: '/nav nastavitve', ikona: '🧭', opis: 'Navigiraj na stran'   },
-              ].map(u => (
-                <div key={u.primer} className="gi-element" style={{ cursor: 'default' }}>
-                  <span style={{ fontSize: '1rem' }}>{u.ikona}</span>
-                  <div className="gi-element-vsebina">
-                    <span className="gi-element-naslov">{u.opis}</span>
-                    <span className="gi-element-predogled" style={{ fontFamily: 'var(--mono)', fontSize: '0.72rem' }}>{u.primer}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-          ) : noben ? (
-            <div className="gi-prazno">
-              <i className="ti ti-search-off" />
-              <span>Ni rezultatov za „{iskanje}"</span>
-            </div>
-
-          ) : !q ? (
-            /* ── Navodila ── */
-            <div className="gi-navodila">
-              {[
-                ['Ctrl', 'K', 'Odpri iskanje'],
-                ['Ctrl', 'N', 'Nov zapisek'],
-                ['Ctrl', 'T', 'Nova naloga'],
-              ].map(([k1, k2, opis]) => (
-                <div key={k2} className="gi-navodila-vrstica">
-                  <kbd>{k1}</kbd><span>+</span><kbd>{k2}</kbd>
-                  <span className="gi-navodila-opis">{opis}</span>
-                </div>
-              ))}
-              <div className="gi-navodila-vrstica" style={{ marginTop: 8, color: 'var(--besedilo3)', fontSize: '0.78rem' }}>
-                <i className="ti ti-terminal-2" style={{ color: 'var(--modra)' }} />
-                <span style={{ marginLeft: 6 }}>Hitri ukazi: <code style={{ fontFamily: 'var(--mono)', background: 'var(--ozadje2)', padding: '0 5px', borderRadius: 4 }}>/z</code> <code style={{ fontFamily: 'var(--mono)', background: 'var(--ozadje2)', padding: '0 5px', borderRadius: 4 }}>/t</code> <code style={{ fontFamily: 'var(--mono)', background: 'var(--ozadje2)', padding: '0 5px', borderRadius: 4 }}>/nav</code></span>
-              </div>
-            </div>
-
-          ) : (
-            /* ── Rezultati ── */
-            <>
-              {najdeniZapiski.length > 0 && (
-                <div className="gi-skupina">
-                  <div className="gi-skupina-naslov">
-                    <i className="ti ti-notebook" /> Zapiski
-                  </div>
-                  {najdeniZapiski.map(z => (
-                    <button
-                      key={z._id}
-                      className="gi-element"
-                      onClick={() => { onIzberiZapisek(z); onZapri() }}
-                    >
-                      <span className={`oznaka oznaka-${z.oznaka}`} style={{ fontSize: '0.65rem', padding: '1px 7px', flexShrink: 0 }}>
-                        {z.oznaka === 'modra' ? '📘' : z.oznaka === 'zelena' ? '📗' : '📙'}
-                      </span>
-                      <div className="gi-element-vsebina">
-                        <span className="gi-element-naslov">
-                          {z.pripeto && <i className="ti ti-pin" style={{ fontSize: '0.72rem', color: 'var(--modra)', marginRight: 4 }} />}
-                          {z.naslov}
-                        </span>
-                        {z.vsebina && (
-                          <span className="gi-element-predogled">
-                            {z.vsebina.replace(/\n/g, ' ').substring(0, 90)}
-                          </span>
-                        )}
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              )}
-
-              {najdeneNaloge.length > 0 && (
-                <div className="gi-skupina">
-                  <div className="gi-skupina-naslov">
-                    <i className="ti ti-check" /> Naloge
-                  </div>
-                  {najdeneNaloge.map(n => (
-                    <div key={n._id} className="gi-element" style={{ cursor: 'default' }}>
-                      <span className={`prioriteta-pika prioriteta-${n.prioriteta}`} style={{ flexShrink: 0 }} />
-                      <span style={{
-                        fontSize: '0.875rem', flex: 1,
-                        textDecoration: n.opravljeno ? 'line-through' : 'none',
-                        opacity: n.opravljeno ? 0.55 : 1,
-                      }}>
-                        {n.pripeto && <i className="ti ti-pin" style={{ fontSize: '0.72rem', color: 'var(--modra)', marginRight: 4 }} />}
-                        {n.besedilo}
-                      </span>
-                      {n.opravljeno && <span style={{ fontSize: '0.7rem', color: 'var(--zelena)', flexShrink: 0 }}>✓</span>}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </>
-          )}
+              ) })}
+            </section>
+          ))}
         </div>
+        <div className="iskalnik-dno"><span><kbd>↑</kbd><kbd>↓</kbd> premik</span><span><kbd>Enter</kbd> odpri</span><span><kbd>Esc</kbd> zapri</span></div>
       </div>
     </div>
   )

@@ -1,3 +1,4 @@
+// © 2026 Domen Arnuš. Vse pravice pridržane.
 // StudyOS — Terminal Launcher
 import { spawn } from 'child_process'
 

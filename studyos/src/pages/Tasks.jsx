@@ -1,3 +1,4 @@
+// © 2026 Domen Arnuš. Vse pravice pridržane.
 import { useState, useEffect } from 'react'
 import { getTasks, createTask, updateTask, deleteTask } from '../api'
 

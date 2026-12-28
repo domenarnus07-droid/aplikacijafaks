@@ -1,16 +1,24 @@
+// © 2026 Domen Arnuš. Vse pravice pridržane.
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App.jsx'
+import Deljeno from './pages/Deljeno.jsx'
+import './pisave.css'
+import './ikone/ikone.css'
 import './index.css'
+import './videz.css'
+
+// Deljeni zapisek se odpre brez prijave: /z/<povezava>
+const deljen = location.pathname.match(/^\/z\/([\w-]+)\/?$/)?.[1]
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
-    <App />
+    {deljen ? <Deljeno zeton={deljen} /> : <App />}
   </React.StrictMode>
 )
 
 // ── Service Worker ────────────────────────────────────────────────────────────
-if ('serviceWorker' in navigator) {
+if ('serviceWorker' in navigator && !deljen) {
   window.addEventListener('load', async () => {
     try {
       // Počisti stare SW registracije (preprečuje belo stran ob prvem zagonu)
@@ -49,9 +57,31 @@ if ('serviceWorker' in navigator) {
     }
 
     // Ko SW prevzame nadzor → reload
-    let refreshing = false
+    // (ob prvem obisku stare različice ni, zato ni razloga za ponovno nalaganje)
+    let refreshing = !navigator.serviceWorker.controller
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (!refreshing) { refreshing = true; window.location.reload() }
+      if (refreshing) return
+      refreshing = true
+      // sredi dela strani ne prekinemo: naloži se znova, ko zavihek ni viden, ali takoj po kliku na Posodobi
+      if (document.hidden || sessionStorage.getItem('studyos-posodobi')) { sessionStorage.removeItem('studyos-posodobi'); return location.reload() }
+      document.addEventListener('visibilitychange', () => { if (document.hidden) location.reload() })
     })
   })
 }
+
+// ── Nova različica, ko je zavihek že odprt ────────────────────────────────────
+// Stare datoteke strani po objavi ne obstajajo več, zato se stran enkrat naloži znova.
+window.addEventListener('vite:preloadError', e => {
+  if (Date.now() - Number(sessionStorage.getItem('studyos-osvezeno') || 0) < 20000) return
+  e.preventDefault()
+  sessionStorage.setItem('studyos-osvezeno', Date.now())
+  location.reload()
+})
+const glavna = document.querySelector('script[type=module][src*="/assets/"]')?.getAttribute('src')
+if (glavna) document.addEventListener('visibilitychange', async () => {
+  if (document.visibilityState !== 'visible') return
+  try {
+    const html = await (await fetch('/', { cache: 'no-store' })).text()
+    if (html.includes('/assets/') && !html.includes(glavna)) window.dispatchEvent(new CustomEvent('studyos:sw-update-ready'))
+  } catch {}
+})

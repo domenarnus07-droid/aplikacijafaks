@@ -1,3 +1,4 @@
+// © 2026 Domen Arnuš. Vse pravice pridržane.
 import express from 'express'
 import Task from '../models/Task.js'
 

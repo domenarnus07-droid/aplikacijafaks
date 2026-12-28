@@ -1,10 +1,11 @@
+// © 2026 Domen Arnuš. Vse pravice pridržane.
 import { useState, useEffect, useRef } from 'react'
 import { aiRazgovor } from '../api.js'
 import GlasovniVnos from './GlasovniVnos.jsx'
 
 const PRIVZETO_SPOROCILO = {
   role: 'assistant',
-  content: 'Zdravo! 👋 Sem StudyOS AI asistent. Vprašaj me karkoli o snovi, matematiki, fiziki, programiranju ali čemerkoli drugem.',
+  content: 'Zdravo! Sem StudyOS AI asistent. Vprašaj me karkoli o snovi, matematiki, fiziki, programiranju ali čemerkoli drugem.',
 }
 
 const PREDLOGI = [
@@ -99,7 +100,7 @@ export default function GlobalniAI() {
     } catch (err) {
       setSporocila(prev => [...prev, {
         role: 'assistant',
-        content: `⚠️ Napaka: ${err.message}`,
+        content: `Napaka: ${err.message}`,
         _napaka: true,
       }])
     } finally {
@@ -123,26 +124,6 @@ export default function GlobalniAI() {
 
   return (
     <>
-      {/* Floating FAB gumb */}
-      <button
-        className={`globalni-ai-fab ${odprt ? 'ai-fab-odprt' : ''}`}
-        onClick={() => {
-          setOdprt(o => {
-            if (!o) window.dispatchEvent(new CustomEvent('studyos:fab-odprt', { detail: 'ai' }))
-            return !o
-          })
-        }}
-        title="AI asistent (Ctrl+Shift+A)"
-      >
-        {odprt
-          ? <i className="ti ti-x" style={{ fontSize: '1.2rem' }} />
-          : <>
-              <i className="ti ti-sparkles" style={{ fontSize: '1.2rem' }} />
-              {unread > 0 && <span className="ai-fab-znacka">{unread}</span>}
-            </>
-        }
-      </button>
-
       {/* Chat panel */}
       {odprt && (
         <div className={`globalni-ai-panel ${minimiziran ? 'minimiziran' : ''}`}>

@@ -1,6 +1,9 @@
+// © 2026 Domen Arnuš. Vse pravice pridržane.
+import Ikona from '../components/Ikona.jsx'
 import { useState, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { prikaziObvestilo } from '../toast.js'
+import Stran, { Stevilke, Stolpci, zadnjiDnevi, DAN_KRATKO, oblika } from '../components/Stran.jsx'
 
 const KLJUC_NAVADE = 'studyos-navade-seznam'
 const KLJUC_VNOSI  = 'studyos-navade-vnosi'
@@ -45,8 +48,6 @@ function zadnjih7(id, vnosi) {
     return { k, opravljeno: (vnosi[k] || []).includes(id), jeDanes: k === danes() }
   })
 }
-
-const DNI_KRATKO = ['P','T','S','Č','P','S','N']
 
 export default function Navade() {
   const [navade,   setNavade]   = useState(beriNavade)
@@ -105,138 +106,41 @@ export default function Navade() {
   const procent = navade.length > 0 ? Math.round((danesDokoncane / navade.length) * 100) : 0
 
   return (
-    <div className="stran-vsebina">
-      {/* Glava */}
-      <div className="stran-glava">
-        <div>
-          <h1 className="stran-naslov"><i className="ti ti-check" /> Navade</h1>
-          <p style={{ color:'var(--besedilo3)', fontSize:'0.85rem', marginTop:2 }}>
-            Sledenje dnevnim navadam in streak-om
-          </p>
-        </div>
-        <button className="gumb gumb-primarni" onClick={() => odpriModal()}>
-          <i className="ti ti-plus" /> Dodaj navado
-        </button>
-      </div>
-
-      {/* Današnji napredek */}
-      <div style={{
-        background:'var(--ozadje1)', border:'1.5px solid var(--rob)', borderRadius:14,
-        padding:'18px 22px', marginBottom:20,
-        display:'flex', alignItems:'center', gap:20,
-      }}>
-        <div style={{ flex:1 }}>
-          <div style={{ fontSize:'0.78rem', color:'var(--besedilo3)', marginBottom:6, fontWeight:600, textTransform:'uppercase', letterSpacing:'0.07em' }}>
-            Danes — {new Date().toLocaleDateString('sl-SI', { weekday:'long', day:'numeric', month:'long' })}
-          </div>
-          <div style={{ height:8, background:'var(--ozadje3)', borderRadius:99, overflow:'hidden' }}>
-            <div style={{
-              height:'100%', borderRadius:99,
-              background: procent === 100 ? 'var(--zelena)' : 'var(--modra)',
-              width:`${procent}%`, transition:'width 0.4s ease',
-            }} />
-          </div>
-          <div style={{ fontSize:'0.8rem', color:'var(--besedilo3)', marginTop:5 }}>
-            {danesDokoncane} / {navade.length} navad opravljenih
-          </div>
-        </div>
-        <div style={{ textAlign:'center', flexShrink:0 }}>
-          <div style={{ fontSize:'2rem', fontWeight:800, color: procent === 100 ? 'var(--zelena)' : 'var(--modra)', fontFamily:'var(--mono)' }}>
-            {procent}%
-          </div>
-          {procent === 100 && <div style={{ fontSize:'0.72rem', color:'var(--zelena)', fontWeight:600 }}>Perfektno! 🎉</div>}
-        </div>
-      </div>
-
-      {/* Navade */}
-      {navade.length === 0 ? (
-        <div className="prazno-stanje">
-          <div className="prazno-ikona">✅</div>
-          <p>Ni navad. Dodaj prvo!</p>
-        </div>
-      ) : (
-        <div style={{ display:'flex', flexDirection:'column', gap:10 }}>
-          {navade.map(navada => {
-            const opravljeno = (vnosi[danasDatum] || []).includes(navada.id)
-            const streak = izracunajStreak(navada.id, vnosi)
-            const teden  = zadnjih7(navada.id, vnosi)
-            return (
-              <div key={navada.id} style={{
-                background:'var(--ozadje1)', border:`1.5px solid ${opravljeno ? navada.barva + '66' : 'var(--rob)'}`,
-                borderRadius:12, padding:'14px 16px',
-                display:'flex', alignItems:'center', gap:14,
-                transition:'border-color 0.2s',
-                opacity: opravljeno ? 1 : 0.85,
-              }}>
-                {/* Checkbox */}
-                <button
-                  onClick={() => preklopi(navada.id)}
-                  style={{
-                    width:36, height:36, borderRadius:'50%', flexShrink:0,
-                    border:`2px solid ${opravljeno ? navada.barva : 'var(--rob)'}`,
-                    background: opravljeno ? navada.barva : 'transparent',
-                    display:'flex', alignItems:'center', justifyContent:'center',
-                    cursor:'pointer', transition:'all 0.2s', fontSize:'1rem',
-                  }}
-                >
-                  {opravljeno ? <i className="ti ti-check" style={{ color:'#fff', fontSize:'0.9rem' }} /> : null}
-                </button>
-
-                {/* Info */}
-                <div style={{ flex:1, minWidth:0 }}>
-                  <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:6 }}>
-                    <span style={{ fontSize:'1.1rem' }}>{navada.ikona}</span>
-                    <span style={{ fontWeight:600, fontSize:'0.9rem', textDecoration: opravljeno ? 'line-through' : 'none', color: opravljeno ? 'var(--besedilo3)' : 'var(--besedilo1)' }}>
-                      {navada.ime}
-                    </span>
-                    {streak >= 3 && (
-                      <span style={{ fontSize:'0.7rem', background:`${navada.barva}22`, color:navada.barva, padding:'1px 8px', borderRadius:99, fontWeight:700 }}>
-                        🔥 {streak} dni
-                      </span>
-                    )}
-                  </div>
-                  {/* 7-dnevni pregled */}
-                  <div style={{ display:'flex', gap:4 }}>
-                    {teden.map(({ k, opravljeno: op, jeDanes }, i) => (
-                      <div key={k} style={{ textAlign:'center' }}>
-                        <div style={{ fontSize:'0.58rem', color:'var(--besedilo3)', marginBottom:2 }}>
-                          {DNI_KRATKO[(new Date(k).getDay() + 6) % 7]}
-                        </div>
-                        <div style={{
-                          width:18, height:18, borderRadius:4,
-                          background: op ? navada.barva : 'var(--ozadje3)',
-                          border: jeDanes ? `1.5px solid ${navada.barva}` : 'none',
-                          display:'flex', alignItems:'center', justifyContent:'center',
-                        }}>
-                          {op && <i className="ti ti-check" style={{ fontSize:'0.55rem', color:'#fff' }} />}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
+    <Stran
+      naslov="Navade"
+      povzetek={procent === 100 ? 'Vse za danes je opravljeno.' : `Danes ${danesDokoncane} od ${navade.length}.`}
+      className="navade"
+      orodja={<button className="gumb gumb-primarni" onClick={() => odpriModal()}><i className="ti ti-plus" /> Dodaj navado</button>}
+      pas={<>
+        <Stevilke vrednosti={[{ n: `${procent} %`, opis: 'danes' }, { n: Math.max(0, ...navade.map(n => izracunajStreak(n.id, vnosi))), opis: 'najdaljši niz dni' }]} />
+        {zadnjiDnevi(14).some(d => vnosi[d.kljuc]?.length) && <figure><figcaption>Opravljene navade, zadnjih 14 dni</figcaption><Stolpci najvec={Math.max(1, navade.length)} podatki={zadnjiDnevi(14).map(({ kljuc, datum }, i) => ({ kljuc, zdaj: i === 13, oznaka: DAN_KRATKO[datum.getDay()], opis: datum.toLocaleDateString('sl-SI'), n: navade.filter(n => (vnosi[kljuc] || []).includes(n.id)).length }))} /></figure>}
+      </>}
+    >
+      <section>
+        {navade.length === 0 ? (
+          <div className="prazno"><b>Še ni navad.</b><p>Dodaj eno majhno stvar, ki jo želiš delati vsak dan.</p><button className="gumb gumb-sekundarni" onClick={() => odpriModal()}>Dodaj navado</button></div>
+        ) : (
+          <div className="navade-tabela">
+            <div className="navade-glava"><span>Navada</span>{zadnjiDnevi(7).map(({ kljuc, datum }, i) => <span key={kljuc}>{i === 6 ? 'danes' : DAN_KRATKO[datum.getDay()]}</span>)}<span>Niz</span><span /></div>
+            {navade.map(navada => {
+              const niz = izracunajStreak(navada.id, vnosi)
+              return (
+                <div key={navada.id} style={{ '--b': navada.barva }}>
+                  <span className="navade-ime"><Ikona e={navada.ikona} />{navada.ime}</span>
+                  {zadnjih7(navada.id, vnosi).map(({ k, opravljeno, jeDanes }) => jeDanes
+                    ? <button key={k} className="danes" aria-label={`${navada.ime}, danes`} aria-pressed={opravljeno} onClick={() => preklopi(navada.id)}><i className="ti ti-check" /></button>
+                    : <span key={k} className={`dan ${opravljeno ? 'da' : ''}`}>{opravljeno && <i className="ti ti-check" />}</span>)}
+                  <span className="navade-niz">{oblika(niz, 'dan', 'dneva', 'dni', 'dni')}</span>
+                  <span className="navade-orodja">
+                    <button className="gumb-ikona" onClick={() => odpriModal(navada)} title="Uredi"><i className="ti ti-edit" /></button>
+                    <button className="gumb-ikona rdeca" onClick={() => izbrisi(navada.id)} title="Izbriši"><i className="ti ti-trash" /></button>
+                  </span>
                 </div>
-
-                {/* Streak */}
-                <div style={{ textAlign:'right', flexShrink:0 }}>
-                  <div style={{ fontSize:'1.1rem', fontWeight:800, color: streak > 0 ? navada.barva : 'var(--besedilo3)', fontFamily:'var(--mono)' }}>
-                    {streak}
-                  </div>
-                  <div style={{ fontSize:'0.62rem', color:'var(--besedilo3)' }}>streak</div>
-                </div>
-
-                {/* Akcije */}
-                <div style={{ display:'flex', gap:4, flexShrink:0 }}>
-                  <button className="gumb-ikona" onClick={() => odpriModal(navada)} title="Uredi">
-                    <i className="ti ti-edit" />
-                  </button>
-                  <button className="gumb-ikona" onClick={() => izbrisi(navada.id)} title="Izbriši" style={{ color:'var(--rdeca)' }}>
-                    <i className="ti ti-trash" />
-                  </button>
-                </div>
-              </div>
-            )
-          })}
-        </div>
-      )}
+              )
+            })}
+          </div>
+        )}
+      </section>
 
       {/* Modal */}
       {modal && createPortal(
@@ -272,7 +176,7 @@ export default function Navade() {
                       border:`2px solid ${fIkona === e ? 'var(--modra)' : 'var(--rob)'}`,
                       background: fIkona === e ? 'var(--ozadje3)' : 'transparent',
                       cursor:'pointer',
-                    }}>{e}</button>
+                    }}><Ikona e={e} /></button>
                   ))}
                 </div>
               </div>
@@ -294,6 +198,6 @@ export default function Navade() {
         </div>,
         document.body
       )}
-    </div>
+    </Stran>
   )
 }

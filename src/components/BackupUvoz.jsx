@@ -1,3 +1,5 @@
+// © 2026 Domen Arnuš. Vse pravice pridržane.
+import Ikona from './Ikona.jsx'
 import { useState, useRef } from 'react'
 import { prikaziObvestilo } from '../toast.js'
 
@@ -7,7 +9,7 @@ const STUDYOS_KLJUCI = [
   'studyos-ai-ponudnik', 'studyos-ai-kljuc-groq', 'studyos-ai-kljuc-gemini',
   'studyos-ai-kljuc-anthropic', 'studyos-ai-kljuc-ollama-url', 'studyos-ai-kljuc-ollama-model',
   'studyos-tema', 'studyos-barva-akcent', 'studyos-predmeti', 'studyos-ime',
-  'studyos-ocene', 'studyos-oc-formule', 'studyos-cilji', 'studyos-sticky',
+  'studyos-ocene', 'studyos-oc-formule', 'studyos-oc-nacrti', 'studyos-cilji', 'studyos-sticky',
   'studyos-dash-config', 'studyos-aktivni-dnevi', 'studyos-sr-kartice',
   'studyos-projekti', 'studyos-projekti-naloge', 'studyos-izpiti',
   'studyos-tagi-cache', 'studyos-dash-cilj-ure',
@@ -41,7 +43,7 @@ export default function BackupUvoz({ onZapri }) {
     a.download = `studyos-backup-${datum}.json`
     document.body.appendChild(a); a.click()
     document.body.removeChild(a); URL.revokeObjectURL(url)
-    prikaziObvestilo('Backup shranjen ✓', 'uspeh')
+    prikaziObvestilo('Backup shranjen', 'uspeh')
   }
 
   function onFileChange(e) {
@@ -77,7 +79,7 @@ export default function BackupUvoz({ onZapri }) {
   }
 
   function izbrisiVsePodatke() {
-    if (!confirm('⚠️ POZOR: Izbrisati vse StudyOS podatke? Te akcije ni mogoče razveljaviti!')) return
+    if (!confirm('POZOR: Izbrisati vse StudyOS podatke? Te akcije ni mogoče razveljaviti!')) return
     if (!confirm('Res izbrisati? Drugi klik za potrditev.')) return
     Object.keys(localStorage).filter(k => k.startsWith('studyos-')).forEach(k => localStorage.removeItem(k))
     prikaziObvestilo('Vsi podatki izbrisani. Stran se bo osvežila…', 'info')
@@ -88,7 +90,7 @@ export default function BackupUvoz({ onZapri }) {
     <div className="modal-ozadje" onClick={e => e.target === e.currentTarget && onZapri()}>
       <div className="modal" style={{ maxWidth: 500 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
-          <div className="modal-naslov" style={{ margin: 0 }}>💾 Backup & Uvoz podatkov</div>
+          <div className="modal-naslov" style={{ margin: 0 }}><Ikona e="💾" /> Backup & Uvoz podatkov</div>
           <button className="gumb-ikona" onClick={onZapri}><i className="ti ti-x" /></button>
         </div>
 

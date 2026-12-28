@@ -1,6 +1,9 @@
+// © 2026 Domen Arnuš. Vse pravice pridržane.
+import Ikona from '../components/Ikona.jsx'
 import { useState, useEffect } from 'react'
 import { DOSEZKI, REDKOST_BARVA, REDKOST_IME, beriOdklenjene, preveriDosezke, izracunajStreak } from '../dosezki.js'
 import { pridobiZapiske, pridobiNaloge } from '../api.js'
+import Stran, { Stevilke } from '../components/Stran.jsx'
 
 const KATEGORIJE = [
   { id: 'vse',      oznaka: 'Vse',       ikona: '🏆' },
@@ -19,7 +22,7 @@ function DosezekKartica({ dosezek, odklenjen, datum }) {
   return (
     <div className={`dosezek-kartica ${odklenjen ? 'odklenjen' : 'zaklenjen'}`} style={odklenjen ? { borderColor: barva + '60' } : {}}>
       <div className="dosezek-ikona" style={odklenjen ? { filter: 'none', opacity: 1 } : { filter: 'grayscale(1)', opacity: 0.35 }}>
-        {dosezek.ikona}
+        <Ikona e={dosezek.ikona} />
       </div>
       <div className="dosezek-vsebina">
         <div style={{ fontWeight: 700, fontSize: '0.88rem', color: odklenjen ? 'var(--besedilo1)' : 'var(--besedilo3)' }}>
@@ -102,50 +105,21 @@ export default function Dosezki() {
   const procent = skupajStevilo ? Math.round((odklenjenoStevilo / skupajStevilo) * 100) : 0
 
   return (
-    <div>
-      <div className="stran-glava">
-        <h1 className="stran-naslov">
-          <i className="ti ti-trophy" style={{ color: '#f39c12', marginRight: 8 }} />
-          Dosežki
-        </h1>
-        <span style={{ fontFamily: 'var(--mono)', fontSize: '0.85rem', color: 'var(--besedilo3)' }}>
-          {odklenjenoStevilo} / {skupajStevilo}
-        </span>
-      </div>
-
-      {/* Skupni napredek */}
-      <div className="kartica" style={{ marginBottom: 20 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
-          <div style={{ flex: 1, minWidth: 200 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
-              <span style={{ fontWeight: 700, fontSize: '0.9rem' }}>Skupni napredek</span>
-              <span style={{ fontFamily: 'var(--mono)', fontWeight: 700, color: 'var(--modra)' }}>{procent}%</span>
-            </div>
-            <div style={{ height: 10, background: 'var(--ozadje3)', borderRadius: 99, overflow: 'hidden' }}>
-              <div style={{ height: '100%', width: `${procent}%`, background: 'linear-gradient(90deg, var(--modra), #9b59b6)', borderRadius: 99, transition: 'width 0.8s ease' }} />
-            </div>
-            <div style={{ display: 'flex', gap: 16, marginTop: 10, fontSize: '0.78rem', color: 'var(--besedilo3)' }}>
-              {!nalaga && <>
-                <span>📝 {statistike.zapiski} zapiskov</span>
-                <span>✅ {statistike.nalogeDone} nalog</span>
-                <span>🍅 {statistike.pomoSeje} fokus sej</span>
-                {statistike.streak > 0 && <span>🔥 {statistike.streak} dni streak</span>}
-              </>}
-            </div>
-          </div>
-
-          {/* Epski/redki dosežki */}
-          <div style={{ display: 'flex', gap: 8 }}>
-            {DOSEZKI.filter(d => d.redkost === 'epski' && odklenjenObj[d.id]).slice(0, 3).map(d => (
-              <div key={d.id} title={d.ime} style={{ fontSize: '1.8rem', filter: 'drop-shadow(0 0 8px #f39c1260)' }}>
-                {d.ikona}
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Kategorije */}
+    <Stran
+      naslov="Dosežki"
+      povzetek={`Odklenjenih ${odklenjenoStevilo} od ${skupajStevilo}.`}
+      className="dosezki"
+      pas={!nalaga && <>
+        <Stevilke vrednosti={[
+          { n: `${procent} %`, opis: 'odklenjeno' },
+          { n: statistike.zapiski, opis: 'zapiskov' },
+          { n: statistike.nalogeDone, opis: 'opravljenih nalog' },
+          { n: statistike.pomoSeje, opis: 'sej fokusa' },
+          { n: statistike.streak, opis: 'dni zapored' },
+        ]} />
+      </>}
+    >
+      <section>
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 18 }}>
         {KATEGORIJE.map(k => {
           const stKat = DOSEZKI.filter(d => k.id === 'vse' || d.kategorija === k.id)
@@ -156,7 +130,7 @@ export default function Dosezki() {
               className={`filter-gumb ${kategorija === k.id ? 'aktiven' : ''}`}
               onClick={() => setKategorija(k.id)}
             >
-              {k.ikona} {k.oznaka}
+              <Ikona e={k.ikona} /> {k.oznaka}
               <span style={{ marginLeft: 5, fontFamily: 'var(--mono)', fontSize: '0.7rem', opacity: 0.7 }}>
                 {odkl}/{stKat.length}
               </span>
@@ -180,6 +154,7 @@ export default function Dosezki() {
           ))}
         </div>
       )}
-    </div>
+      </section>
+    </Stran>
   )
 }

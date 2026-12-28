@@ -1,3 +1,4 @@
+// © 2026 Domen Arnuš. Vse pravice pridržane.
 import { useState, useEffect } from 'react'
 import { getSchedule, createEvent, updateEvent, deleteEvent } from '../api.js'
 import { useToast } from '../App.jsx'

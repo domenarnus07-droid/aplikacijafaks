@@ -1,14 +1,21 @@
+// © 2026 Domen Arnuš. Vse pravice pridržane.
+import Ikona from '../components/Ikona.jsx'
 import { useState, useEffect, useRef, useCallback } from 'react'
 import {
   pridobiZapiske, ustvariZapisek, posodobiZapisek, izbrisiZapisek, povzemiZapisek, aiRazgovor, generirajFlashcards
 } from '../api.js'
 import { prikaziObvestilo } from '../toast.js'
+import { razpri } from '../animacije.jsx'
+import { Skica } from '../vstop.jsx'
 import { useApp } from '../App.jsx'
 import Flashcards from '../components/Flashcards.jsx'
 import GlasovniVnos from '../components/GlasovniVnos.jsx'
 import { odkleniDosezek } from '../dosezki.js'
 import PredlogeZapiskov from '../components/PredlogeZapiskov.jsx'
 import UvozDatoteke from '../components/UvozDatoteke.jsx'
+import { pripraviZa, narisiDiagrame } from '../knjiznice.js'
+import { renderMd, ubezi } from '../markdown.js'
+import DeliZapisek from '../components/DeliZapisek.jsx'
 import { izvleciBesedilo, jePodprtaTip } from '../uvozBesedila.js'
 
 // ── Version history ────────────────────────────────────────────────────────────
@@ -25,171 +32,10 @@ function beriVerzije(id) {
   try { return JSON.parse(localStorage.getItem(`studyos-verzije-${id}`) || '[]') } catch { return [] }
 }
 
-// ── Markdown renderer ─────────────────────────────────────────────────────────
-function renderMd(raw, wikiZapiski = []) {
-  if (!raw) return ''
-
-  // 1. Extract placeholders before HTML escaping
-  const ph = {}
-  let idx = 0
-  const pid = () => `\x00PH${idx++}\x00`
-
-  // Mermaid blocks
-  let s = raw.replace(/```mermaid\r?\n([\s\S]*?)```/g, (_, code) => {
-    const id = pid()
-    ph[id] = `<div class="mermaid">${code.trim()}</div>`
-    return id
-  })
-
-  // Code blocks (with highlight.js if available)
-  s = s.replace(/```(\w*)\r?\n?([\s\S]*?)```/g, (_, lang, code) => {
-    const id = pid()
-    const raw = code.replace(/^\n/, '')
-    let body = raw.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
-    if (window.hljs) {
-      try {
-        body = lang
-          ? window.hljs.highlight(raw, { language: lang, ignoreIllegals: true }).value
-          : window.hljs.highlightAuto(raw).value
-      } catch {}
-    }
-    ph[id] = `<pre><code class="hljs${lang ? ` language-${lang}` : ''}">${body}</code></pre>`
-    return id
-  })
-
-  // Block math $$...$$
-  s = s.replace(/\$\$([\s\S]+?)\$\$/g, (_, math) => {
-    const id = pid()
-    try {
-      ph[id] = window.katex
-        ? `<div class="math-block">${window.katex.renderToString(math.trim(), { displayMode: true, throwOnError: false })}</div>`
-        : `<div class="math-block"><code>$$${math.trim()}$$</code></div>`
-    } catch { ph[id] = `<div class="math-block"><code>${math.trim()}</code></div>` }
-    return id
-  })
-
-  // Inline math $...$
-  s = s.replace(/\$([^$\n]{1,200})\$/g, (_, math) => {
-    const id = pid()
-    try {
-      ph[id] = window.katex
-        ? window.katex.renderToString(math.trim(), { displayMode: false, throwOnError: false })
-        : `<code class="math-inline">${math.trim()}</code>`
-    } catch { ph[id] = `<code class="math-inline">${math.trim()}</code>` }
-    return id
-  })
-
-  // Images (before HTML escape so src survives)
-  s = s.replace(/!\[([^\]]*)\]\(((?:data:|https?:)[^)]+)\)/g, (_, alt, src) => {
-    const id = pid()
-    ph[id] = `<img src="${src}" alt="${alt || 'slika'}" class="md-slika" />`
-    return id
-  })
-
-  // 2. HTML escape
-  s = s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-
-  // 3. Headings
-  s = s.replace(/^#### (.+)$/gm, '<h4>$1</h4>')
-  s = s.replace(/^### (.+)$/gm,  '<h3>$1</h3>')
-  s = s.replace(/^## (.+)$/gm,   '<h2>$1</h2>')
-  s = s.replace(/^# (.+)$/gm,    '<h1>$1</h1>')
-
-  // 4. HR
-  s = s.replace(/^---+$/gm, '<hr>')
-
-  // 5. Blockquote
-  s = s.replace(/^&gt; (.+)$/gm, '<blockquote>$1</blockquote>')
-
-  // 6. Inline formatting
-  s = s.replace(/\*\*\*(.+?)\*\*\*/g, '<strong><em>$1</em></strong>')
-  s = s.replace(/\*\*(.+?)\*\*/g,     '<strong>$1</strong>')
-  s = s.replace(/\*([^*\n]+)\*/g,     '<em>$1</em>')
-  s = s.replace(/__(.+?)__/g,         '<strong>$1</strong>')
-  s = s.replace(/_([^_\n]+)_/g,       '<em>$1</em>')
-  s = s.replace(/~~(.+?)~~/g,         '<del>$1</del>')
-  s = s.replace(/==(.+?)==/g,         '<mark>$1</mark>')
-  s = s.replace(/`([^`]+)`/g,         '<code>$1</code>')
-
-  // Wiki links [[Naslov]]
-  s = s.replace(/\[\[([^\]]+)\]\]/g, (_, naslov) => {
-    const found = wikiZapiski.find(z => z.naslov.toLowerCase() === naslov.toLowerCase())
-    const id = found ? found._id : ''
-    const exists = !!found
-    return `<a href="#" class="wiki-link${exists ? '' : ' wiki-link-manjka'}" data-wiki-naslov="${naslov}" data-wiki-id="${id}">${naslov}</a>`
-  })
-
-  // 7. Interactive checkboxes (before list processing)
-  let cbIdx = 0
-  s = s.replace(/^- \[([ xX])\] (.+)$/gm, (_, checked, text) => {
-    const i = cbIdx++
-    const isChecked = checked !== ' '
-    return `<div class="md-cb-item"><input type="checkbox" class="md-checkbox" data-idx="${i}" ${isChecked ? 'checked' : ''}><span class="${isChecked ? 'md-cb-done' : ''}">${text}</span></div>`
-  })
-
-  // 8. Tables (| col | col |)
-  s = s.replace(/((?:^\|[^\n]+\|\s*\n?)+)/gm, (block) => {
-    const rows = block.trim().split('\n').filter(r => r.trim())
-    if (rows.length < 1) return block
-    const isSep = (r) => /^\|[\s\-:|]+\|$/.test(r.trim())
-    let html = '<table class="md-tabela">'
-    let thead = true
-    rows.forEach((row, ri) => {
-      if (isSep(row)) { html += '</thead><tbody>'; thead = false; return }
-      if (ri === 0 && !isSep(row)) html += thead ? '<thead>' : ''
-      const cells = row.trim().slice(1, -1).split('|')
-      const tag = (thead && ri === 0) ? 'th' : 'td'
-      html += `<tr>${cells.map(c => `<${tag}>${c.trim()}</${tag}>`).join('')}</tr>`
-    })
-    html += thead ? '</thead>' : '</tbody>'
-    html += '</table>'
-    return html
-  })
-
-  // 9. Lists
-  const lines = s.split('\n')
-  const out = []; let inUl = false, inOl = false, olNum = 0
-  for (const ln of lines) {
-    const ulM = ln.match(/^[-*•] (.+)$/)
-    const olM = ln.match(/^\d+\. (.+)$/)
-    if (ulM) {
-      if (inOl) { out.push('</ol>'); inOl = false }
-      if (!inUl) { out.push('<ul>'); inUl = true }
-      out.push(`<li>${ulM[1]}</li>`)
-    } else if (olM) {
-      if (inUl) { out.push('</ul>'); inUl = false }
-      if (!inOl) { out.push('<ol>'); inOl = true }
-      out.push(`<li>${olM[1]}</li>`)
-    } else {
-      if (inUl) { out.push('</ul>'); inUl = false }
-      if (inOl) { out.push('</ol>'); inOl = false }
-      out.push(ln)
-    }
-  }
-  if (inUl) out.push('</ul>')
-  if (inOl) out.push('</ol>')
-  s = out.join('\n')
-
-  // 10. Paragraphs
-  s = s.split(/\n\n+/).map(b => {
-    const t = b.trim(); if (!t) return ''
-    if (/^<(h[1-6]|ul|ol|pre|hr|blockquote|table|div)/.test(t)) return t
-    if (/^\x00PH\d+\x00$/.test(t)) return t
-    return `<p>${t.replace(/\n/g, '<br>')}</p>`
-  }).join('\n')
-
-  // 11. Restore placeholders
-  for (const [id, html] of Object.entries(ph)) {
-    s = s.split(id).join(html)
-  }
-
-  return s
-}
-
 const OZNAKE = [
-  { vrednost: 'modra',  oznaka: '📘 Splošno' },
-  { vrednost: 'zelena', oznaka: '📗 Naloge'  },
-  { vrednost: 'rumena', oznaka: '📙 Izpiti'  },
+  { vrednost: 'modra',  oznaka: 'Splošno' },
+  { vrednost: 'zelena', oznaka: 'Naloge'  },
+  { vrednost: 'rumena', oznaka: 'Izpiti'  },
 ]
 
 const BARVE_ZAPISKI = [
@@ -203,15 +49,15 @@ const BARVE_ZAPISKI = [
 
 const SABLONE = [
   {
-    ime: '📋 Predavanja',
+    ime: 'Predavanja',
     vsebina: `# Predavanja\n\n**Predmet:**  \n**Datum:**  \n**Profesor:**  \n\n---\n\n## Snov\n\n\n\n## Ključne točke\n\n- \n- \n- \n\n## Vprašanja\n\n- \n`,
   },
   {
-    ime: '📝 Izpit',
+    ime: 'Izpit',
     vsebina: `# Izpit\n\n**Predmet:**  \n**Datum izpita:**  \n**Oblika:**  \n\n---\n\n## Snov za učenje\n\n\n\n## Formule / definicije\n\n\`\`\`\n\n\`\`\`\n\n## Primeri nalog\n\n1. \n2. \n3. \n`,
   },
   {
-    ime: '🚀 Projekt',
+    ime: 'Projekt',
     vsebina: `# Projekt\n\n**Ime projekta:**  \n**Rok oddaje:**  \n**Skupinski člani:**  \n\n---\n\n## Opis\n\n\n\n## Cilji\n\n- \n- \n\n## Naloge\n\n- [ ] \n- [ ] \n- [ ] \n\n## Viri\n\n- \n`,
   },
 ]
@@ -334,6 +180,7 @@ export default function Zapiski() {
   const { aktivniPredmet, setAktivniPredmet, predmeti, aktivniTag, setVseTagi } = useApp()
   const [zapiski,   setZapiski]   = useState([])
   const [aktivni,   setAktivni]   = useState(null)
+  const [deli, setDeli] = useState(false)
   const [iskanje,   setIskanje]   = useState('')
   const [nalaga,    setNalaga]    = useState(true)
   const [shranjeno, setShranjeno] = useState(false)
@@ -377,11 +224,18 @@ export default function Zapiski() {
     return () => window.removeEventListener('keydown', h)
   }, [fullscreen])
 
+  const [, osveziPredogled] = useState(0)
   // Mermaid post-render
   useEffect(() => {
-    if (!predogled) return
-    if (!window.mermaid) return
-    setTimeout(() => { try { window.mermaid.run() } catch {} }, 80)
+    if (!predogled || !aktivni?.vsebina) return
+    let velja = true
+    const t = setTimeout(async () => {
+      try {
+        if (await pripraviZa(aktivni.vsebina) && velja) osveziPredogled(n => n + 1)
+        if (velja) await narisiDiagrame(document.body.classList.contains('temno'))
+      } catch {}
+    }, 80)
+    return () => { velja = false; clearTimeout(t) }
   }, [predogled, aktivni?.vsebina])
 
   // Naloži zapiske
@@ -477,7 +331,14 @@ export default function Zapiski() {
     })
   }
 
-  function izberiZapisek(zapisek) {
+  const desnoRef = useRef(null)
+  const odpriIzVrste = (e, z) => aktivniRef.current?._id !== z._id && razpri(e.currentTarget, desnoRef.current, () => izberiZapisek(z))
+  // Nazaj na seznam: zapisek se zloži v svojo vrstico
+  function zapriZapisek() {
+    const id = aktivniRef.current?._id
+    razpri(null, desnoRef.current, () => { shraniOdprtega(); setAktivni(null) }, () => desnoRef.current?.querySelector(`[data-zapisek="${id}"]`))
+  }
+  function shraniOdprtega() {
     clearTimeout(debounceRef.current)
     const cur = aktivniRef.current
     if (cur && cur._id && cur._spremenjen) {
@@ -487,6 +348,10 @@ export default function Zapiski() {
         pripeto: !!cur.pripeto, tagi: cur.tagi || [],
       })
     }
+  }
+
+  function izberiZapisek(zapisek) {
+    shraniOdprtega()
     setAktivni(zapisek)
     setShranjeno(false)
     setPredogled(false)
@@ -555,7 +420,7 @@ export default function Zapiski() {
     if (!aktivni) return
     const html = `<!DOCTYPE html><html><head>
     <meta charset="UTF-8"><title>${aktivni.naslov}</title>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    ${[...document.querySelectorAll('link[rel=stylesheet][href*=katex]')].map(l => `<link rel="stylesheet" href="${l.href}">`).join('')}
     <style>body{font-family:system-ui,sans-serif;line-height:1.75;padding:40px;max-width:720px;margin:0 auto;color:#0f172a}
     h1{font-size:2rem;font-weight:800;margin-bottom:8px}h2{font-size:1.4rem;margin-top:28px}h3{font-size:1.1rem;margin-top:20px}
     pre{background:#f1f5f9;padding:16px;border-radius:8px;overflow-x:auto}code{font-family:monospace;font-size:.88em;background:#f1f5f9;padding:1px 5px;border-radius:3px}
@@ -565,19 +430,13 @@ export default function Zapiski() {
     .math-block{text-align:center;margin:16px 0}.md-cb-item{display:flex;align-items:center;gap:8px;margin:4px 0}
     </style>
   </head><body>
-    <h1>${aktivni.naslov}</h1>
+    <h1>${ubezi(aktivni.naslov)}</h1>
     <div style="font-size:.8rem;color:#64748b;margin-bottom:28px">${new Date().toLocaleDateString('sl-SI',{day:'numeric',month:'long',year:'numeric'})}</div>
     ${renderMd(aktivni.vsebina, zapiski)}
   </body></html>`
     const win = window.open('', '_blank', 'width=800,height=900')
     if (win) { win.document.write(html); win.document.close(); setTimeout(() => win.print(), 300) }
     prikaziObvestilo('Odpiranje tiskalniškega pogovora…', 'info')
-  }
-
-  function kopirajLink() {
-    if (!aktivni) return
-    const url = `${window.location.origin}/#/zapiski?z=${aktivni._id}`
-    navigator.clipboard.writeText(url).then(() => prikaziObvestilo('Povezava kopirana v odložišče', 'uspeh'))
   }
 
   async function preklopiPripeto() {
@@ -587,7 +446,7 @@ export default function Zapiski() {
     if (res) {
       setAktivni(a => ({ ...a, pripeto: novVal }))
       setZapiski(zs => zs.map(z => z._id === aktivni._id ? { ...z, pripeto: novVal } : z))
-      prikaziObvestilo(novVal ? 'Zapisek pripen 📌' : 'Zapisek odpipen', 'uspeh')
+      prikaziObvestilo(novVal ? 'Zapisek pripen' : 'Zapisek odpipen', 'uspeh')
     }
   }
 
@@ -620,7 +479,7 @@ export default function Zapiski() {
     try {
       const povzetek = await povzemiZapisek(aktivni.vsebina)
       if (povzetek) {
-        const dodaj = `\n\n---\n\n## ✨ AI povzetek\n\n${povzetek}`
+        const dodaj = `\n\n---\n\n## AI povzetek\n\n${povzetek}`
         spremeniPolje('vsebina', (aktivni.vsebina || '') + dodaj)
         prikaziObvestilo('Povzetek dodan na konec zapiseka', 'uspeh')
       }
@@ -802,7 +661,7 @@ export default function Zapiski() {
             const p = predmeti.find(x => x.id === aktivniPredmet)
             return p ? (
               <div className="predmet-filter-pill" style={{ '--pill-barva': p.barva }}>
-                <span className="predmet-filter-pill-ikona">{p.ikona}</span>
+                <span className="predmet-filter-pill-ikona"><Ikona e={p.ikona} /></span>
                 <span className="predmet-filter-pill-ime">{p.ime}</span>
                 <button className="predmet-filter-pill-zapri" onClick={() => setAktivniPredmet(null)}>
                   <i className="ti ti-x" />
@@ -860,7 +719,7 @@ export default function Zapiski() {
             <div className="nalagalnik" />
           ) : filtrirani.length === 0 ? (
             <div className="prazno-stanje" style={{ padding: '32px 12px' }}>
-              <div className="prazno-ikona">📝</div>
+              <div className="prazno-ikona"><Ikona e="📝" /></div>
               <p>Ni zapiskov. Ustvari prvega!</p>
             </div>
           ) : (
@@ -869,7 +728,7 @@ export default function Zapiski() {
                 key={z._id}
                 className={`zapisek-vnos ${aktivni?._id === z._id ? 'aktiven' : ''}`}
                 style={z.barvaOzadja ? { borderLeft: `3px solid ${z.barvaOzadja}` } : {}}
-                onClick={() => preimenujeId !== z._id && izberiZapisek(z)}
+                onClick={e => preimenujeId !== z._id && odpriIzVrste(e, z)}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                   {z.pripeto && <i className="ti ti-pin pin-ikona" />}
@@ -920,11 +779,12 @@ export default function Zapiski() {
       </div>
 
       {/* ── Desni panel ──────────────────────────────────────────── */}
-      <div className="zapiski-desno">
+      <div className="zapiski-desno" ref={desnoRef}>
         {aktivni ? (
           <>
             {/* Orodna vrstica */}
             <div className="urednik-orodna-vrstica">
+              <button className="gumb-ikona" onClick={zapriZapisek} title="Vsi zapiski" aria-label="Nazaj na vse zapiske"><i className="ti ti-chevron-left" /></button>
               <input
                 className="urednik-naslov-vhod"
                 value={aktivni.naslov}
@@ -948,7 +808,7 @@ export default function Zapiski() {
                 onChange={e => spremeniPolje('predmet', e.target.value)}
               >
                 <option value="">Brez predmeta</option>
-                {predmeti.map(p => <option key={p.id} value={p.id}>{p.ikona} {p.ime}</option>)}
+                {predmeti.map(p => <option key={p.id} value={p.id}>{p.ime}</option>)}
               </select>
 
               {/* Barvni picker */}
@@ -972,7 +832,7 @@ export default function Zapiski() {
               <button
                 className={`gumb-ikona ${aiNalaga ? 'aktiven' : ''}`}
                 onClick={aiPovzemi}
-                title="✨ AI povzetek (nastavi API ključ v Nastavitvah)"
+                title="AI povzetek (nastavi API ključ v Nastavitvah)"
                 disabled={aiNalaga}
                 style={{ color: 'var(--vijolicna)' }}
               >
@@ -1013,7 +873,7 @@ export default function Zapiski() {
                       const nova = aktivni.vsebina + '\n\n---\n\n' + txt
                       spremeniPolje('vsebina', nova)
                       odkleniDosezek('ai_povzetek')
-                      prikaziObvestilo('AI kartice generirane in dodane v zapisek ✓', 'uspeh')
+                      prikaziObvestilo('AI kartice generirane in dodane v zapisek', 'uspeh')
                     }
                   } catch (e) { prikaziObvestilo(`Napaka: ${e.message}`, 'napaka') }
                   finally { setFcNalaga(false) }
@@ -1070,24 +930,24 @@ export default function Zapiski() {
                 <i className="ti ti-cards" />
               </button>
 
-              {/* Kopiraj link */}
-              <button className="gumb-ikona" onClick={kopirajLink} title="Kopiraj globoko povezavo">
-                <i className="ti ti-link" />
+              {/* Deli s povezavo */}
+              <button className={`gumb-ikona ${aktivni.deljenje ? 'deljen' : ''}`} onClick={() => setDeli(true)} title={aktivni.deljenje ? 'Zapisek je deljen s povezavo' : 'Deli s povezavo'}>
+                <i className="ti ti-share" />
               </button>
 
-              {/* Deli — kopiraj vsebino kot Markdown */}
+              {/* Kopiraj vsebino kot Markdown */}
               <button
                 className="gumb-ikona"
                 onClick={() => {
                   if (!aktivni) return
                   const md = `# ${aktivni.naslov}\n\n${aktivni.vsebina || ''}`
                   navigator.clipboard.writeText(md)
-                    .then(() => prikaziObvestilo('Vsebina kopirana v odložišče (Markdown) ✓', 'uspeh'))
+                    .then(() => prikaziObvestilo('Vsebina kopirana v odložišče (Markdown)', 'uspeh'))
                     .catch(() => prikaziObvestilo('Kopiranje ni uspelo', 'napaka'))
                 }}
                 title="Kopiraj vsebino kot Markdown"
               >
-                <i className="ti ti-share" />
+                <i className="ti ti-copy" />
               </button>
 
               {/* PDF */}
@@ -1304,6 +1164,16 @@ export default function Zapiski() {
               </div>
             )}
 
+            {deli && (
+              <DeliZapisek
+                zapisek={aktivni}
+                onZapri={() => setDeli(false)}
+                onSprememba={deljenje => {
+                  setAktivni(a => ({ ...a, deljenje }))
+                  setZapiski(zs => zs.map(z => z._id === aktivni._id ? { ...z, deljenje } : z))
+                }}
+              />
+            )}
             {flashcardsOdprte && (
               <Flashcards
                 naslov={aktivni.naslov}
@@ -1315,12 +1185,22 @@ export default function Zapiski() {
             {fullscreen && <div className="fs-indikator"><i className="ti ti-minimize" /> Esc za izhod · Ctrl+F za preklop</div>}
           </>
         ) : (
-          <div className="urednik-brez-izbire">
-            <i className="ti ti-notebook" />
-            <p>Izberi zapisek ali ustvari novega.</p>
-            <button className="gumb gumb-primarni" onClick={novZapisek}>
-              <i className="ti ti-plus" /> Nov zapisek
-            </button>
+          <div className="zapiski-zacetek">
+            <Skica ime="zapiski" />
+            <h1>{zapiski.length ? 'Kje nadaljujemo?' : 'Tukaj bodo tvoji zapiski.'}</h1>
+            <div>
+              {[...zapiski].sort((a, b) => new Date(b.posodobljen || b.ustvarjen || 0) - new Date(a.posodobljen || a.ustvarjen || 0)).slice(0, 6).map(z => {
+                const p = predmeti.find(p => p.id === z.predmet)
+                return (
+                  <button key={z._id} data-zapisek={z._id} onClick={e => odpriIzVrste(e, z)}>
+                    <span style={{ color: p?.barva }}><Ikona e={p?.ikona || '📝'} /></span>
+                    <b>{z.naslov || 'Brez naslova'}</b>
+                    <small>{[p?.ime, new Date(z.posodobljen || z.ustvarjen || Date.now()).toLocaleDateString('sl-SI', { day: 'numeric', month: 'long' })].filter(Boolean).join(', ')}</small>
+                  </button>
+                )
+              })}
+            </div>
+            <button className="gumb gumb-primarni" onClick={novZapisek}><i className="ti ti-plus" /> Nov zapisek</button>
           </div>
         )}
       </div>
@@ -1334,7 +1214,7 @@ export default function Zapiski() {
           spremeniPolje('vsebina', predloga.vsebina)
           setPredlogeOdprte(false)
           setPredogled(false)
-          prikaziObvestilo(`Predloga "${predloga.ime}" vstavljena ✓`, 'uspeh')
+          prikaziObvestilo(`Predloga "${predloga.ime}" vstavljena`, 'uspeh')
         }}
       />
     )}

@@ -1,3 +1,4 @@
+// © 2026 Domen Arnuš. Vse pravice pridržane.
 // ── Dosežki (Achievements) ────────────────────────────────────────────────────
 // Definicije in pomožne funkcije za odklepanje dosežkov
 
@@ -58,8 +59,8 @@ export const REDKOST_BARVA = {
 export const REDKOST_IME = {
   navaden: 'Navaden',
   navadan: 'Navaden',
-  redek:   '💜 Redek',
-  epski:   '🏆 Epski',
+  redek:   'Redek',
+  epski:   'Epski',
 }
 
 const KLJUC = 'studyos-dosezki'

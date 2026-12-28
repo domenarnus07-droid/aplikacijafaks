@@ -1,35 +1,26 @@
-import { useState, useEffect, useCallback, createContext, useContext } from 'react'
+// © 2026 Domen Arnuš. Vse pravice pridržane.
+import Ikona from './components/Ikona.jsx'
+import { useState, useEffect, useCallback, useRef, createContext, useContext, lazy, Suspense } from 'react'
+import { obrniList, poberiUre } from './vstop.jsx'
+import { Noga } from './components/Stran.jsx'
 import { registrirajToast } from './toast.js'
-import Dashboard        from './pages/Dashboard.jsx'
-import Zapiski          from './pages/Zapiski.jsx'
-import Urnik            from './pages/Urnik.jsx'
-import Naloge           from './pages/Naloge.jsx'
-import Nastavitve       from './pages/Nastavitve.jsx'
-import Ocene            from './pages/Ocene.jsx'
-import Statistike       from './pages/Statistike.jsx'
-import GlobalniKviz     from './pages/GlobalniKviz.jsx'
-import Dosezki          from './pages/Dosezki.jsx'
-import Semester         from './pages/Semester.jsx'
 import GlobalnoIskanje  from './components/GlobalnoIskanje.jsx'
 import PomodoroTimer    from './components/PomodoroTimer.jsx'
 import SplashScreen     from './components/SplashScreen.jsx'
 import TipkovneBliznjice from './components/TipkovneBliznjice.jsx'
 import HitroZajemanje   from './components/HitroZajemanje.jsx'
-import PwaNamestitev    from './components/PwaNamestitev.jsx'
 import TedeniskiPregled from './components/TedeniskiPregled.jsx'
 import GlobalniAI      from './components/GlobalniAI.jsx'
 import PwaUpdate       from './components/PwaUpdate.jsx'
 import { odkleniDosezek, DOSEZKI } from './dosezki.js'
-import { preveriPovezavo } from './api.js'
-import Projekti          from './pages/Projekti.jsx'
-import Izpiti            from './pages/Izpiti.jsx'
-import MiselniVzorec     from './pages/MiselniVzorec.jsx'
-import Koledar           from './pages/Koledar.jsx'
+import { preveriPovezavo, zamenjajUporabnika } from './api.js'
+import { uskladi, zacniSinhro } from './sinhro.js'
+import { menjajTemo, odpriIzGumba } from './tema.js'
+import { nastaviSlogKode } from './knjiznice.js'
 import StudyMusic        from './components/StudyMusic.jsx'
 import HitraSeja         from './components/HitraSeja.jsx'
-import ZivaUra           from './components/ZivaUra.jsx'
-import Bralnik           from './pages/Bralnik.jsx'
-import Navade            from './pages/Navade.jsx'
+import Meni              from './components/Meni.jsx'
+import HitriGumb         from './components/HitriGumb.jsx'
 import Prijava           from './pages/Prijava.jsx'
 
 export const AppKontekst = createContext(null)
@@ -76,245 +67,29 @@ function ToastPonudnik({ children }) {
   )
 }
 
+// Vrstni red je enak kot v meniju, po njem se ravna smer prehoda
 const STRANI = {
-  pregled:    { oznaka: 'Pregled',    ikona: 'ti-layout-dashboard', komponenta: Dashboard  },
-  zapiski:    { oznaka: 'Zapiski',    ikona: 'ti-notebook',         komponenta: Zapiski    },
-  urnik:      { oznaka: 'Urnik',      ikona: 'ti-calendar-week',    komponenta: Urnik      },
-  naloge:     { oznaka: 'Naloge',     ikona: 'ti-check',            komponenta: Naloge     },
-  ocene:      { oznaka: 'Ocene',      ikona: 'ti-star',             komponenta: Ocene      },
-  statistike: { oznaka: 'Statistike', ikona: 'ti-chart-bar',        komponenta: Statistike },
-  kviz:       { oznaka: 'Kviz',       ikona: 'ti-cards',            komponenta: GlobalniKviz },
-  semester:   { oznaka: 'Semester',   ikona: 'ti-timeline',         komponenta: Semester   },
-  dosezki:    { oznaka: 'Dosežki',    ikona: 'ti-trophy',           komponenta: Dosezki    },
-  nastavitve: { oznaka: 'Nastavitve', ikona: 'ti-settings',         komponenta: Nastavitve },
-  projekti:   { oznaka: 'Projekti',   ikona: 'ti-users',            komponenta: Projekti   },
-  izpiti:     { oznaka: 'Izpiti',     ikona: 'ti-calendar-event',   komponenta: Izpiti     },
-  vzorec:     { oznaka: 'Miselni vzorci', ikona: 'ti-share',        komponenta: MiselniVzorec },
-  koledar:    { oznaka: 'Koledar',    ikona: 'ti-calendar',         komponenta: Koledar    },
-  bralnik:    { oznaka: 'Bralnik',   ikona: 'ti-bookmarks',        komponenta: Bralnik    },
-  navade:     { oznaka: 'Navade',    ikona: 'ti-check',            komponenta: Navade     },
+  danes:      { oznaka: 'Danes',      ikona: 'ti-sun',              nalozi: () => import('./pages/Danes.jsx') },
+  zapiski:    { oznaka: 'Zapiski',    ikona: 'ti-notebook',         nalozi: () => import('./pages/Zapiski.jsx') },
+  naloge:     { oznaka: 'Naloge',     ikona: 'ti-checkbox',            nalozi: () => import('./pages/Naloge.jsx') },
+  urnik:      { oznaka: 'Urnik',      ikona: 'ti-calendar-week',    nalozi: () => import('./pages/Urnik.jsx') },
+  izpiti:     { oznaka: 'Izpiti',     ikona: 'ti-calendar-event',   nalozi: () => import('./pages/Izpiti.jsx') },
+  ocene:      { oznaka: 'Ocene',      ikona: 'ti-star',             nalozi: () => import('./pages/Ocene.jsx') },
+  kviz:       { oznaka: 'Kviz',       ikona: 'ti-cards',            nalozi: () => import('./pages/GlobalniKviz.jsx') },
+  vzorec:     { oznaka: 'Miselni vzorci', ikona: 'ti-share',        nalozi: () => import('./pages/MiselniVzorec.jsx') },
+  bralnik:    { oznaka: 'Bralnik',   ikona: 'ti-bookmarks',        nalozi: () => import('./pages/Bralnik.jsx') },
+  koledar:    { oznaka: 'Koledar',    ikona: 'ti-calendar',         nalozi: () => import('./pages/Koledar.jsx') },
+  semester:   { oznaka: 'Semester',   ikona: 'ti-timeline',         nalozi: () => import('./pages/Semester.jsx') },
+  projekti:   { oznaka: 'Projekti',   ikona: 'ti-users',            nalozi: () => import('./pages/Projekti.jsx') },
+  pregled:    { oznaka: 'Pregled',    ikona: 'ti-layout-dashboard', nalozi: () => import('./pages/Dashboard.jsx') },
+  statistike: { oznaka: 'Statistike', ikona: 'ti-chart-bar',        nalozi: () => import('./pages/Statistike.jsx') },
+  navade:     { oznaka: 'Navade',    ikona: 'ti-repeat',            nalozi: () => import('./pages/Navade.jsx') },
+  dosezki:    { oznaka: 'Dosežki',    ikona: 'ti-trophy',           nalozi: () => import('./pages/Dosezki.jsx') },
+  nastavitve: { oznaka: 'Nastavitve', ikona: 'ti-settings',         nalozi: () => import('./pages/Nastavitve.jsx') },
 }
 
-// ── Sidebar ───────────────────────────────────────────────────────────────────
-function Sidebar({ stran, setStran, temno, setTemno, nalogeBadge,
-                   aktivniPredmet, setAktivniPredmet, predmeti,
-                   onKlikPredmet, onIskanje, mobilniMenuOdprt, setMobilniMenuOdprt,
-                   vseTagi, setVseTagi, aktivniTag, setAktivniTag, onTedenski, jeOnline, onHitraSeja,
-                   nedavniZapiski, uporabnik, onOdjava }) {
-
-  function izbrisiTag(tag, e) {
-    e.stopPropagation()
-    const novi = vseTagi.filter(t => t !== tag)
-    setVseTagi(novi)
-    try { localStorage.setItem('studyos-tagi-cache', JSON.stringify(novi)) } catch {}
-    if (aktivniTag === tag) setAktivniTag(null)
-  }
-  return (
-    <>
-      {mobilniMenuOdprt && (
-        <div className="mobilni-overlay" onClick={() => setMobilniMenuOdprt(false)} />
-      )}
-
-      <aside className={`sidebar ${mobilniMenuOdprt ? 'mobilni-odprt' : ''}`}>
-        <div className="sidebar-logotip">
-          <div className="sidebar-logotip-ikona">🎓</div>
-          <span className="sidebar-logotip-besedilo">Study<span className="sidebar-logotip-pika">OS</span></span>
-          <span
-            className="povez-indikator"
-            title={jeOnline === null ? 'Preverjanje...' : jeOnline ? 'Sinhroniziran z oblakom' : 'Lokalni način — brez strežnika'}
-            style={{ background: jeOnline === null ? 'var(--meja)' : jeOnline ? '#22c55e' : '#f59e0b' }}
-          />
-          <button className="sidebar-zapri-mobilni" onClick={() => setMobilniMenuOdprt(false)}>
-            <i className="ti ti-x" />
-          </button>
-        </div>
-
-        <button className="sidebar-iskanje-gumb" onClick={onIskanje} title="Ctrl+K">
-          <i className="ti ti-search" /><span>Iskanje…</span><kbd>Ctrl+K</kbd>
-        </button>
-
-        {/* Nedavno odprto */}
-        {nedavniZapiski.length > 0 && (
-          <div className="sidebar-sekcija" style={{ paddingTop: 6 }}>
-            <div className="sidebar-sekcija-naslov">Nedavno</div>
-            {nedavniZapiski.map(z => (
-              <button key={z.id} className="nav-element"
-                onClick={() => {
-                  localStorage.setItem('studyos-zadnji-zapisek', z.id)
-                  setStran('zapiski')
-                  setMobilniMenuOdprt(false)
-                }}
-              >
-                <i className="nav-ikona ti ti-note" />
-                <span style={{ overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{z.naslov}</span>
-              </button>
-            ))}
-          </div>
-        )}
-
-        {/* Hitra seja gumb */}
-        <div style={{ padding: '8px 10px 0' }}>
-          <button
-            className="gumb gumb-primarni"
-            style={{ width: '100%', justifyContent: 'center', padding: '8px', fontSize: '0.82rem' }}
-            onClick={() => { onHitraSeja?.(); setMobilniMenuOdprt(false) }}
-          >
-            <i className="ti ti-bolt" /> Hitra seja
-          </button>
-        </div>
-
-        <div className="sidebar-sekcija">
-          <div className="sidebar-sekcija-naslov">Navigacija</div>
-          {['pregled', 'zapiski', 'urnik', 'naloge', 'ocene', 'statistike', 'izpiti'].map(k => (
-            <button key={k} className={`nav-element ${stran === k ? 'aktiven' : ''}`}
-              onClick={() => { setStran(k); setMobilniMenuOdprt(false) }}>
-              <i className={`nav-ikona ti ${STRANI[k].ikona}`} />
-              {STRANI[k].oznaka}
-              {k === 'naloge' && nalogeBadge > 0 && <span className="znacka">{nalogeBadge}</span>}
-            </button>
-          ))}
-        </div>
-
-        <div className="sidebar-sekcija">
-          <div className="sidebar-sekcija-naslov">Orodja</div>
-          {['kviz', 'semester', 'dosezki', 'projekti', 'vzorec', 'koledar', 'bralnik', 'navade'].map(k => (
-            <button key={k} className={`nav-element ${stran === k ? 'aktiven' : ''}`}
-              onClick={() => { setStran(k); setMobilniMenuOdprt(false) }}>
-              <i className={`nav-ikona ti ${STRANI[k].ikona}`} />
-              {STRANI[k].oznaka}
-            </button>
-          ))}
-          <button className="nav-element" onClick={() => { onTedenski(); setMobilniMenuOdprt(false) }}>
-            <i className="nav-ikona ti ti-calendar-week" />
-            Teden. pregled
-          </button>
-        </div>
-
-        <div className="sidebar-sekcija">
-          <div className="sidebar-sekcija-naslov">Predmeti</div>
-          {predmeti.map(p => (
-            <button key={p.id} className={`predmet-element ${aktivniPredmet === p.id ? 'aktiven' : ''}`}
-              onClick={() => { onKlikPredmet(p.id); setMobilniMenuOdprt(false) }}>
-              <span className="predmet-ikona">{p.ikona}</span>
-              <span className="predmet-ime">{p.ime}</span>
-              <span className="predmet-pika" style={{ background: p.barva }} />
-            </button>
-          ))}
-          {aktivniPredmet && (
-            <button className="predmet-element" style={{ color: 'var(--rdeca)', fontSize: '0.75rem', marginTop: 4 }}
-              onClick={() => setAktivniPredmet(null)}>
-              <i className="ti ti-x" style={{ fontSize: '0.75rem' }} /> Počisti filter
-            </button>
-          )}
-        </div>
-
-        {/* Tag filter */}
-        {vseTagi.length > 0 && (
-          <div className="sidebar-sekcija">
-            <div className="sidebar-sekcija-naslov">Tagi</div>
-            {vseTagi.slice(0, 10).map(tag => (
-              <button key={tag}
-                className={`predmet-element ${aktivniTag === tag ? 'aktiven' : ''}`}
-                onClick={() => { setAktivniTag(aktivniTag === tag ? null : tag); setMobilniMenuOdprt(false) }}>
-                <span className="predmet-ikona" style={{ fontFamily: 'var(--mono)', fontSize: '0.75rem' }}>#</span>
-                <span className="predmet-ime">{tag}</span>
-                <span
-                  onClick={e => izbrisiTag(tag, e)}
-                  title="Zbriši tag"
-                  style={{
-                    marginLeft: 'auto', flexShrink: 0,
-                    width: 16, height: 16,
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    borderRadius: '50%', fontSize: '0.65rem',
-                    opacity: 0.4, transition: 'opacity 0.15s',
-                    color: 'currentColor',
-                  }}
-                  onMouseEnter={e => e.currentTarget.style.opacity = '1'}
-                  onMouseLeave={e => e.currentTarget.style.opacity = '0.4'}
-                >
-                  <i className="ti ti-x" />
-                </span>
-              </button>
-            ))}
-            {aktivniTag && (
-              <button className="predmet-element" style={{ color: 'var(--rdeca)', fontSize: '0.75rem', marginTop: 4 }}
-                onClick={() => setAktivniTag(null)}>
-                <i className="ti ti-x" style={{ fontSize: '0.75rem' }} /> Počisti tag filter
-              </button>
-            )}
-          </div>
-        )}
-
-        <div className="sidebar-dno">
-          {/* Uporabnik info */}
-          {uporabnik && (
-            <div style={{ marginBottom: 4 }}>
-              {/* Uporabnik info */}
-              <div style={{
-                display: 'flex', alignItems: 'center', gap: 8,
-                padding: '8px 10px 6px',
-              }}>
-                <div style={{
-                  width: 30, height: 30, borderRadius: '50%',
-                  background: 'var(--modra)', display: 'flex', alignItems: 'center',
-                  justifyContent: 'center', fontSize: '0.8rem', color: '#fff', fontWeight: 700,
-                  flexShrink: 0,
-                }}>
-                  {uporabnik.username[0].toUpperCase()}
-                </div>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: '0.78rem', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {uporabnik.username}
-                  </div>
-                  <div style={{ fontSize: '0.62rem', color: 'var(--besedilo3)' }}>
-                    {uporabnik.vloga === 'admin' ? '👑 Admin' : '👤 Uporabnik'}
-                  </div>
-                </div>
-              </div>
-              {/* Odjava gumb */}
-              <button
-                onClick={onOdjava}
-                style={{
-                  width: '100%', display: 'flex', alignItems: 'center', gap: 8,
-                  padding: '7px 10px', borderRadius: 8, border: '1.5px solid var(--rob)',
-                  background: 'transparent', cursor: 'pointer', color: 'var(--rdeca)',
-                  fontSize: '0.8rem', fontWeight: 600, transition: 'all 0.15s',
-                }}
-                onMouseEnter={e => { e.currentTarget.style.background = 'var(--rdeca)15'; e.currentTarget.style.borderColor = 'var(--rdeca)' }}
-                onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.borderColor = 'var(--rob)' }}
-              >
-                <i className="ti ti-logout" style={{ fontSize: '0.9rem' }} />
-                Odjava
-              </button>
-            </div>
-          )}
-          <button className={`nav-element ${stran === 'nastavitve' ? 'aktiven' : ''}`}
-            onClick={() => { setStran('nastavitve'); setMobilniMenuOdprt(false) }}>
-            <i className={`nav-ikona ti ${STRANI.nastavitve.ikona}`} />{STRANI.nastavitve.oznaka}
-          </button>
-          <PwaNamestitev />
-          <button className="tema-preklop" onClick={() => setTemno(t => !t)}>
-            <i className={`ti ${temno ? 'ti-moon' : 'ti-sun'}`} />
-            {temno ? 'Temni način' : 'Svetli način'}
-            <label className="stikalo" onClick={e => e.stopPropagation()}>
-              <input type="checkbox" checked={temno} onChange={() => setTemno(t => !t)} />
-              <span className="stikalo-tir" />
-            </label>
-          </button>
-        </div>
-      </aside>
-    </>
-  )
-}
-
-// ── Hamburger gumb ────────────────────────────────────────────────────────────
-function HamburgerGumb({ onClick }) {
-  return (
-    <button className="hamburger-gumb" onClick={onClick} title="Meni">
-      <i className="ti ti-menu-2" />
-    </button>
-  )
-}
+// Vsaka stran je svoja datoteka: najprej se naloži odprta, ostale v prostem času
+for (const s of Object.values(STRANI)) s.komponenta = lazy(s.nalozi)
 
 function beriPrijavo() {
   try {
@@ -329,15 +104,16 @@ function beriPrijavo() {
 export default function App() {
   const [splash,          setSplash]          = useState(true)
   const [prijavljenUporabnik, setPrijavljenUporabnik] = useState(beriPrijavo)
-  const [stran,           setStran]           = useState('pregled')
-  const [temno,           setTemno]           = useState(() => {
+  const [stran,           nastaviStran]       = useState(() => { const p = location.hash.slice(2).split('?')[0]; return STRANI[p] ? p : 'danes' })
+  const [temno,           uveljaviTemo]       = useState(() => {
     try { return localStorage.getItem('studyos-tema') === 'temno' } catch { return false }
   })
   const [aktivniPredmet,  setAktivniPredmet]  = useState(null)
-  const [nalogeBadge,     setNalogeBadge]     = useState(0)
+  const [nalogeBadge,     setNalogeBadge]     = useState(() => {
+    try { return JSON.parse(localStorage.getItem('studyos-local-naloge') || '[]').filter(n => !n.opravljeno).length } catch { return 0 }
+  })
   const [iskanjeOdprto,   setIskanjeOdprto]   = useState(false)
   const [predmeti,        setPredmeti]        = useState(beriPredmete)
-  const [mobilniMenu,     setMobilniMenu]     = useState(false)
   const [bliznjiceOdprte, setBliznjiceOdprte] = useState(false)
   const [hitroZajem,      setHitroZajem]      = useState(false)
   const [aktivniTag,      setAktivniTag]      = useState(null)
@@ -351,23 +127,60 @@ export default function App() {
   const [barvaAkcent,     setBarvaAkcent]     = useState(() =>
     localStorage.getItem('studyos-barva-akcent') || '#2563EB'
   )
-  const [nedavniZapiski,  setNedavniZapiski]  = useState(() => {
-    try { return JSON.parse(localStorage.getItem('studyos-nedavni') || '[]') } catch { return [] }
-  })
+
+  const setTemno = useCallback(nova => {
+    const v = typeof nova === 'function' ? nova(document.body.classList.contains('temno')) : nova
+    if (v !== document.body.classList.contains('temno')) menjajTemo(v, () => uveljaviTemo(v))
+  }, [])
 
   useEffect(() => {
     document.body.classList.toggle('temno', temno)
     localStorage.setItem('studyos-tema', temno ? 'temno' : 'svetlo')
-    // Switch highlight.js theme
-    const el = document.getElementById('hljs-tema')
-    if (el) el.href = temno
-      ? 'https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github-dark-dimmed.min.css'
-      : 'https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github.min.css'
+    nastaviSlogKode(temno)
   }, [temno])
 
   useEffect(() => {
-    document.title = `${STRANI[stran]?.oznaka ?? 'Pregled'} · StudyOS`
+    document.title = `${STRANI[stran]?.oznaka ?? 'Danes'} · StudyOS`
   }, [stran])
+
+  // Ostale strani v prostem času, da je preklop takojšen
+  useEffect(() => {
+    if (!prijavljenUporabnik) return
+    const t = setTimeout(() => Object.values(STRANI).forEach(s => s.nalozi().catch(() => {})), 2500)
+    return () => clearTimeout(t)
+  }, [prijavljenUporabnik])
+
+  function odjava() {
+    for (const k of ['jwt', 'username', 'vloga']) localStorage.removeItem(`studyos-${k}`)
+    setPrijavljenUporabnik(null)
+  }
+  // Prijava je potekla: nazaj na prijavo, podatki v brskalniku ostanejo
+  useEffect(() => {
+    window.addEventListener('studyos:prijava-potekla', odjava)
+    return () => window.removeEventListener('studyos:prijava-potekla', odjava)
+  }, [])
+
+  // Ocene, izpiti, navade in projekti v računu; odprta stran pokaže, kar pride z druge naprave
+  const [sveze, setSveze] = useState(0)
+  const odprtoOb = useRef(performance.now()), stranRef = useRef(stran)
+  stranRef.current = stran
+  // Pred menjavo se stari list obrne kot v zvezku
+  const setStran = useCallback(k => {
+    if (k !== stranRef.current && STRANI[k]) {
+      const vrsta = Object.keys(STRANI)
+      if (!poberiUre(stranRef.current, k)) obrniList(vrsta.indexOf(k) > vrsta.indexOf(stranRef.current) ? 1 : -1)
+      odprtoOb.current = performance.now()
+    }
+    nastaviStran(k)
+  }, [])
+  useEffect(() => {
+    // podatki iz računa počakajo, da se stran do konca sestavi
+    let t = 0
+    const h = () => { clearTimeout(t); t = setTimeout(() => { setPredmeti(beriPredmete()); setSveze(n => n + 1) }, Math.max(0, odprtoOb.current + 1900 - performance.now())) }
+    window.addEventListener('studyos:sinhro', h)
+    const ustavi = zacniSinhro()
+    return () => { clearTimeout(t); window.removeEventListener('studyos:sinhro', h); ustavi() }
+  }, [])
 
   // Preverjanje povezave z backendom
   useEffect(() => {
@@ -388,6 +201,10 @@ export default function App() {
     document.documentElement.style.setProperty('--modra-akcent', barvaAkcent)
     localStorage.setItem('studyos-barva-akcent', barvaAkcent)
   }, [barvaAkcent])
+
+  // Začetni zaslon počaka na podatke iz računa, a največ dve sekundi in pol
+  const [prvaSinhro] = useState(() => Promise.race([uskladi({ tudiMedPisanjem: true }), new Promise(r => setTimeout(r, 2500))]))
+  const konecSplasha = useCallback(() => prvaSinhro.finally(() => setSplash(false)), [prvaSinhro])
 
   function shraniPredmete(novi) {
     setPredmeti(novi)
@@ -438,23 +255,22 @@ export default function App() {
     }
   }, [])
 
+  // Gumb Nazaj v brskalniku in ročno vpisan naslov
+  useEffect(() => {
+    const h = () => { const p = location.hash.slice(2).split('?')[0]; if (STRANI[p]) setStran(p) }
+    window.addEventListener('hashchange', h)
+    return () => window.removeEventListener('hashchange', h)
+  }, [])
+
   // ── Deep link: sync hash on navigation ─────────────────────────────────────
   useEffect(() => {
-    if (stran) window.location.hash = `#/${stran}`
+    if (location.hash.slice(2).split('?')[0] !== stran) window.location.hash = `#/${stran}`
   }, [stran])
 
   useEffect(() => {
     const h = () => setStran('nastavitve')
     window.addEventListener('studyos:pojdi-nastavitve', h)
     return () => window.removeEventListener('studyos:pojdi-nastavitve', h)
-  }, [])
-
-  useEffect(() => {
-    const h = () => {
-      try { setNedavniZapiski(JSON.parse(localStorage.getItem('studyos-nedavni') || '[]')) } catch {}
-    }
-    window.addEventListener('studyos:nedavni-posodobljeni', h)
-    return () => window.removeEventListener('studyos:nedavni-posodobljeni', h)
   }, [])
 
   // Dosezek listener
@@ -482,8 +298,8 @@ export default function App() {
         const [h, m] = cfg.ura.split(':').map(Number)
         const zdaj = new Date()
         if (zdaj.getHours() > h || (zdaj.getHours() === h && zdaj.getMinutes() >= m)) {
-          new Notification('📚 Čas za učenje!', {
-            body: 'StudyOS te čaka — odpri in nadaljuj 🎓',
+          new Notification('Čas za učenje!', {
+            body: 'StudyOS te čaka — odpri in nadaljuj',
             icon: '/icon.svg',
           })
           localStorage.setItem(kljuc, '1')
@@ -514,7 +330,7 @@ export default function App() {
 
     async function narediBackup() {
       const danes = new Date().toISOString().slice(0, 10)
-      if (localStorage.getItem(BACKUP_KLJUC) === danes) return
+      if (localStorage.getItem(BACKUP_KLJUC) === danes || !localStorage.getItem('studyos-jwt')) return
       try {
         const { pridobiZapiske, pridobiNaloge, pridobiUrnik } = await import('./api.js')
         const [z, n, u] = await Promise.all([pridobiZapiske(), pridobiNaloge(), pridobiUrnik()])
@@ -556,13 +372,24 @@ export default function App() {
     setStran('zapiski')
   }
 
-  const Komponenta = STRANI[stran]?.komponenta ?? Dashboard
-  const brezOdmika = stran === 'zapiski'
+  // Vsebina pride s tiste strani, na kateri je povezava v meniju; osvežitev podatkov je brez animacije
+  const vstop = useRef({ stran, smer: 0, sveze })
+  if (vstop.current.stran !== stran) {
+    const vrsta = Object.keys(STRANI)
+    vstop.current = { stran, sveze, smer: vrsta.indexOf(stran) > vrsta.indexOf(vstop.current.stran) ? 1 : -1 }
+  }
 
-  if (splash) return <SplashScreen onDone={() => setSplash(false)} />
+  const Komponenta = (STRANI[stran] ?? STRANI.danes).komponenta
+
+  if (splash) return <SplashScreen onDone={konecSplasha} vGlavo={!!prijavljenUporabnik} />
   if (!prijavljenUporabnik) return (
     <ToastPonudnik>
-      <Prijava onPrijava={u => setPrijavljenUporabnik(u)} />
+      <Prijava onPrijava={u => {
+        // drug račun na istem računalniku dobi svoje podatke, ne tujih
+        if (zamenjajUporabnika(u.username)) { location.reload(); return }
+        // podatki iz računa pridejo, preden se odpre prva stran
+        Promise.race([uskladi({ tudiMedPisanjem: true }), new Promise(r => setTimeout(r, 2500))]).finally(() => odpriIzGumba(() => setPrijavljenUporabnik(u)))
+      }} />
     </ToastPonudnik>
   )
 
@@ -578,9 +405,8 @@ export default function App() {
         barvaAkcent, setBarvaAkcent,
       }}>
         <div className="app-okvir">
-          <HamburgerGumb onClick={() => setMobilniMenu(true)} />
-
-          <Sidebar
+          <Meni
+            strani={STRANI}
             stran={stran} setStran={setStran}
             temno={temno} setTemno={setTemno}
             nalogeBadge={nalogeBadge}
@@ -589,34 +415,29 @@ export default function App() {
             predmeti={predmeti}
             onKlikPredmet={klikPredmet}
             onIskanje={() => setIskanjeOdprto(true)}
-            mobilniMenuOdprt={mobilniMenu}
-            setMobilniMenuOdprt={setMobilniMenu}
             vseTagi={vseTagi}
             setVseTagi={setVseTagi}
             aktivniTag={aktivniTag}
             setAktivniTag={setAktivniTag}
             onTedenski={() => setTedenski(true)}
             jeOnline={jeOnline}
-            onHitraSeja={() => setHitraSeja(true)}
-            nedavniZapiski={nedavniZapiski}
             uporabnik={prijavljenUporabnik}
-            onOdjava={() => {
-              localStorage.removeItem('studyos-jwt')
-              localStorage.removeItem('studyos-username')
-              localStorage.removeItem('studyos-vloga')
-              setPrijavljenUporabnik(null)
-            }}
+            onOdjava={odjava}
           />
 
-          <main className={`glavna-vsebina ${brezOdmika ? 'brez-odmika' : ''}`}>
-            <div key={stran} className="stran-animacija">
-              <Komponenta />
+          <main className="glavna-vsebina brez-odmika">
+            <div key={stran === 'zapiski' || stran === 'danes' ? stran : `${stran}-${sveze}`} className="stran-animacija" style={{ '--smer': vstop.current.smer }} data-tiho={vstop.current.sveze !== sveze || undefined}>
+              <Suspense fallback={<div className="stran-nalaga"><div className="nalagalnik" /></div>}><Komponenta /></Suspense>
             </div>
           </main>
+          <Noga />
         </div>
 
         {iskanjeOdprto && (
           <GlobalnoIskanje
+            strani={STRANI}
+            predmeti={predmeti}
+            temno={temno} setTemno={setTemno}
             onZapri={() => setIskanjeOdprto(false)}
             onIzberiZapisek={izberiZapisekIzIskanja}
             onNavigiraj={(stran) => { setStran(stran); setIskanjeOdprto(false) }}
@@ -637,9 +458,9 @@ export default function App() {
           />
         )}
 
-        {stran !== 'zapiski' && <ZivaUra />}
         <StudyMusic />
         <PwaUpdate />
+        <HitriGumb onHitraSeja={() => setHitraSeja(true)} />
         <GlobalniAI />
 
         {hitraSeja && (
@@ -662,7 +483,7 @@ export default function App() {
         {/* Dosežek popup */}
         {dosezekPopup && (
           <div className="dosezek-popup" onClick={() => setDosezekPopup(null)}>
-            <div className="dosezek-popup-ikona">{dosezekPopup.ikona}</div>
+            <div className="dosezek-popup-ikona"><Ikona e={dosezekPopup.ikona} /></div>
             <div>
               <div style={{ fontSize: '0.68rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--zelena)', marginBottom: 2 }}>
                 Dosežek odklenjen!

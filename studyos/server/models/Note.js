@@ -1,3 +1,4 @@
+// © 2026 Domen Arnuš. Vse pravice pridržane.
 const mongoose = require('mongoose')
 
 const NoteSchema = new mongoose.Schema(

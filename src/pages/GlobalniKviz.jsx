@@ -1,7 +1,11 @@
-import { useState, useEffect, useCallback } from 'react'
+// © 2026 Domen Arnuš. Vse pravice pridržane.
+import Ikona from '../components/Ikona.jsx'
+import { useState, useEffect, useCallback, useRef } from 'react'
+import Karta3D from '../components/Karta3D.jsx'
 import { pridobiZapiske } from '../api.js'
 import { odkleniDosezek } from '../dosezki.js'
 import { beriKartice, shraniKartice, karticeZaDanes, izracunajNaslednjiPregled } from '../spacedRepetition.js'
+import Stran, { Preklop, oblika } from '../components/Stran.jsx'
 
 // ── Razčleni kartice iz zapiskov ──────────────────────────────────────────────
 function razcleniKartice(zapiski) {
@@ -145,30 +149,6 @@ function RezultatiPogled({ tocne, zmotne, skupaj, onPonoviZmotne, onNovKviz, zmo
 }
 
 // ── Kartica ───────────────────────────────────────────────────────────────────
-function Kartica({ kartica, obrnjeno, onObrni }) {
-  return (
-    <div className={`kviz-kartica ${obrnjeno ? 'obrnjena' : ''}`} onClick={onObrni}>
-      <div className="kviz-kartica-notranjost">
-        <div className="kviz-kartica-spredaj">
-          <div className="kviz-kartica-oznaka">
-            <i className="ti ti-help-circle" /> Vprašanje
-          </div>
-          <div className="kviz-kartica-besedilo" dangerouslySetInnerHTML={{ __html: mesaj(kartica.spredaj) }} />
-          <div className="kviz-kartica-namig">Klikni za odgovor</div>
-        </div>
-        <div className="kviz-kartica-zadaj">
-          <div className="kviz-kartica-oznaka" style={{ color: 'var(--zelena)' }}>
-            <i className="ti ti-check" /> Odgovor
-          </div>
-          <div className="kviz-kartica-besedilo" dangerouslySetInnerHTML={{ __html: mesaj(kartica.zadaj) }} />
-        </div>
-      </div>
-      <div style={{ fontSize: '0.72rem', color: 'var(--besedilo3)', textAlign: 'center', marginTop: 8 }}>
-        iz: <em>{kartica.zapisek}</em>
-      </div>
-    </div>
-  )
-}
 
 // ── Nastavitve kviza ──────────────────────────────────────────────────────────
 function NastavitveKviza({ kartice, predmeti, onZacni }) {
@@ -180,16 +160,12 @@ function NastavitveKviza({ kartice, predmeti, onZacni }) {
 
   return (
     <div className="kviz-nastavitve">
-      <div style={{ fontSize: '3rem', marginBottom: 12 }}>🃏</div>
-      <h2 style={{ fontWeight: 800, marginBottom: 6 }}>Globalni kviz</h2>
-      <p style={{ color: 'var(--besedilo2)', marginBottom: 24, fontSize: '0.9rem' }}>
-        {filtrirane.length} kartic iz {new Set(filtrirane.map(k => k.zapisek)).size} zapiskov
-      </p>
+      <h2>{filtrirane.length ? 'Sestavi kviz' : 'Še ni kartic'}</h2>
+      {filtrirane.length > 0 && <p className="tiho" style={{ marginBottom: 20 }}>{oblika(filtrirane.length, 'kartica', 'kartici', 'kartice', 'kartic')} iz tvojih zapiskov.</p>}
 
       {filtrirane.length === 0 ? (
-        <div className="prazno-stanje">
-          <div className="prazno-ikona">📝</div>
-          <p>Ni kartic. Dodaj vsebino v zapiske:</p>
+        <div className="tiho">
+          <p>Kartice nastanejo same iz zapiskov, če jih napišeš na enega od teh načinov:</p>
           <ul style={{ textAlign: 'left', marginTop: 10, lineHeight: 2, fontSize: '0.85rem', color: 'var(--besedilo2)' }}>
             <li>Začni vrstico z <code>Q:</code> in odgovor z <code>A:</code></li>
             <li>Uporabi <code>## Naslov</code> + odstavek</li>
@@ -205,7 +181,7 @@ function NastavitveKviza({ kartice, predmeti, onZacni }) {
                 <option value="">Vsi predmeti ({kartice.length} kartic)</option>
                 {predmeti.map(p => {
                   const st = kartice.filter(k => k.predmet === p.id).length
-                  return st > 0 ? <option key={p.id} value={p.id}>{p.ikona} {p.ime} ({st})</option> : null
+                  return st > 0 ? <option key={p.id} value={p.id}>{p.ime} ({st})</option> : null
                 })}
               </select>
             </div>
@@ -235,6 +211,7 @@ function NastavitveKviza({ kartice, predmeti, onZacni }) {
 
 // ── SR Ponavljanje ────────────────────────────────────────────────────────────
 function SRPonavljanje() {
+  const karta = useRef(null), ocenaMeta = useRef(null)
   const [kartice, setKartice] = useState(() => karticeZaDanes())
   const [indeks, setIndeks] = useState(0)
   const [obrnjeno, setObrnjeno] = useState(false)
@@ -263,7 +240,7 @@ function SRPonavljanje() {
   if (vse.length === 0) {
     return (
       <div className="prazno-stanje">
-        <div className="prazno-ikona">🗂️</div>
+        <div className="prazno-ikona"><Ikona e="🗂️" /></div>
         <p>Ni kartic za ponavljanje.</p>
         <p style={{ fontSize: '0.8rem', marginTop: 6 }}>
           Kartice se ustvarijo avtomatično iz zapiskov s Q:/A: pari.<br />
@@ -276,7 +253,7 @@ function SRPonavljanje() {
   if (skupajZaDanes === 0 || koncano) {
     return (
       <div className="prazno-stanje">
-        <div className="prazno-ikona">✅</div>
+        <div className="prazno-ikona"><Ikona e="✅" /></div>
         <p style={{ fontWeight: 700, fontSize: '1rem' }}>Vse kartice pregledane!</p>
         <p style={{ fontSize: '0.8rem', marginTop: 4 }}>Skupaj kartic: {vse.length}</p>
         <button className="gumb gumb-primarni" style={{ marginTop: 16 }}
@@ -302,30 +279,24 @@ function SRPonavljanje() {
         </div>
       </div>
 
-      <div className="sr-kartica" onClick={() => setObrnjeno(true)}>
-        <div style={{ fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '.08em', color: 'var(--besedilo3)', marginBottom: 8 }}>
-          {obrnjeno ? '✅ Odgovor' : '❓ Vprašanje'}
-        </div>
-        <div style={{ fontSize: '1.05rem', fontWeight: 600, lineHeight: 1.6 }}>
-          {obrnjeno ? kartica.odgovor : kartica.vprašanje}
-        </div>
-        {!obrnjeno && (
-          <div style={{ fontSize: '0.72rem', color: 'var(--besedilo3)', marginTop: 12 }}>Klikni za odgovor</div>
-        )}
-      </div>
+      <Karta3D
+        ref={karta} kljuc={indeks} obrnjeno={obrnjeno} onObrni={() => setObrnjeno(o => !o)} zadnja={indeks + 1 >= kartice.length}
+        onVrzi={smer => { const o = ocenaMeta.current ?? (smer > 0 ? 2 : 0); ocenaMeta.current = null; oceni(o) }}
+        spredaj={kartica.vprašanje} zadaj={kartica.odgovor}
+      />
 
       {obrnjeno ? (
         <div className="sr-ocena-gumbi">
-          <button className="gumb" style={{ background: '#ef4444', color: '#fff' }} onClick={() => oceni(0)}>
+          <button className="gumb" style={{ background: '#ef4444', color: '#fff' }} onClick={() => { ocenaMeta.current = 0; karta.current.vrzi(-1) }}>
             <i className="ti ti-brain" /> 0<br /><span style={{ fontSize: '0.68rem' }}>Ne znam</span>
           </button>
-          <button className="gumb" style={{ background: '#f59e0b', color: '#fff' }} onClick={() => oceni(1)}>
+          <button className="gumb" style={{ background: '#f59e0b', color: '#fff' }} onClick={() => { ocenaMeta.current = 1; karta.current.vrzi(-1) }}>
             <i className="ti ti-mood-confuzed" /> 1<br /><span style={{ fontSize: '0.68rem' }}>Težko</span>
           </button>
-          <button className="gumb" style={{ background: '#3b82f6', color: '#fff' }} onClick={() => oceni(2)}>
+          <button className="gumb" style={{ background: '#3b82f6', color: '#fff' }} onClick={() => { ocenaMeta.current = 2; karta.current.vrzi(1) }}>
             <i className="ti ti-mood-happy" /> 2<br /><span style={{ fontSize: '0.68rem' }}>Ok</span>
           </button>
-          <button className="gumb" style={{ background: '#22c55e', color: '#fff' }} onClick={() => oceni(3)}>
+          <button className="gumb" style={{ background: '#22c55e', color: '#fff' }} onClick={() => { ocenaMeta.current = 3; karta.current.vrzi(1) }}>
             <i className="ti ti-star" /> 3<br /><span style={{ fontSize: '0.68rem' }}>Zlahka</span>
           </button>
         </div>
@@ -342,6 +313,7 @@ function SRPonavljanje() {
 
 // ── Glavna stran ──────────────────────────────────────────────────────────────
 export default function GlobalniKviz() {
+  const karta = useRef(null)
   const [vsaKartice,  setVsaKartice]  = useState([])
   const [kartice,     setKartice]     = useState([])    // aktivne v kvizu
   const [indeks,      setIndeks]      = useState(0)
@@ -367,8 +339,8 @@ export default function GlobalniKviz() {
     if (faza !== 'kviz') return
     const h = e => {
       if (e.key === ' ' || e.key === 'ArrowDown') { e.preventDefault(); setObrnjeno(true) }
-      if (e.key === 'ArrowRight' && obrnjeno) { e.preventDefault(); oceni(true) }
-      if (e.key === 'ArrowLeft'  && obrnjeno) { e.preventDefault(); oceni(false) }
+      if (e.key === 'ArrowRight' && obrnjeno) { e.preventDefault(); karta.current?.vrzi(1) }
+      if (e.key === 'ArrowLeft'  && obrnjeno) { e.preventDefault(); karta.current?.vrzi(-1) }
     }
     window.addEventListener('keydown', h)
     return () => window.removeEventListener('keydown', h)
@@ -437,32 +409,16 @@ export default function GlobalniKviz() {
   })()
 
   return (
-    <div className="kviz-okvir">
-      <div className="stran-glava">
-        <h1 className="stran-naslov">
-          <i className="ti ti-cards" style={{ color: 'var(--modra)', marginRight: 8 }} />
-          Kviz
-        </h1>
-        {faza === 'kviz' && zavihek === 'kviz' && (
-          <button className="gumb gumb-sekundarni" style={{ padding: '7px 14px', fontSize: '0.82rem' }}
-            onClick={() => setFaza('nastavitve')}>
-            <i className="ti ti-x" /> Zapri kviz
-          </button>
-        )}
-      </div>
-
-      {/* Tabs */}
-      <div className="filtri" style={{ marginBottom: 20 }}>
-        <button className={`filter-gumb ${zavihek === 'kviz' ? 'aktiven' : ''}`} onClick={() => setZavihek('kviz')}>
-          <i className="ti ti-cards" /> Kviz
-        </button>
-        <button className={`filter-gumb ${zavihek === 'sr' ? 'aktiven' : ''}`} onClick={() => setZavihek('sr')}>
-          <i className="ti ti-refresh" /> Ponavljanje (SR)
-          {srKarticeSt > 0 && (
-            <span className="znacka" style={{ marginLeft: 6 }}>{srKarticeSt}</span>
-          )}
-        </button>
-      </div>
+    <Stran
+      naslov="Kviz"
+      povzetek={faza === 'kviz' && zavihek === 'kviz' ? `Kartica ${indeks + 1} od ${kartice.length}` : `${oblika(vsaKartice.length, 'kartica', 'kartici', 'kartice', 'kartic')} iz tvojih zapiskov${srKarticeSt ? `, ${srKarticeSt} za ponovitev danes` : ''}.`}
+      orodja={<>
+        {faza === 'kviz' && zavihek === 'kviz' && <button className="gumb gumb-sekundarni" onClick={() => setFaza('nastavitve')}><i className="ti ti-x" /> Zapri kviz</button>}
+        <Preklop izbrano={zavihek} izberi={setZavihek} moznosti={[{ k: 'kviz', l: 'Kviz', ikona: 'ti-cards' }, { k: 'sr', l: srKarticeSt ? `Ponavljanje (${srKarticeSt})` : 'Ponavljanje', ikona: 'ti-refresh' }]} />
+      </>}
+      className="kviz"
+    >
+      <section>
 
       {zavihek === 'sr' && <SRPonavljanje />}
 
@@ -487,18 +443,23 @@ export default function GlobalniKviz() {
           </div>
 
           {/* Kartica */}
-          <Kartica kartica={trenutna} obrnjeno={obrnjeno} onObrni={() => setObrnjeno(true)} />
+          <Karta3D
+            ref={karta} kljuc={indeks} obrnjeno={obrnjeno} onObrni={() => setObrnjeno(o => !o)} zadnja={indeks + 1 >= kartice.length}
+            onVrzi={smer => oceni(smer > 0)}
+            spredaj={<><div dangerouslySetInnerHTML={{ __html: mesaj(trenutna.spredaj) }} /><small>{trenutna.zapisek}</small></>}
+            zadaj={<div dangerouslySetInnerHTML={{ __html: mesaj(trenutna.zadaj) }} />}
+          />
 
           {/* Gumbi za oceno */}
           {obrnjeno ? (
             <div className="kviz-gumbi">
-              <button className="gumb kviz-gumb-ne" onClick={() => oceni(false)}>
+              <button className="gumb kviz-gumb-ne" onClick={() => karta.current.vrzi(-1)}>
                 <i className="ti ti-x" /> Ne znam
               </button>
               <div style={{ fontSize: '0.72rem', color: 'var(--besedilo3)', alignSelf: 'center', textAlign: 'center' }}>
-                ← / →
+                vrzi jo levo ali desno
               </div>
-              <button className="gumb kviz-gumb-da" onClick={() => oceni(true)}>
+              <button className="gumb kviz-gumb-da" onClick={() => karta.current.vrzi(1)}>
                 <i className="ti ti-check" /> Znam
               </button>
             </div>
@@ -507,7 +468,7 @@ export default function GlobalniKviz() {
               <button className="gumb gumb-primarni" style={{ padding: '11px 32px' }} onClick={() => setObrnjeno(true)}>
                 <i className="ti ti-eye" /> Pokaži odgovor
               </button>
-              <div style={{ marginTop: 8, fontSize: '0.72rem', color: 'var(--besedilo3)' }}>ali pritisni Space</div>
+              <div style={{ marginTop: 8, fontSize: '0.72rem', color: 'var(--besedilo3)' }}>ali klikni kartico</div>
             </div>
           )}
         </div>
@@ -523,6 +484,7 @@ export default function GlobalniKviz() {
           onNovKviz={() => setFaza('nastavitve')}
         />
       )}
-    </div>
+      </section>
+    </Stran>
   )
 }

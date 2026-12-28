@@ -1,3 +1,4 @@
+// © 2026 Domen Arnuš. Vse pravice pridržane.
 const { app, BrowserWindow, shell } = require('electron')
 const path = require('path')
 

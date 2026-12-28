@@ -1,3 +1,4 @@
+// © 2026 Domen Arnuš. Vse pravice pridržane.
 require('dotenv').config()
 const express = require('express')
 const cors = require('cors')

@@ -1,3 +1,5 @@
+// © 2026 Domen Arnuš. Vse pravice pridržane.
+import Ikona from './Ikona.jsx'
 import { useState, useRef } from 'react'
 import { prikaziObvestilo } from '../toast.js'
 import { izvleciBesedilo } from '../uvozBesedila.js'
@@ -47,7 +49,7 @@ export default function UvozDatoteke({ onZapri, onUvoz }) {
     <div className="modal-ozadje" onClick={e => e.target === e.currentTarget && onZapri()}>
       <div className="modal" style={{ maxWidth: 480 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
-          <div className="modal-naslov" style={{ margin: 0 }}>📎 Uvozi datoteko</div>
+          <div className="modal-naslov" style={{ margin: 0 }}><Ikona e="📎" /> Uvozi datoteko</div>
           <button className="gumb-ikona" onClick={onZapri}><i className="ti ti-x" /></button>
         </div>
 

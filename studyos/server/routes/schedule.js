@@ -1,3 +1,4 @@
+// © 2026 Domen Arnuš. Vse pravice pridržane.
 const router = require('express').Router()
 const ScheduleEvent = require('../models/ScheduleEvent')
 

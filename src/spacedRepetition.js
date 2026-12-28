@@ -1,3 +1,4 @@
+// © 2026 Domen Arnuš. Vse pravice pridržane.
 const KLJUC = 'studyos-sr-kartice'
 
 export function beriKartice() {

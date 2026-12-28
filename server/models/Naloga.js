@@ -1,6 +1,8 @@
+// © 2026 Domen Arnuš. Vse pravice pridržane.
 import mongoose from 'mongoose'
 
 const nalogaSchema = new mongoose.Schema({
+  lastnik:     { type: String, default: null, index: true },
   besedilo:    { type: String, required: true, trim: true },
   opravljeno:  { type: Boolean, default: false },
   prioriteta:  { type: String, enum: ['visoka', 'srednja', 'nizka'], default: 'srednja' },
