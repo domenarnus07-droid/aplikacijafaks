@@ -7,6 +7,8 @@ const povezavaSchema = new mongoose.Schema({
   wise: {
     naslov:   { type: String, default: null },
     ime:      { type: String, default: '' },
+    glavna:   { type: String, default: '' },   // npr. ITK 1 VS
+    izbrane:  { type: [String], default: [] }, // npr. ITK 1 VS RV - 1. sk
     osvezeno: { type: Date, default: null },
     napaka:   { type: String, default: '' },
   },

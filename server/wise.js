@@ -74,7 +74,7 @@ const poenoti = s => s.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, ' '
 
 // Wise piše vse z velikimi črkami: predmet dobi veliko samo začetnico, ime izvajalca pa vsaka beseda
 const VRSTE = { PR: 'predavanja', RV: 'računalniške vaje', LV: 'laboratorijske vaje', SV: 'seminarske vaje', SE: 'seminar', TV: 'terenske vaje', AV: 'avditorne vaje' }
-const kratica = b => /^(?:IT|[IVX]{2,}|[^AEIOUR]{2,})$/.test(b)
+const kratica = b => /^(?:I|IT|IKT|IOT|UI|UX|AI|API|ERP|[IVX]{2,}|[^AEIOUR]{2,})$/.test(b)
 const samoVelike = s => s === s.toUpperCase() && /\p{L}{4}/u.test(s)
 const imePredmeta = s => samoVelike(s) ? s.replace(/\p{L}+/gu, (b, i) => kratica(b) ? b : i ? b.toLowerCase() : b[0] + b.slice(1).toLowerCase()) : s
 const imeOsebe = s => samoVelike(s) ? s.toLowerCase().replace(/(^|[\s,-])(\p{L})/gu, (_, p, c) => p + c.toUpperCase()) : s
@@ -90,10 +90,21 @@ export function vUro(d, predmeti = []) {
   }
 }
 
-export async function uvozi(lastnik, naslov) {
+// Glavna skupina prinese vaje vseh podskupin. Ostanejo predavanja, izbrane skupine in vrste vaj, pri katerih skupina ni izbrana.
+const vrstaSkupine = (s, glavna) => s.startsWith(`${glavna} `) ? s.slice(glavna.length + 1).split(' ')[0] : ''
+export function samoMoje(dogodki, glavna, izbrane) {
+  const g = poenoti(glavna || ''), moje = new Set((izbrane || []).map(poenoti)), vrste = new Set([...moje].map(s => vrstaSkupine(s, g)).filter(Boolean))
+  if (!g || !moje.size) return dogodki
+  return dogodki.filter(d => {
+    const skupine = d.opis.match(/^skupin[^:]*:\s*(.+)$/im)?.[1].split(',').map(poenoti).filter(Boolean)
+    return !skupine?.length || skupine.some(s => s === g || moje.has(s) || (vrstaSkupine(s, g) && !vrste.has(vrstaSkupine(s, g))))
+  })
+}
+
+export async function uvozi(lastnik, naslov, { glavna, izbrane } = {}) {
   const vsebina = await prenesi(naslov)
   if (!vsebina.includes('BEGIN:VCALENDAR')) throw new NapakaWise('Na tej povezavi ni koledarja. V Wise izberi Poročila, Dodaj v koledar in Kopiraj povezavo.')
-  const od = premakni(krajevni().datum, -7), vsi = beriICS(vsebina), ure = vsi.filter(d => d.datum >= od).slice(0, 3000)
+  const od = premakni(krajevni().datum, -7), vsi = samoMoje(beriICS(vsebina), glavna, izbrane), ure = vsi.filter(d => d.datum >= od).slice(0, 3000)
   const prej = await UrniskiDogodek.countDocuments({ lastnik, vir: 'wise', datum: { $gte: od } })
   if (!vsi.length) throw new NapakaWise('Wise za to skupino še nima vpisanih ur')
   if (prej > 20 && ure.length < prej / 4 && vsi.length < prej / 2) throw new NapakaWise('Wise je vrnil nepopoln urnik, zato je ostal prejšnji')
@@ -116,7 +127,7 @@ export async function uvozi(lastnik, naslov) {
 async function osveziStare() {
   const p = await Povezava.findOne({ 'wise.naslov': { $ne: null }, 'wise.osvezeno': { $lt: new Date(Date.now() - SVEZE) } }).sort({ 'wise.osvezeno': 1 }).lean()
   if (!p) return
-  try { await uvozi(p.lastnik, p.wise.naslov) } catch (e) {
+  try { await uvozi(p.lastnik, p.wise.naslov, p.wise) } catch (e) {
     await Povezava.updateOne({ _id: p._id }, { $set: { 'wise.osvezeno': new Date(), 'wise.napaka': e instanceof NapakaWise ? e.message : 'Osvežitev ni uspela' } })
   }
 }

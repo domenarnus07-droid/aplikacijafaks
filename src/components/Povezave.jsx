@@ -10,6 +10,8 @@ const napaka = e => prikaziObvestilo(e.name === 'TimeoutError' ? 'Traja predolgo
 // Wise piše programe z velikimi črkami; kratice in šifra v oklepaju ostanejo
 const lepo = s => s.replace(/\p{L}+/gu, (b, i) => /^(UN|VS|MAG|DR|II|III)$/.test(b) || /\d/.test(s[i + b.length]) ? b : b.toLowerCase()).replace(/\p{L}/u, c => c.toUpperCase())
 
+const VAJE = { RV: 'Računalniške vaje', LV: 'Laboratorijske vaje', SV: 'Seminarske vaje', AV: 'Avditorne vaje', TV: 'Terenske vaje', SE: 'Seminar' }
+
 const Glava = ({ ikona, barva, ime, stanje, povezan, children }) => (
   <div className="pov-glava" data-povezan={povezan || undefined}>
     <i className={`ti ${ikona}`} style={{ '--b': barva }} />
@@ -28,13 +30,19 @@ function Wise({ w, nastavi, naUrnik }) {
   useEffect(() => { if (odprto && !programi) nalozi('', setProgrami) }, [odprto])
   const izberiProg = v => { setProg(v); setLetnik(''); setLetniki(null); setSkupine(null); setIzbrane([]); if (v) nalozi(`&prog=${encodeURIComponent(v)}`, setLetniki) }
   const izberiLetnik = v => { setLetnik(v); setSkupine(null); setIzbrane([]); if (v) nalozi(`&prog=${encodeURIComponent(prog)}&letnik=${encodeURIComponent(v)}`, setSkupine) }
-  // podskupina brez glavne skupine ne bi imela predavanj, zato se glavna doda sama
-  const preklopi = i => setIzbrane(s => {
-    const g = skupine[i], ima = s.includes(g.id)
-    if (ima) return s.filter(x => x !== g.id)
-    const glavna = g.pod && skupine.slice(0, i).reverse().find(x => !x.pod)
-    return [...new Set([...s, ...(glavna ? [glavna.id] : []), g.id])]
-  })
+  const glavne = skupine?.filter(s => !s.pod) || []
+  const glavna = glavne.find(s => izbrane.includes(s.id)) || (glavne.length === 1 ? glavne[0] : null)
+  // "ITK 1 VS RV - 3. sk" gre v vrsto RV kot 3
+  const vrste = []
+  if (glavna) for (const s of skupine.slice(skupine.indexOf(glavna) + 1)) {
+    if (!s.pod) break
+    const m = s.ime.replace(glavna.ime, '').trim().match(/^(\S+)\s*-?\s*(.*)$/), k = VAJE[m?.[1]] ? m[1] : ''
+    let v = vrste.find(x => x.k === k)
+    if (!v) vrste.push(v = { k, ime: VAJE[k] || 'Skupina', s: [] })
+    v.s.push({ ...s, kratko: k && m[2] ? m[2].replace(/\s*sk\.?$/i, '') : s.ime })
+  }
+  const vVrsti = v => v.s.find(s => izbrane.includes(s.id))
+  const izberi = (v, s) => setIzbrane(i => [...i.filter(x => !v.s.some(o => o.id === x)), ...(i.includes(s.id) ? [] : [s.id])])
   async function shrani(telo) {
     setDela('uvoz')
     try { const r = await klic('/wise', 'PUT', telo); nastavi(r); setOdprto(false); await pridobiUrnik(); prikaziObvestilo(`V urniku je ${oblika(r.wise.ur, 'ura', 'uri', 'ure', 'ur')} iz Wise`, 'uspeh') } catch (e) { napaka(e) } finally { setDela('') }
@@ -60,10 +68,15 @@ function Wise({ w, nastavi, naUrnik }) {
           {letniki?.map(p => <option key={p.id} value={p.id}>{p.ime}</option>)}
         </select>
         {letnik && <div className="pov-skupine" aria-busy={!skupine}>
-          {skupine?.map((s, i) => <button key={s.id} style={{ '--n': i }} className={s.pod ? 'pod' : ''} aria-pressed={izbrane.includes(s.id)} onClick={() => preklopi(i)}>{izbrane.includes(s.id) && <i className="ti ti-check" />}{s.ime}</button>)}
+          {glavne.length > 1 && <div style={{ '--n': 0 }}><b>Smer</b><span>{glavne.map(s => <button key={s.id} aria-pressed={glavna === s} onClick={() => setIzbrane([s.id])}>{s.ime}</button>)}</span></div>}
+          {vrste.map((v, n) => <div key={`${glavna.id}${v.k}`} style={{ '--n': n + 1 }}><b>{v.ime}</b><span>{v.s.map(s => <button key={s.id} aria-pressed={vVrsti(v) === s} aria-label={s.ime} onClick={() => izberi(v, s)}>{s.kratko}</button>)}</span></div>)}
           {skupine && !skupine.length && <p>Za ta letnik Wise nima skupin.</p>}
+          {vrste.some(v => !vVrsti(v)) && <p>Izberi svojo skupino v vsaki vrsti. Kjer je ne izbereš, bodo v urniku vse.</p>}
         </div>}
-        {izbrane.length > 0 && <button className="gumb gumb-primarni" disabled={!!dela} onClick={() => shrani({ sola: 'feri', skupine: izbrane, ime: skupine.filter(s => izbrane.includes(s.id)).map(s => s.ime).join(', ') })}>{dela === 'uvoz' ? 'Prenašam urnik' : 'Prenesi urnik'}</button>}
+        {glavna && <button className="gumb gumb-primarni" disabled={!!dela} onClick={() => {
+          const moje = vrste.map(v => [v.k, vVrsti(v)]).filter(v => v[1])
+          shrani({ sola: 'feri', skupine: [glavna.id], glavna: glavna.ime, izbrane: moje.map(v => v[1].ime), ime: [glavna.ime, ...moje.map(([k, s]) => `${k} ${s.kratko}`.trim())].join(', ') })
+        }}>{dela === 'uvoz' ? 'Prenašam urnik' : 'Prenesi urnik'}</button>}
       </div>}
       {odprto && rocno && <form className="pov-vnos" onSubmit={e => { e.preventDefault(); shrani({ naslov }) }}>
         <input className="vhod" value={naslov} onChange={e => setNaslov(e.target.value)} placeholder="Poročila, Dodaj v koledar, Kopiraj povezavo" aria-label="Povezava do koledarja" />

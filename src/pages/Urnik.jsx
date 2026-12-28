@@ -276,6 +276,8 @@ function SeznmaPogled({ dogodki, predmeti, danesDan, onUredi, onIzbrisi }) {
 }
 
 // ── Glavna stran ──────────────────────────────────────────────────────────────
+const KRATKO = { predavanja: 'PR', 'računalniške vaje': 'RV', 'laboratorijske vaje': 'LV', 'seminarske vaje': 'SV', 'avditorne vaje': 'AV', 'terenske vaje': 'TV' }
+
 // Ure, ki se prekrivajo, si v dnevu razdelijo širino
 function razporedi(ure) {
   const mesta = new Map()
@@ -522,7 +524,7 @@ export default function Urnik() {
                           onClick={e => { e.stopPropagation(); setModal(d) }}
                         >
                           <span>{d.naslov}</span>
-                          {d.datum ? <span className="urnik-dogodek-predmet">{[d.prostor, d.vrsta].filter(Boolean).join(', ')}</span> : d.predmet && (
+                          {d.datum ? <span className="urnik-dogodek-predmet">{[d.prostor?.replace(/^\([^)]*\)\s*/, ''), n > 1 ? KRATKO[d.vrsta] || d.vrsta : d.vrsta].filter(Boolean).join(', ')}</span> : d.predmet && (
                             <span className="urnik-dogodek-predmet">{predmeti.find(p => p.id === d.predmet)?.ime ?? d.predmet}</span>
                           )}
                           {!d.datum && <>
